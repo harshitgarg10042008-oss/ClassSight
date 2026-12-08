@@ -1,5 +1,6 @@
 package com.classsight.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
@@ -47,6 +48,7 @@ public class Student extends TenantScopedEntity {
     @Column(name = "consented_at")
     private LocalDateTime consentedAt;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "consented_by")
     private User consentedBy;
