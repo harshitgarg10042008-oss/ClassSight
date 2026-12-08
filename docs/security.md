@@ -1,6 +1,13 @@
 # ClassSight Security Notes
 
-State-changing Spring requests are protected by Spring Security CSRF using an `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header. The `/csrf` endpoint returns the current token for authenticated browser clients; `/auth/login` is the bootstrap exception needed to obtain authentication. Enrollment and capture require ADMIN or TEACHER roles, review and analytics remain role restricted, and administrative CRUD/retention endpoints require ADMIN.
+State-changing Spring requests are protected by Spring Security CSRF using an `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header. The `/csrf` endpoint returns the current token for authenticated browser clients; `/auth/login` is the bootstrap exception needed to obtain authentication. Enrollment and capture require `INSTITUTION_ADMIN`, `HOD`, or `TEACHER` roles, review and analytics remain role restricted, and administrative CRUD/retention endpoints require `INSTITUTION_ADMIN` or `HOD`. `PLATFORM_OWNER` has no implicit cross-tenant bypass in B1a.
+
+## Multi-Tenant Isolation (B1a)
+
+- Authentication embeds `tenant_id` and `role` into the signed JWT (`JwtUtil`), and `JwtAuthenticationFilter` populates a request-scoped `TenantContext` (always cleared in `finally`).
+- All 21 strictly tenant-owned JPA entities extend `TenantScopedEntity` and are protected by Hibernate's `tenantFilter` (`tenant_id = :tenantId`) plus `TenantAwareJpaRepositoryImpl` for `findById`/`existsById`/`deleteById` lookups.
+- Cross-tenant ID lookups return HTTP `404` (never `403` and never data) across REST endpoints, PDF/XLSX exports, ERP sync, and Thymeleaf `/review/{sessionId}`.
+- MinIO/local photo objects are only resolved via tenant-scoped DB rows. RabbitMQ messages carry `tenantId` and scheduled jobs iterate active tenants under `TenantContext.runWithTenant(...)`. See [docs/tenancy.md](tenancy.md).
 
 Camera stream URLs are restricted to `rtsp://` and are rejected when the hostname is localhost, loopback, link-local, private/site-local, multicast, cloud metadata, or otherwise cannot be resolved. Camera credentials are encrypted with AES-GCM using the configured `classsight.camera.credential-key`. Automated key-versioned rotation is not implemented yet: changing the key without re-encrypting existing values would make them unreadable. Before production, an operator must export the original plaintext credentials from the authoritative camera inventory, pause camera writes, re-encrypt each credential with the new key through a controlled migration utility, verify camera access, then remove the old key. This manual process is a documented limitation, not a claim of automated rotation.
 
