@@ -1,5 +1,6 @@
 package com.classsight.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -82,6 +83,7 @@ public class AttendanceSession extends TenantScopedEntity {
     /** Nullable link to the timetable class session (added in V7). Null for legacy sessions. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_session_id")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private ClassSession classSession;
 
     @Column(name = "capture_phase", length = 50)

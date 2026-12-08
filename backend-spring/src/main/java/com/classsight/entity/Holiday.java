@@ -1,5 +1,6 @@
 package com.classsight.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -14,6 +15,7 @@ public class Holiday extends TenantScopedEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "term_id")
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private AcademicTerm term;
 
     @Column(nullable = false)
