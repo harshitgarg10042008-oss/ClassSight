@@ -16,6 +16,8 @@ backend-spring/target/
 # Next.js local output
 frontend-next/node_modules/
 frontend-next/.next/
+*.tsbuildinfo
+frontend-next/tsconfig.tsbuildinfo
 
 # Runtime capture frames and generated local ERP exports
 data/captures/camera-frames/
