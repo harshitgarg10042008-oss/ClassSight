@@ -59,7 +59,8 @@ public class User {
     private Boolean mustChangePassword = false;
 
     public enum Role {
-        ADMIN,
+        PLATFORM_OWNER,
+        INSTITUTION_ADMIN,
         HOD,
         TEACHER,
         STUDENT

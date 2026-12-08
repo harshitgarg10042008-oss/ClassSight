@@ -40,7 +40,7 @@ class AttendanceAnalyticsServiceTest {
 
         teacher = new User();
         teacher.setId(1L);
-        teacher.setRole(User.Role.ADMIN); // admin bypasses assignment check
+        teacher.setRole(User.Role.INSTITUTION_ADMIN); // admin bypasses assignment check
 
         student1 = new Student();
         student1.setId(10L);

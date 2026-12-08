@@ -160,7 +160,7 @@ export default function ClassSightApp() {
   const [password, setPassword]     = useState('teacher123');
 
   function homePageFor(role: string) {
-    if (role === 'ADMIN') return 'admin';
+    if (role === 'INSTITUTION_ADMIN') return 'admin';
     if (role === 'HOD') return 'hod';
     if (role === 'STUDENT') return 'student';
     return 'teacher';
@@ -274,14 +274,14 @@ export default function ClassSightApp() {
   }
 
   const navItems = [
-    ...(['TEACHER','ADMIN','HOD'].includes(userRole) ? [
+    ...(['TEACHER', 'INSTITUTION_ADMIN', 'HOD'].includes(userRole) ? [
       { id: 'teacher',    label: 'Take Attendance' },
       { id: 'enrollment', label: 'Enrollment' },
       { id: 'analytics',  label: 'Analytics' },
     ] : []),
     ...(userRole === 'STUDENT' ? [{ id: 'student', label: 'My Attendance' }] : []),
-    ...(['HOD','ADMIN'].includes(userRole) ? [{ id: 'hod', label: 'Disputes & Audit' }] : []),
-    ...(userRole === 'ADMIN' ? [{ id: 'admin', label: 'Timetable Admin' }] : []),
+    ...(['HOD', 'INSTITUTION_ADMIN'].includes(userRole) ? [{ id: 'hod', label: 'Disputes & Audit' }] : []),
+    ...(userRole === 'INSTITUTION_ADMIN' ? [{ id: 'admin', label: 'Timetable Admin' }] : []),
   ];
 
   const initials = userFullName.split(' ').slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';

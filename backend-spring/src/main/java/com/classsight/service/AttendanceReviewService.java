@@ -179,7 +179,7 @@ public class AttendanceReviewService {
     private AttendanceSession authorizedSession(Long sessionId, User actor) {
         AttendanceSession session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
-        boolean admin = actor != null && actor.getRole() == User.Role.ADMIN;
+        boolean admin = actor != null && actor.getRole() == User.Role.INSTITUTION_ADMIN;
         boolean owner = actor != null && session.getFaculty() != null
                 && session.getFaculty().getId().equals(actor.getId());
         if (!admin && !owner) {

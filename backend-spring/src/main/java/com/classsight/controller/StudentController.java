@@ -81,7 +81,7 @@ public class StudentController {
                     .map(StudentEnrollment::getStudent).distinct().toList();
         return ResponseEntity.ok(candidates.stream()
                 .filter(student -> Boolean.TRUE.equals(student.getActive()))
-                .filter(student -> actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD ||
+                .filter(student -> actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD ||
                         studentEnrollmentRepository.findByStudent_IdAndActiveTrue(student.getId()).stream()
                                 .anyMatch(enrollment -> allowedSections.contains(enrollment.getClassSection().getId())) ||
                         (student.getClassSection() != null && allowedSections.contains(student.getClassSection().getId())))
@@ -96,7 +96,7 @@ public class StudentController {
         Student student = studentRepository.findById(id).orElse(null);
         if (student == null || !Boolean.TRUE.equals(student.getActive()) || student.getFacePhotoPath() == null
                 || student.getFacePhotoPath().isBlank()) return ResponseEntity.notFound().build();
-        boolean admin = actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD;
+        boolean admin = actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD;
         boolean assigned = studentEnrollmentRepository.findByStudent_IdAndActiveTrue(id).stream()
                 .anyMatch(enrollment -> assignmentRepository.findByFacultyIdAndActiveTrue(actor.getId()).stream()
                         .anyMatch(assignment -> assignment.getClassSection().getId().equals(enrollment.getClassSection().getId())));
@@ -117,20 +117,20 @@ public class StudentController {
     }
 
     private Set<Long> allowedSections(User actor) {
-        if (actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD)
+        if (actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD)
             return classSectionRepository.findAll().stream().map(section -> section.getId()).collect(java.util.stream.Collectors.toSet());
         return assignmentRepository.findByFacultyIdAndActiveTrue(actor.getId()).stream()
                 .map(assignment -> assignment.getClassSection().getId()).collect(java.util.stream.Collectors.toSet());
     }
 
     private boolean canManageSection(User actor, Long sectionId) {
-        return actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD
+        return actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD
                 || assignmentRepository.findByFacultyIdAndActiveTrue(actor.getId()).stream()
                         .anyMatch(assignment -> assignment.getClassSection().getId().equals(sectionId));
     }
 
     private boolean canManageStudent(User actor, Student student) {
-        if (actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD) return true;
+        if (actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD) return true;
         return studentEnrollmentRepository.findByStudent_IdAndActiveTrue(student.getId()).stream()
                 .anyMatch(enrollment -> canManageSection(actor, enrollment.getClassSection().getId()))
                 || (student.getClassSection() != null && canManageSection(actor, student.getClassSection().getId()));

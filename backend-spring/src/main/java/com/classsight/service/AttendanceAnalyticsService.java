@@ -144,7 +144,7 @@ public class AttendanceAnalyticsService {
     }
 
     private void authorize(Long subjectId, Long classSectionId, User actor) {
-        boolean admin = actor != null && (actor.getRole() == User.Role.ADMIN || actor.getRole() == User.Role.HOD);
+        boolean admin = actor != null && (actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD);
         boolean assigned = actor != null && assignmentRepository
                 .existsByFacultyIdAndSubjectIdAndClassSectionIdAndActiveTrue(actor.getId(), subjectId, classSectionId);
         if (!admin && !assigned) {

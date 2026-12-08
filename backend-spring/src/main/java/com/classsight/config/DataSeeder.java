@@ -65,7 +65,7 @@ public class DataSeeder implements CommandLineRunner {
             admin.setPassword(passwordEncoder.encode("admin123"));
             admin.setFullName("Admin User");
             admin.setEmail("admin@classsight.com");
-            admin.setRole(User.Role.ADMIN);
+            admin.setRole(User.Role.INSTITUTION_ADMIN);
             admin.setEnabled(true);
             User saved = userRepository.save(admin);
             logger.info("✓ Admin user created: username=admin, password=admin123");

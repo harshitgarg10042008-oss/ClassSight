@@ -127,6 +127,23 @@ function derivecrumbs(pathname: string): Crumb[] {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+function formatRoleLabel(role: string): string {
+  switch (role) {
+    case 'PLATFORM_OWNER':
+      return 'Platform Owner';
+    case 'INSTITUTION_ADMIN':
+      return 'Institution Admin';
+    case 'HOD':
+      return 'HOD';
+    case 'TEACHER':
+      return 'Teacher';
+    case 'STUDENT':
+      return 'Student';
+    default:
+      return role;
+  }
+}
+
 export function AppShell({
   children,
   title,
@@ -430,7 +447,7 @@ export function AppShell({
             <Avatar name={user.fullName} size="sm" />
             <div className="cs-sidebar-user-info">
               <span className="cs-sidebar-user-name">{user.fullName}</span>
-              <span className="cs-sidebar-user-role">{user.role}</span>
+              <span className="cs-sidebar-user-role">{formatRoleLabel(user.role)}</span>
             </div>
           </div>
         )}
@@ -660,7 +677,7 @@ export function AppShell({
                     <Avatar name={user.fullName} size="md" />
                     <div className="cs-profile-details">
                       <span className="cs-profile-name">{user.fullName}</span>
-                      <span className="cs-profile-role-badge">{user.role}</span>
+                      <span className="cs-profile-role-badge">{formatRoleLabel(user.role)}</span>
                       <span className="cs-profile-email">teacher@institution.edu</span>
                     </div>
                   </div>

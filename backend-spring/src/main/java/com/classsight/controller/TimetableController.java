@@ -114,7 +114,7 @@ public class TimetableController {
         User caller = resolveUser(userDetails);
         LocalDate today = LocalDate.now();
         List<ClassSession> sessions;
-        if (caller.getRole() == User.Role.ADMIN || caller.getRole() == User.Role.HOD) {
+        if (caller.getRole() == User.Role.INSTITUTION_ADMIN || caller.getRole() == User.Role.HOD) {
             sessions = timetableService.getTodaySessions();
         } else {
             sessions = sessionRepo.findByDateAndTeacher_IdOrderByStartTimeAsc(today, caller.getId());
@@ -131,7 +131,7 @@ public class TimetableController {
     public ResponseEntity<Map<String, Object>> getDashboardToday(
             @AuthenticationPrincipal UserDetails userDetails) {
         User caller = resolveUser(userDetails);
-        if (caller.getRole() != User.Role.ADMIN && caller.getRole() != User.Role.HOD) {
+        if (caller.getRole() != User.Role.INSTITUTION_ADMIN && caller.getRole() != User.Role.HOD) {
             return ResponseEntity.status(403).body(Map.of("error", "Admin or HOD access required"));
         }
 
