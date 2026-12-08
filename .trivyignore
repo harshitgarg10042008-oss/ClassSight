@@ -1,0 +1,107 @@
+# ClassSight Trivy Accepted Risks (per-advisory only; no blanket ignores)
+
+# --- backend-spring/pom.xml: org.springframework:spring-webmvc 6.2.19 (Spring Boot 3.5.16) ---
+# package=org.springframework:spring-webmvc@6.2.19 | reason=requires Spring Framework 7.0.9 / Spring Boot 4.x major upgrade | planned=Spring Boot 4 migration | review by 2027-01-31
+CVE-2026-47884
+# package=org.springframework:spring-webmvc@6.2.19 | reason=requires Spring Framework 7.0.9 / Spring Boot 4.x major upgrade | planned=Spring Boot 4 migration | review by 2027-01-31
+CVE-2026-47890
+
+# --- face-service-fastapi/requirements.txt: Pillow 10.2.0 ---
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112393
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112398
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112403
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112900
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2024-28219
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112390
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112392
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112397
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112399
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112400
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112402
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112404
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112406
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112892
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112893
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112894
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112895
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112896
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112897
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-112902
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-128067
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-54058
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-54059
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-54060
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-55379
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-55380
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-59197
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-59199
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-59200
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-59204
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-59205
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-96637
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-96640
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-96642
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-96644
+# package=Pillow@10.2.0 | reason=facenet-pytorch 2.6.0 pins Pillow<10.3.0,>=10.2.0 and Pillow 13.0.0 broke MTCNN image decode in frozen pipeline | planned=Recognition pipeline v2 | review by 2027-01-31
+CVE-2026-96778
+
+# --- frontend-next/package-lock.json: next 14.2.35 ---
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.24+, 16.3.3+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-75604
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.28+, 16.4.1+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+GHSA-2464-fhr4-w9xw
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.24+, 16.3.3+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+GHSA-2xp9-vwfh-vxw4
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.16+, 16.2.5+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-44573
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.16+, 16.2.5+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-44578
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.21+, 16.2.11+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-64641
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.21+, 16.2.11+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-64645
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.21+, 16.2.11+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-64649
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.28+, 16.4.1+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+CVE-2026-94482
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.16+, 16.2.5+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+GHSA-8h8q-6873-q5fj
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.0.8+..16.1.5+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+GHSA-h25m-26qc-wcjf
+# package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.15+, 16.2.3+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
+GHSA-q4gf-8mx6-v5v3
