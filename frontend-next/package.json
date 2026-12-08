@@ -8,11 +8,11 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit",
     "test:plans": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-plans.mjs",
-    "test:owner-config": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-owner-config.mjs"
-    ,"ui-route-sweep": "node scripts/ui-route-sweep.mjs"
+    "test:owner-config": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-owner-config.mjs",
+    "ui-route-sweep": "node scripts/ui-route-sweep.mjs"
   },
   "dependencies": {
-    "next": "14.2.12",
+    "next": "14.2.35",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
@@ -22,5 +22,8 @@
     "@types/react-dom": "18.3.0",
     "cross-env": "^7.0.3",
     "typescript": "5.5.4"
+  },
+  "overrides": {
+    "postcss": "^8.5.18"
   }
 }
