@@ -41,39 +41,26 @@ def eer(scores: Sequence[float], labels: Sequence[int]) -> dict:
     scores = np.asarray(scores, dtype=float)
     labels = np.asarray(labels, dtype=int)
 
-    thresholds = np.unique(scores)
-    best_eer = 1.0
-    best_thr = thresholds[0]
-
     genuine_scores  = scores[labels == 1]
     impostor_scores = scores[labels == 0]
 
-    for thr in thresholds:
-        # FAR: fraction of impostors accepted (score >= thr)
-        far = np.mean(impostor_scores >= thr) if len(impostor_scores) > 0 else 0.0
-        # FRR: fraction of genuines rejected (score < thr)
-        frr = np.mean(genuine_scores < thr)   if len(genuine_scores)  > 0 else 0.0
+    if len(genuine_scores) == 0 or len(impostor_scores) == 0:
+        return {"eer": 0.0, "threshold": 0.0}
 
-        diff = abs(far - frr)
-        if diff < abs(best_eer - ((far + frr) / 2.0)) or best_eer == 1.0:
-            # pick the threshold that minimises |FAR - FRR|
-            pass
-        if diff < abs(best_eer * 2 - (far + frr)):
-            best_eer = (far + frr) / 2.0
-            best_thr = thr
+    thresholds = np.unique(scores)
+    sorted_imp = np.sort(impostor_scores)
+    sorted_gen = np.sort(genuine_scores)
+    n_imp = len(sorted_imp)
+    n_gen = len(sorted_gen)
 
-    # More precise: interpolate crossing point
-    fars, frrs = [], []
-    for thr in thresholds:
-        far = np.mean(impostor_scores >= thr) if len(impostor_scores) > 0 else 0.0
-        frr = np.mean(genuine_scores < thr)   if len(genuine_scores)  > 0 else 0.0
-        fars.append(far)
-        frrs.append(frr)
+    # Vectorized computation of FAR and FRR
+    # FAR: fraction of impostors with score >= thr
+    fars = (n_imp - np.searchsorted(sorted_imp, thresholds, side="left")) / n_imp
+    # FRR: fraction of genuines with score < thr
+    frrs = np.searchsorted(sorted_gen, thresholds, side="left") / n_gen
 
-    fars = np.array(fars)
-    frrs = np.array(frrs)
     diffs = np.abs(fars - frrs)
-    idx = np.argmin(diffs)
+    idx = int(np.argmin(diffs))
     best_eer = float((fars[idx] + frrs[idx]) / 2.0)
     best_thr = float(thresholds[idx])
 

@@ -352,7 +352,7 @@ def run_evaluation(
                     "recognizer": r_id,
                     "condition": deg_name,
                     "mean_distance": round(mean_d, 4),
-                    "relative_degradation_pct": round((mean_d / (float(np.mean(gen_test_dists)) + 1e-6)) * 100, 1),
+                    "relative_degradation_pct": round(((mean_d - float(np.mean(gen_test_dists))) / (float(np.mean(gen_test_dists)) + 1e-6)) * 100, 1),
                 })
 
     summary["statuses"]["Phase 4 (Recognizers R0-R5)"] = "PASS"
