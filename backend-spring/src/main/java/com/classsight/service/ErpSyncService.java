@@ -3,6 +3,7 @@ package com.classsight.service;
 import com.classsight.entity.AttendanceSession;
 import com.classsight.entity.ErpSyncAudit;
 import com.classsight.entity.ErpSyncRecord;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.AttendanceSessionRepository;
 import com.classsight.repository.ErpSyncAuditRepository;
 import com.classsight.repository.ErpSyncRecordRepository;
@@ -36,7 +37,7 @@ public class ErpSyncService {
     @Transactional
     public SyncResult exportOne(Long sessionId, String actor, boolean simulateFailure) {
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session " + sessionId + " was not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Session " + sessionId + " was not found"));
         ErpSyncRecord record = syncRepository.findBySessionId(sessionId).orElseGet(() -> {
             ErpSyncRecord created = new ErpSyncRecord();
             created.setSession(session);
@@ -80,7 +81,7 @@ public class ErpSyncService {
     @Transactional
     public SyncResult mockScenario(Long sessionId, String actor, MockErpProvider.Scenario scenario) {
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session " + sessionId + " was not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Session " + sessionId + " was not found"));
         ErpSyncRecord record = syncRepository.findBySessionId(sessionId).orElseGet(() -> {
             ErpSyncRecord created = new ErpSyncRecord();
             created.setSession(session);
@@ -112,7 +113,12 @@ public class ErpSyncService {
     public List<ErpSyncRecord> list() { return syncRepository.findAll(); }
 
     @Transactional(readOnly = true)
-    public List<ErpSyncAudit> audit(Long recordId) { return auditRepository.findBySyncRecordIdOrderByTransitionedAtAsc(recordId); }
+    public List<ErpSyncAudit> audit(Long recordId) {
+        if (!syncRepository.existsById(recordId)) {
+            throw new ResourceNotFoundException("Sync record " + recordId + " was not found");
+        }
+        return auditRepository.findBySyncRecordIdOrderByTransitionedAtAsc(recordId);
+    }
 
     private void transition(ErpSyncRecord record, ErpSyncRecord.SyncStatus next, String actor, String note) {
         String previous = record.getStatus() == null ? null : record.getStatus().name();

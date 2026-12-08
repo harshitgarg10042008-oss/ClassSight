@@ -5,6 +5,7 @@ import com.classsight.entity.AttendanceSession;
 import com.classsight.entity.Student;
 import com.classsight.repository.AttendanceSessionRepository;
 import com.classsight.repository.StudentRepository;
+import com.classsight.security.TenantContext;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,6 +48,7 @@ public class AsyncRecognitionService {
                 .stream().map(this::studentPayload).toList();
         Map<String, Object> message = new HashMap<>();
         message.put("sessionId", sessionId);
+        message.put("tenantId", session.getTenantId());
         message.put("objectKey", objectKey);
         message.put("distanceThreshold", threshold);
         message.put("enrolledStudents", enrolled);
@@ -59,7 +61,15 @@ public class AsyncRecognitionService {
         Number sessionId = (Number) message.get("sessionId");
         @SuppressWarnings("unchecked") Map<String, Object> recognition = (Map<String, Object>) message.get("recognition");
         if (sessionId == null || recognition == null) throw new IllegalArgumentException("Invalid recognition result message");
-        recognitionService.processRecognitionResult(sessionId.longValue(), recognition);
+        Number rawTenantId = (Number) message.get("tenantId");
+        Long tenantId = rawTenantId != null ? rawTenantId.longValue()
+                : sessionRepository.findById(sessionId.longValue()).map(AttendanceSession::getTenantId).orElse(null);
+        if (tenantId != null) {
+            TenantContext.runWithTenant(tenantId, () ->
+                    recognitionService.processRecognitionResult(sessionId.longValue(), recognition));
+        } else {
+            recognitionService.processRecognitionResult(sessionId.longValue(), recognition);
+        }
     }
 
     private Map<String, Object> studentPayload(Student student) {

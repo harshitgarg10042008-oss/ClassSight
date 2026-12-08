@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "attendance_override_audit")
-public class AttendanceOverrideAudit {
+public class AttendanceOverrideAudit extends TenantScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

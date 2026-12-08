@@ -7,7 +7,7 @@ import java.time.LocalTime;
 
 @Entity
 @Table(name = "class_sessions")
-public class ClassSession {
+public class ClassSession extends TenantScopedEntity {
 
     public enum SessionStatus {
         SCHEDULED, CONDUCTED, CANCELLED, SUBSTITUTED, RESCHEDULED, MISSED

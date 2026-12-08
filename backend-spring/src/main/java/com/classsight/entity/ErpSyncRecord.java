@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "erp_sync_records", uniqueConstraints = @UniqueConstraint(name = "uk_erp_sync_session", columnNames = "session_id"))
-public class ErpSyncRecord {
+@Table(name = "erp_sync_records")
+public class ErpSyncRecord extends TenantScopedEntity {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @OneToOne(fetch = FetchType.EAGER, optional = false)

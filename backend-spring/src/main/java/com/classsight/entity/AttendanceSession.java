@@ -8,7 +8,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "attendance_sessions")
-public class AttendanceSession {
+public class AttendanceSession extends TenantScopedEntity {
 
     public enum SessionType {
         ATTENDANCE, TEST

@@ -1,5 +1,6 @@
 package com.classsight.security;
 
+import com.classsight.entity.User;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -53,6 +54,29 @@ public class JwtUtil {
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         return doGenerateToken(claims, userDetails.getUsername());
+    }
+
+    public String generateToken(User user) {
+        Map<String, Object> claims = new HashMap<>();
+        if (user.getTenantId() != null) {
+            claims.put("tenant_id", user.getTenantId());
+        }
+        if (user.getRole() != null) {
+            claims.put("role", user.getRole().name());
+        }
+        return doGenerateToken(claims, user.getUsername());
+    }
+
+    public Long getTenantIdFromToken(String token) {
+        Object val = getClaimFromToken(token, claims -> claims.get("tenant_id"));
+        if (val instanceof Number number) {
+            return number.longValue();
+        }
+        return null;
+    }
+
+    public String getRoleFromToken(String token) {
+        return getClaimFromToken(token, claims -> claims.get("role", String.class));
     }
 
     private String doGenerateToken(Map<String, Object> claims, String subject) {

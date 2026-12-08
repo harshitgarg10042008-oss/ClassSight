@@ -1,5 +1,6 @@
 package com.classsight.controller;
 
+import com.classsight.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -10,6 +11,13 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalApiExceptionHandler {
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(ResourceNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
+                "status", "error",
+                "message", exception.getMessage() == null ? "Resource not found" : exception.getMessage()));
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleInvalidInput(IllegalArgumentException exception) {
         return ResponseEntity.badRequest().body(Map.of(

@@ -1,6 +1,7 @@
 package com.classsight.controller;
 
 import com.classsight.entity.*;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -201,7 +202,13 @@ public class StudentPortalController {
             @RequestParam(required = false) String rollNumber,
             @AuthenticationPrincipal UserDetails userDetails) {
         Student student = resolveStudent(rollNumber, userDetails);
-        if (student == null || student.getClassSection() == null) {
+        if (student == null) {
+            if (rollNumber != null && !rollNumber.isBlank()) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(List.of());
+        }
+        if (student.getClassSection() == null) {
             return ResponseEntity.ok(List.of());
         }
 
@@ -240,7 +247,7 @@ public class StudentPortalController {
         Long recordId = Long.parseLong(body.get("recordId").toString());
         String reason = body.getOrDefault("reason", "").toString();
         AttendanceRecord record = recordRepo.findById(recordId)
-                .orElseThrow(() -> new IllegalArgumentException("Record not found: " + recordId));
+                .orElseThrow(() -> new ResourceNotFoundException("Record not found: " + recordId));
 
         AttendanceDispute dispute = new AttendanceDispute();
         dispute.setStudent(record.getStudent());
@@ -261,7 +268,12 @@ public class StudentPortalController {
             @RequestParam(required = false) String rollNumber,
             @AuthenticationPrincipal UserDetails userDetails) {
         Student student = resolveStudent(rollNumber, userDetails);
-        if (student == null) return ResponseEntity.ok(List.of());
+        if (student == null) {
+            if (rollNumber != null && !rollNumber.isBlank()) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(List.of());
+        }
         List<AttendanceDispute> list = disputeRepo.findByStudent_IdOrderByCreatedAtDesc(student.getId());
         return ResponseEntity.ok(list.stream().map(d -> {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -313,7 +325,12 @@ public class StudentPortalController {
             @RequestParam(required = false) String rollNumber,
             @AuthenticationPrincipal UserDetails userDetails) {
         Student student = resolveStudent(rollNumber, userDetails);
-        if (student == null) return ResponseEntity.ok(List.of());
+        if (student == null) {
+            if (rollNumber != null && !rollNumber.isBlank()) {
+                return ResponseEntity.notFound().build();
+            }
+            return ResponseEntity.ok(List.of());
+        }
         List<StudentLeave> list = studentLeaveRepo.findByStudent_IdOrderByFromDateDesc(student.getId());
         return ResponseEntity.ok(list.stream().map(l -> {
             Map<String, Object> m = new LinkedHashMap<>();

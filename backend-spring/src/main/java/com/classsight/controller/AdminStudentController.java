@@ -34,7 +34,7 @@ public class AdminStudentController {
         }
         ClassSection section = classSectionRepository.findById(request.getClassSectionId()).orElse(null);
         if (section == null) {
-            return ResponseEntity.badRequest().body("ClassSection not found");
+            return ResponseEntity.notFound().build();
         }
         Student student = new Student();
         student.setRollNumber(request.getRollNumber());

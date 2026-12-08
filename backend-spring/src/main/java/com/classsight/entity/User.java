@@ -48,6 +48,9 @@ public class User {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (role != Role.PLATFORM_OWNER && tenantId == null && com.classsight.security.TenantContext.isActive()) {
+            tenantId = com.classsight.security.TenantContext.getCurrentTenantId();
+        }
     }
 
     @PreUpdate
@@ -57,6 +60,10 @@ public class User {
 
     @Column(name = "must_change_password")
     private Boolean mustChangePassword = false;
+
+    @JsonIgnore
+    @Column(name = "tenant_id")
+    private Long tenantId;
 
     public enum Role {
         PLATFORM_OWNER,
@@ -145,5 +152,13 @@ public class User {
 
     public void setMustChangePassword(Boolean mustChangePassword) {
         this.mustChangePassword = mustChangePassword;
+    }
+
+    public Long getTenantId() {
+        return tenantId;
+    }
+
+    public void setTenantId(Long tenantId) {
+        this.tenantId = tenantId;
     }
 }

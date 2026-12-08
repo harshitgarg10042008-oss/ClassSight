@@ -1,6 +1,7 @@
 package com.classsight.controller;
 
 import com.classsight.entity.*;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
 import com.classsight.service.*;
 import org.slf4j.Logger;
@@ -90,11 +91,11 @@ public class MultiShotCaptureController {
                     .orElseThrow(() -> new RuntimeException("Faculty user not found"));
 
             FacultySubjectAssignment assignment = assignmentRepository.findById(assignmentId)
-                    .orElseThrow(() -> new IllegalArgumentException("Assignment not found: " + assignmentId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
             Room room = roomRepository.findById(roomId)
-                    .orElseThrow(() -> new IllegalArgumentException("Room not found: " + roomId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Room not found: " + roomId));
             Camera camera = cameraRepository.findById(cameraId)
-                    .orElseThrow(() -> new IllegalArgumentException("Camera not found: " + cameraId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Camera not found: " + cameraId));
 
             AttendanceSession session = attendanceSessionService.createSession(
                     faculty, room, camera,
@@ -112,6 +113,8 @@ public class MultiShotCaptureController {
                     "message", "Multi-shot session started. POST frames to /capture/multi-shot/" + session.getId() + "/frame",
                     "pipelineNote", "Haar Cascade + FaceNet + Manhattan L1 (Alniemi 2023 paper-aligned)"
             ));
+        } catch (ResourceNotFoundException e) {
+            return ResponseEntity.notFound().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -138,6 +141,9 @@ public class MultiShotCaptureController {
             @RequestParam("image") MultipartFile image,
             Authentication authentication) {
         try {
+            if (attendanceSessionService.getSessionById(sessionId).isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
             imageUploadValidator.validate(image);
             int recognisedCount = multiShotSessionService.addFrame(sessionId, image);
             return ResponseEntity.ok(Map.of(
@@ -146,6 +152,8 @@ public class MultiShotCaptureController {
                     "recognisedSoFar", recognisedCount,
                     "message", "Frame processed. " + recognisedCount + " student(s) recognised so far."
             ));
+        } catch (ResourceNotFoundException e) {
+            return ResponseEntity.notFound().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -159,6 +167,9 @@ public class MultiShotCaptureController {
     /** Returns the current recognised-student count without finalising. */
     @GetMapping("/{sessionId}/status")
     public ResponseEntity<Map<String, Object>> status(@PathVariable Long sessionId) {
+        if (attendanceSessionService.getSessionById(sessionId).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
         int count = multiShotSessionService.recognisedCount(sessionId);
         return ResponseEntity.ok(Map.of(
                 "sessionId", sessionId,
@@ -181,6 +192,9 @@ public class MultiShotCaptureController {
             @PathVariable Long sessionId,
             Authentication authentication) {
         try {
+            if (attendanceSessionService.getSessionById(sessionId).isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
             AttendanceSession session = multiShotSessionService.finalise(sessionId);
             Map<String, Object> response = new LinkedHashMap<>();
             response.put("status", "success");
@@ -192,6 +206,8 @@ public class MultiShotCaptureController {
                     "Multi-shot session finalised. " + session.getAttendanceRecords().size()
                     + " unique student records persisted (de-duplicated across all frames).");
             return ResponseEntity.ok(response);
+        } catch (ResourceNotFoundException e) {
+            return ResponseEntity.notFound().build();
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
@@ -208,11 +224,12 @@ public class MultiShotCaptureController {
             @PathVariable Long sessionId,
             Authentication authentication) {
         try {
+            AttendanceSession existing = attendanceSessionService.getSessionById(sessionId).orElse(null);
+            if (existing == null) {
+                return ResponseEntity.notFound().build();
+            }
             multiShotSessionService.cancel(sessionId);
-            attendanceSessionService.getSessionById(sessionId).ifPresent(s -> {
-                s.setStatus(AttendanceSession.SessionStatus.CANCELLED);
-                // Save via repo is handled by SessionService if available; otherwise caller handles
-            });
+            attendanceSessionService.transitionToCancelled(existing.getId());
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "sessionId", sessionId,

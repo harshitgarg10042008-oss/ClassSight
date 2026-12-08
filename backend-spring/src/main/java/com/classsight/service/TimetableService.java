@@ -1,7 +1,10 @@
 package com.classsight.service;
 
 import com.classsight.entity.*;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
+import com.classsight.security.TenantContext;
+import com.classsight.security.TenantGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -42,6 +45,9 @@ public class TimetableService {
     private final SubjectRepository           subjectRepo;
     private final ClassSectionRepository      classSectionRepo;
     private final RoomRepository              roomRepo;
+
+    @Autowired(required = false)
+    private TenantRepository tenantRepo;
 
     @Autowired
     public TimetableService(AcademicTermRepository termRepo,
@@ -138,6 +144,16 @@ public class TimetableService {
     /** Runs at 23:55 every night; marks SCHEDULED sessions that are now in the past as MISSED. */
     @Scheduled(cron = "0 55 23 * * *")
     public void markMissedSessions() {
+        if (tenantRepo != null && !TenantContext.isActive()) {
+            for (Tenant tenant : tenantRepo.findByStatus(Tenant.TenantStatus.ACTIVE)) {
+                TenantContext.runWithTenant(tenant.getId(), this::markMissedSessionsForCurrentTenant);
+            }
+            return;
+        }
+        markMissedSessionsForCurrentTenant();
+    }
+
+    private void markMissedSessionsForCurrentTenant() {
         LocalDate today = LocalDate.now();
         LocalTime now   = LocalTime.now();
         List<ClassSession> toMiss = sessionRepo.findSessionsToMarkMissed(today, now);
@@ -241,9 +257,10 @@ public class TimetableService {
 
     public ClassSession assignSubstitute(Long sessionId, Long substituteTeacherId, String reason) {
         ClassSession cs = sessionRepo.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Class session not found: " + sessionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Class session not found: " + sessionId));
         User sub = userRepo.findById(substituteTeacherId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + substituteTeacherId));
+                .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()))
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + substituteTeacherId));
         cs.setSubstituteTeacher(sub);
         cs.setStatus(ClassSession.SessionStatus.SUBSTITUTED);
         cs.setReason(reason);
@@ -401,7 +418,9 @@ public class TimetableService {
                 continue;
             }
 
-            User teacher = userRepo.findByUsername(teacherUsername).orElse(null);
+            User teacher = userRepo.findByUsername(teacherUsername)
+                    .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()))
+                    .orElse(null);
             if (teacher == null) {
                 errorTable.add(Map.of("row", rowIdx, "field", "teacher_username", "message", "Unknown teacher: " + teacherUsername));
                 continue;

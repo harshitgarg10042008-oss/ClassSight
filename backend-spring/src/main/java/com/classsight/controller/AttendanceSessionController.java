@@ -2,12 +2,13 @@ package com.classsight.controller;
 
 import com.classsight.entity.AttendanceSession;
 import com.classsight.entity.User;
+import com.classsight.repository.UserRepository;
 import com.classsight.service.AttendanceSessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -18,15 +19,23 @@ public class AttendanceSessionController {
     @Autowired
     private AttendanceSessionService attendanceSessionService;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    private User currentUser(Principal principal) {
+        return userRepository.findByUsername(principal.getName())
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found"));
+    }
+
     @GetMapping("/my-sessions")
-    public ResponseEntity<List<AttendanceSession>> getMySessions(@AuthenticationPrincipal User faculty) {
-        List<AttendanceSession> sessions = attendanceSessionService.getAllSessionsByFaculty(faculty);
+    public ResponseEntity<List<AttendanceSession>> getMySessions(Principal principal) {
+        List<AttendanceSession> sessions = attendanceSessionService.getAllSessionsByFaculty(currentUser(principal));
         return ResponseEntity.ok(sessions);
     }
 
     @GetMapping("/latest")
-    public ResponseEntity<AttendanceSession> getLatestSession(@AuthenticationPrincipal User faculty) {
-        return attendanceSessionService.getLatestSessionByFaculty(faculty)
+    public ResponseEntity<AttendanceSession> getLatestSession(Principal principal) {
+        return attendanceSessionService.getLatestSessionByFaculty(currentUser(principal))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -74,7 +83,8 @@ public class AttendanceSessionController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTestSession(
             @PathVariable Long id,
-            @AuthenticationPrincipal User faculty) {
+            Principal principal) {
+        User faculty = currentUser(principal);
         AttendanceSession session = attendanceSessionService.getSessionById(id).orElse(null);
         if (session == null || session.getSessionType() != AttendanceSession.SessionType.TEST
                 || session.getFaculty() == null || !session.getFaculty().getId().equals(faculty.getId())) {

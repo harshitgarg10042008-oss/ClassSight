@@ -1,7 +1,10 @@
 package com.classsight.controller;
 
 import com.classsight.entity.*;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
+import com.classsight.security.TenantContext;
+import com.classsight.security.TenantGuard;
 import com.classsight.service.TimetableService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -205,7 +208,7 @@ public class TimetableController {
     public ResponseEntity<Map<String, Object>> cancelSession(@PathVariable Long id,
                                                               @RequestBody Map<String, String> body) {
         ClassSession cs = sessionRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found: " + id));
         cs.setStatus(ClassSession.SessionStatus.CANCELLED);
         cs.setReason(body.getOrDefault("reason", "Cancelled by admin"));
         sessionRepo.save(cs);
@@ -264,7 +267,8 @@ public class TimetableController {
         String reason      = body.getOrDefault("reason", "").toString();
 
         User teacher = userRepo.findById(teacherId)
-                .orElseThrow(() -> new IllegalArgumentException("Teacher not found: " + teacherId));
+                .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()))
+                .orElseThrow(() -> new ResourceNotFoundException("Teacher not found: " + teacherId));
 
         TeacherLeave leave = new TeacherLeave();
         leave.setTeacher(teacher);
@@ -282,7 +286,7 @@ public class TimetableController {
     public ResponseEntity<Map<String, Object>> approveLeave(@PathVariable Long id,
                                                              @AuthenticationPrincipal UserDetails userDetails) {
         TeacherLeave leave = leaveRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Leave not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Leave not found: " + id));
         User approver = resolveUser(userDetails);
         leave.setApproved(true);
         leave.setApprovedBy(approver);
@@ -370,6 +374,9 @@ public class TimetableController {
 
     @DeleteMapping("/slots/{id}")
     public ResponseEntity<Map<String, Object>> deleteSlot(@PathVariable Long id) {
+        if (!slotRepo.existsById(id)) {
+            throw new ResourceNotFoundException("Timetable slot not found: " + id);
+        }
         slotRepo.deleteById(id);
         return ResponseEntity.ok(Map.of("id", id, "deleted", true));
     }
@@ -410,7 +417,10 @@ public class TimetableController {
 
     @GetMapping("/teachers")
     public ResponseEntity<List<Map<String, Object>>> getTeachers() {
-        List<User> teachers = userRepo.findAll().stream()
+        List<User> scopedUsers = TenantContext.isActive()
+                ? userRepo.findByTenantId(TenantContext.getEffectiveTenantId())
+                : userRepo.findAll();
+        List<User> teachers = scopedUsers.stream()
                 .filter(u -> u.getRole() == User.Role.TEACHER || u.getRole() == User.Role.HOD)
                 .toList();
         return ResponseEntity.ok(teachers.stream().map(u -> {
@@ -436,6 +446,9 @@ public class TimetableController {
 
     @DeleteMapping("/holidays/{id}")
     public ResponseEntity<Map<String, Object>> deleteHoliday(@PathVariable Long id) {
+        if (!holidayRepo.existsById(id)) {
+            throw new ResourceNotFoundException("Holiday not found: " + id);
+        }
         holidayRepo.deleteById(id);
         return ResponseEntity.ok(Map.of("id", id, "deleted", true));
     }

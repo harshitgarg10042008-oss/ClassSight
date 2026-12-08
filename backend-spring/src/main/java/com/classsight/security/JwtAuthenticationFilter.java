@@ -1,5 +1,7 @@
 package com.classsight.security;
 
+import com.classsight.entity.User;
+import com.classsight.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -23,6 +25,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -60,17 +65,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-            
-            if (jwtUtil.validateToken(jwtToken, userDetails)) {
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+        try {
+            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+
+                if (jwtUtil.validateToken(jwtToken, userDetails)) {
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            userDetails, null, userDetails.getAuthorities());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                    Long tenantId = jwtUtil.getTenantIdFromToken(jwtToken);
+                    String role = jwtUtil.getRoleFromToken(jwtToken);
+                    if (role == null && userRepository != null) {
+                        User user = userRepository.findByUsername(username).orElse(null);
+                        if (user != null) {
+                            tenantId = user.getTenantId();
+                            role = user.getRole() != null ? user.getRole().name() : null;
+                        }
+                    }
+                    TenantContext.set(tenantId, role);
+                }
             }
+
+            filterChain.doFilter(request, response);
+        } finally {
+            TenantContext.clear();
         }
-        
-        filterChain.doFilter(request, response);
     }
 }

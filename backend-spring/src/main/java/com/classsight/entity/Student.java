@@ -9,14 +9,14 @@ import java.util.List;
 
 @Entity
 @Table(name = "students")
-public class Student {
+public class Student extends TenantScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String rollNumber;
 
     @NotBlank

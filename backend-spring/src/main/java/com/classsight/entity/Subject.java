@@ -6,14 +6,14 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "subjects")
-public class Subject {
+public class Subject extends TenantScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String code;
 
     @NotBlank

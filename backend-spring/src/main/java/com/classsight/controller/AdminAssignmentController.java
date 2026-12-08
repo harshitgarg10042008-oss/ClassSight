@@ -9,6 +9,7 @@ import com.classsight.repository.ClassSectionRepository;
 import com.classsight.repository.FacultySubjectAssignmentRepository;
 import com.classsight.repository.SubjectRepository;
 import com.classsight.repository.UserRepository;
+import com.classsight.security.TenantGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,14 +41,15 @@ public class AdminAssignmentController {
 
     @PostMapping
     public ResponseEntity<?> createAssignment(@Valid @RequestBody AssignmentRequest request) {
-        Optional<User> facultyOpt = userRepository.findById(request.getFacultyId());
-        if (facultyOpt.isEmpty()) return ResponseEntity.badRequest().body("Faculty not found");
-        
+        Optional<User> facultyOpt = userRepository.findById(request.getFacultyId())
+                .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()));
+        if (facultyOpt.isEmpty()) return ResponseEntity.notFound().build();
+
         Optional<Subject> subjectOpt = subjectRepository.findById(request.getSubjectId());
-        if (subjectOpt.isEmpty()) return ResponseEntity.badRequest().body("Subject not found");
-        
+        if (subjectOpt.isEmpty()) return ResponseEntity.notFound().build();
+
         Optional<ClassSection> classSectionOpt = classSectionRepository.findById(request.getClassSectionId());
-        if (classSectionOpt.isEmpty()) return ResponseEntity.badRequest().body("ClassSection not found");
+        if (classSectionOpt.isEmpty()) return ResponseEntity.notFound().build();
 
         FacultySubjectAssignment assignment = new FacultySubjectAssignment();
         assignment.setFaculty(facultyOpt.get());
@@ -65,21 +67,22 @@ public class AdminAssignmentController {
     public ResponseEntity<?> updateAssignment(@PathVariable Long id, @Valid @RequestBody AssignmentRequest request) {
         return assignmentRepository.findById(id).map(assignment -> {
             if (request.getFacultyId() != null) {
-                Optional<User> facultyOpt = userRepository.findById(request.getFacultyId());
+                Optional<User> facultyOpt = userRepository.findById(request.getFacultyId())
+                        .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()));
                 if (facultyOpt.isPresent()) assignment.setFaculty(facultyOpt.get());
-                else return ResponseEntity.badRequest().body("Faculty not found");
+                else return ResponseEntity.notFound().build();
             }
-            
+
             if (request.getSubjectId() != null) {
                 Optional<Subject> subjectOpt = subjectRepository.findById(request.getSubjectId());
                 if (subjectOpt.isPresent()) assignment.setSubject(subjectOpt.get());
-                else return ResponseEntity.badRequest().body("Subject not found");
+                else return ResponseEntity.notFound().build();
             }
-            
+
             if (request.getClassSectionId() != null) {
                 Optional<ClassSection> classSectionOpt = classSectionRepository.findById(request.getClassSectionId());
                 if (classSectionOpt.isPresent()) assignment.setClassSection(classSectionOpt.get());
-                else return ResponseEntity.badRequest().body("ClassSection not found");
+                else return ResponseEntity.notFound().build();
             }
             
             if (request.getActive() != null) {

@@ -2,7 +2,10 @@ package com.classsight.controller;
 
 import com.classsight.entity.FacultySubjectAssignment;
 import com.classsight.entity.User;
+import com.classsight.exception.ResourceNotFoundException;
+import com.classsight.repository.ClassSectionRepository;
 import com.classsight.repository.FacultySubjectAssignmentRepository;
+import com.classsight.repository.SubjectRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.service.AttendanceAnalyticsService;
 import com.classsight.service.AttendanceExcelReportService;
@@ -28,17 +31,32 @@ public class AttendanceAnalyticsController {
     private final AttendanceExcelReportService excelReportService;
     private final UserRepository userRepository;
     private final FacultySubjectAssignmentRepository assignmentRepository;
+    private final SubjectRepository subjectRepository;
+    private final ClassSectionRepository classSectionRepository;
 
     public AttendanceAnalyticsController(AttendanceAnalyticsService analyticsService,
                                          AttendancePdfReportService pdfReportService,
                                          AttendanceExcelReportService excelReportService,
                                          UserRepository userRepository,
-                                         FacultySubjectAssignmentRepository assignmentRepository) {
+                                         FacultySubjectAssignmentRepository assignmentRepository,
+                                         SubjectRepository subjectRepository,
+                                         ClassSectionRepository classSectionRepository) {
         this.analyticsService = analyticsService;
         this.pdfReportService = pdfReportService;
         this.excelReportService = excelReportService;
         this.userRepository = userRepository;
         this.assignmentRepository = assignmentRepository;
+        this.subjectRepository = subjectRepository;
+        this.classSectionRepository = classSectionRepository;
+    }
+
+    private void ensureSubjectAndSectionExist(Long subjectId, Long classSectionId) {
+        if (!subjectRepository.existsById(subjectId)) {
+            throw new ResourceNotFoundException("Subject not found: " + subjectId);
+        }
+        if (!classSectionRepository.existsById(classSectionId)) {
+            throw new ResourceNotFoundException("Class section not found: " + classSectionId);
+        }
     }
 
     @GetMapping("/attendance")
@@ -48,6 +66,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
+        ensureSubjectAndSectionExist(subjectId, classSectionId);
         return ResponseEntity.ok(analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal)));
     }
 
@@ -58,6 +77,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
+        ensureSubjectAndSectionExist(subjectId, classSectionId);
         Map<String, Object> analytics = analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal));
         byte[] pdf = pdfReportService.generate(analytics);
         return ResponseEntity.ok()
@@ -74,6 +94,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
+        ensureSubjectAndSectionExist(subjectId, classSectionId);
         Map<String, Object> analytics = analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal));
         byte[] xlsx = excelReportService.generate(analytics);
         return ResponseEntity.ok()
@@ -101,7 +122,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Assignment not found: " + assignmentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
         return ResponseEntity.ok(
                 analyticsService.analytics(asgn.getSubject().getId(),
                                            asgn.getClassSection().getId(),
@@ -115,7 +136,7 @@ public class AttendanceAnalyticsController {
             @PathVariable Long assignmentId,
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Assignment not found: " + assignmentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
         Map<String, Object> analytics = analyticsService.analytics(
                 asgn.getSubject().getId(), asgn.getClassSection().getId(), null, null, currentUser(principal));
         byte[] xlsx = excelReportService.generate(analytics);
@@ -132,7 +153,7 @@ public class AttendanceAnalyticsController {
             @PathVariable Long assignmentId,
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Assignment not found: " + assignmentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
         Map<String, Object> analytics = analyticsService.analytics(
                 asgn.getSubject().getId(), asgn.getClassSection().getId(), null, null, currentUser(principal));
         byte[] pdf = pdfReportService.generate(analytics);

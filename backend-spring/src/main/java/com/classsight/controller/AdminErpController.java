@@ -3,16 +3,18 @@ package com.classsight.controller;
 import com.classsight.dto.ErpSessionRequest;
 import com.classsight.entity.ErpSyncAudit;
 import com.classsight.entity.ErpSyncRecord;
+import com.classsight.exception.ResourceNotFoundException;
+import com.classsight.repository.AttendanceSessionRepository;
 import com.classsight.service.ErpProvider;
 import com.classsight.service.ErpSyncService;
 import com.classsight.service.LocalCsvErpProvider;
 import com.classsight.service.MockErpProvider;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.file.Path;
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -21,19 +23,24 @@ import java.util.Map;
 public class AdminErpController {
     private final LocalCsvErpProvider provider;
     private final ErpSyncService syncService;
+    private final AttendanceSessionRepository sessionRepository;
 
-    public AdminErpController(LocalCsvErpProvider provider, ErpSyncService syncService) {
+    public AdminErpController(LocalCsvErpProvider provider, ErpSyncService syncService,
+                              AttendanceSessionRepository sessionRepository) {
         this.provider = provider;
         this.syncService = syncService;
+        this.sessionRepository = sessionRepository;
     }
 
     @PostMapping("/validate")
     public ResponseEntity<ErpProvider.ValidationResult> validate(@Valid @RequestBody ErpSessionRequest request) {
+        ensureSessionsVisible(request.getSessionIds());
         return ResponseEntity.ok(provider.validateMappings(request.getSessionIds()));
     }
 
     @PostMapping("/export")
     public ResponseEntity<ErpProvider.ExportResult> export(@Valid @RequestBody ErpSessionRequest request) {
+        ensureSessionsVisible(request.getSessionIds());
         ErpProvider.ExportResult result = provider.submitAttendance(request.getSessionIds());
         return result.generated() ? ResponseEntity.ok(result) : ResponseEntity.badRequest().body(result);
     }
@@ -42,8 +49,8 @@ public class AdminErpController {
     public ResponseEntity<List<ErpSyncService.SyncResult>> sync(
             @Valid @RequestBody ErpSessionRequest request,
             @RequestParam(defaultValue = "false") boolean simulateFailure,
-            @AuthenticationPrincipal com.classsight.entity.User actor) {
-        String username = actor == null ? "admin" : actor.getUsername();
+            Principal principal) {
+        String username = principal == null ? "admin" : principal.getName();
         return ResponseEntity.ok(syncService.export(request.getSessionIds(), username, simulateFailure));
     }
 
@@ -51,9 +58,18 @@ public class AdminErpController {
     public ResponseEntity<ErpSyncService.SyncResult> mock(
             @PathVariable MockErpProvider.Scenario scenario,
             @PathVariable Long sessionId,
-            @AuthenticationPrincipal com.classsight.entity.User actor) {
-        String username = actor == null ? "admin" : actor.getUsername();
+            Principal principal) {
+        String username = principal == null ? "admin" : principal.getName();
         return ResponseEntity.ok(syncService.mockScenario(sessionId, username, scenario));
+    }
+
+    private void ensureSessionsVisible(List<Long> sessionIds) {
+        if (sessionIds == null) return;
+        for (Long id : sessionIds) {
+            if (!sessionRepository.existsById(id)) {
+                throw new ResourceNotFoundException("Session " + id + " was not found");
+            }
+        }
     }
 
     @GetMapping("/sync-records")

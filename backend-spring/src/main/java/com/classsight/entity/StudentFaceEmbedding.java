@@ -7,7 +7,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "student_face_embeddings")
-public class StudentFaceEmbedding {
+public class StudentFaceEmbedding extends TenantScopedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

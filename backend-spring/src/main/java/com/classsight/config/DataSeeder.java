@@ -5,13 +5,16 @@ import com.classsight.entity.ClassSection;
 import com.classsight.entity.FacultySubjectAssignment;
 import com.classsight.entity.Room;
 import com.classsight.entity.Subject;
+import com.classsight.entity.Tenant;
 import com.classsight.entity.User;
 import com.classsight.repository.CameraRepository;
 import com.classsight.repository.ClassSectionRepository;
 import com.classsight.repository.FacultySubjectAssignmentRepository;
 import com.classsight.repository.RoomRepository;
 import com.classsight.repository.SubjectRepository;
+import com.classsight.repository.TenantRepository;
 import com.classsight.repository.UserRepository;
+import com.classsight.security.TenantContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,19 +49,31 @@ public class DataSeeder implements CommandLineRunner {
     @Autowired
     private CameraRepository cameraRepository;
 
+    @Autowired
+    private TenantRepository tenantRepository;
+
     @Override
     @Transactional
     public void run(String... args) {
-        User admin = seedAdminUser();
-        User teacher = seedTeacherUser();
-        Room defaultRoom = seedRoom();
-        Subject defaultSubject = seedSubject();
-        ClassSection defaultSection = seedClassSection();
-        seedCamera(defaultRoom);
-        seedAssignment(teacher, defaultSubject, defaultSection);
+        Tenant demoTenant = tenantRepository.findBySlug("demo").orElseGet(() -> {
+            Tenant t = new Tenant();
+            t.setName("Demo Institution");
+            t.setSlug("demo");
+            t.setStatus(Tenant.TenantStatus.ACTIVE);
+            return tenantRepository.save(t);
+        });
+        TenantContext.runWithTenant(demoTenant.getId(), () -> {
+            User admin = seedAdminUser(demoTenant.getId());
+            User teacher = seedTeacherUser(demoTenant.getId());
+            Room defaultRoom = seedRoom();
+            Subject defaultSubject = seedSubject();
+            ClassSection defaultSection = seedClassSection();
+            seedCamera(defaultRoom);
+            seedAssignment(teacher, defaultSubject, defaultSection);
+        });
     }
 
-    private User seedAdminUser() {
+    private User seedAdminUser(Long tenantId) {
         return userRepository.findByUsername("admin").orElseGet(() -> {
             User admin = new User();
             admin.setUsername("admin");
@@ -66,6 +81,7 @@ public class DataSeeder implements CommandLineRunner {
             admin.setFullName("Admin User");
             admin.setEmail("admin@classsight.com");
             admin.setRole(User.Role.INSTITUTION_ADMIN);
+            admin.setTenantId(tenantId);
             admin.setEnabled(true);
             User saved = userRepository.save(admin);
             logger.info("✓ Admin user created: username=admin, password=admin123");
@@ -73,7 +89,7 @@ public class DataSeeder implements CommandLineRunner {
         });
     }
 
-    private User seedTeacherUser() {
+    private User seedTeacherUser(Long tenantId) {
         return userRepository.findByUsername("teacher").orElseGet(() -> {
             User teacher = new User();
             teacher.setUsername("teacher");
@@ -81,6 +97,7 @@ public class DataSeeder implements CommandLineRunner {
             teacher.setFullName("Teacher User");
             teacher.setEmail("teacher@classsight.com");
             teacher.setRole(User.Role.TEACHER);
+            teacher.setTenantId(tenantId);
             teacher.setEnabled(true);
             User saved = userRepository.save(teacher);
             logger.info("✓ Teacher user created: username=teacher, password=teacher123");

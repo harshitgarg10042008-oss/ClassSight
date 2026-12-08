@@ -3,7 +3,9 @@ package com.classsight.controller;
 import com.classsight.dto.LoginRequest;
 import com.classsight.dto.LoginResponse;
 import com.classsight.dto.UserResponse;
+import com.classsight.entity.Tenant;
 import com.classsight.entity.User;
+import com.classsight.repository.TenantRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.security.JwtUtil;
 import jakarta.servlet.http.Cookie;
@@ -28,6 +30,9 @@ public class AuthController {
     private UserRepository userRepository;
 
     @Autowired
+    private TenantRepository tenantRepository;
+
+    @Autowired
     private JwtUtil jwtUtil;
 
     @PostMapping("/login")
@@ -41,11 +46,11 @@ public class AuthController {
             );
 
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-            String token = jwtUtil.generateToken(userDetails);
 
             User user = userRepository.findByUsername(userDetails.getUsername())
                     .orElseGet(() -> userRepository.findByEmail(userDetails.getUsername())
                             .orElseThrow(() -> new RuntimeException("User not found")));
+            String token = jwtUtil.generateToken(user);
 
             // Set HttpOnly cookie for browser-based flows
             Cookie jwtCookie = new Cookie("jwt", token);
@@ -86,6 +91,9 @@ public class AuthController {
                 .orElseGet(() -> userRepository.findByEmail(userDetails.getUsername())
                         .orElseThrow(() -> new RuntimeException("User not found")));
 
-        return ResponseEntity.ok(new UserResponse(user));
+        Tenant tenant = user.getTenantId() == null ? null
+                : tenantRepository.findById(user.getTenantId()).orElse(null);
+
+        return ResponseEntity.ok(new UserResponse(user, tenant));
     }
 }

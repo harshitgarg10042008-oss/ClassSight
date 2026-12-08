@@ -120,7 +120,7 @@ public class BrowserCameraAdapter {
                 if (assignmentOpt.isEmpty() || roomOpt.isEmpty() || cameraOpt.isEmpty()) {
                     logger.error("Invalid context: assignment={}, room={}, camera={}", 
                             assignmentOpt.isPresent(), roomOpt.isPresent(), cameraOpt.isPresent());
-                    return ResponseEntity.badRequest().body(Map.of("error", "Invalid room, camera, or assignment"));
+                    return ResponseEntity.notFound().build();
                 }
                 
                 FacultySubjectAssignment assignment = assignmentOpt.get();
@@ -158,6 +158,9 @@ public class BrowserCameraAdapter {
                     com.classsight.entity.ClassSession linkedClassSession = null;
                     if (classSessionId != null) {
                         linkedClassSession = classSessionRepository.findById(classSessionId).orElse(null);
+                        if (linkedClassSession == null) {
+                            return ResponseEntity.notFound().build();
+                        }
                     } else {
                         List<com.classsight.entity.ClassSession> matches = classSessionRepository.findMatchingSessionsForCapture(
                                 java.time.LocalDate.now(), faculty.getId(), subject.getId(), room.getId());
@@ -238,7 +241,7 @@ public class BrowserCameraAdapter {
             FacultySubjectAssignment assignment = assignmentRepository.findById(assignmentId).orElse(null);
             Room room = roomRepository.findById(roomId).orElse(null);
             Camera camera = cameraRepository.findById(cameraId).orElse(null);
-            if (assignment == null || room == null || camera == null) return ResponseEntity.badRequest().body(Map.of("error", "Invalid room, camera, or assignment"));
+            if (assignment == null || room == null || camera == null) return ResponseEntity.notFound().build();
             RtspCameraAdapter.FrameResult frame = rtspCameraAdapter.captureFrame(cameraId);
             if (!frame.success()) return ResponseEntity.status(502).body(Map.of("error", frame.message(), "cameraId", cameraId, "latencyMs", frame.latencyMs()));
             DiskMultipartFile diskFrame = new DiskMultipartFile(Path.of(frame.path()), "image/jpeg");

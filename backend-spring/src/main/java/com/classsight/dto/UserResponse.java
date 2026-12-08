@@ -1,24 +1,33 @@
 package com.classsight.dto;
 
+import com.classsight.entity.Tenant;
 import com.classsight.entity.User;
 import java.time.LocalDateTime;
 
 public class UserResponse {
+    public record TenantSummary(Long id, String name, String slug) {}
+
     private Long id;
     private String username;
     private String fullName;
     private String email;
     private String role;
+    private TenantSummary tenant;
     private Boolean enabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     public UserResponse(User user) {
+        this(user, null);
+    }
+
+    public UserResponse(User user, Tenant tenant) {
         this.id = user.getId();
         this.username = user.getUsername();
         this.fullName = user.getFullName();
         this.email = user.getEmail();
         this.role = user.getRole().name();
+        this.tenant = tenant == null ? null : new TenantSummary(tenant.getId(), tenant.getName(), tenant.getSlug());
         this.enabled = user.getEnabled();
         this.createdAt = user.getCreatedAt();
         this.updatedAt = user.getUpdatedAt();
@@ -62,6 +71,14 @@ public class UserResponse {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public TenantSummary getTenant() {
+        return tenant;
+    }
+
+    public void setTenant(TenantSummary tenant) {
+        this.tenant = tenant;
     }
 
     public Boolean getEnabled() {

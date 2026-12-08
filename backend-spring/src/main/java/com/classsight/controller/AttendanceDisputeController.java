@@ -1,6 +1,7 @@
 package com.classsight.controller;
 
 import com.classsight.entity.*;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,17 +21,20 @@ public class AttendanceDisputeController {
     private final AttendanceOverrideAuditRepository auditRepo;
     private final StudentLeaveRepository studentLeaveRepo;
     private final UserRepository userRepo;
+    private final AttendanceSessionRepository sessionRepo;
 
     public AttendanceDisputeController(AttendanceDisputeRepository disputeRepo,
                                        AttendanceRecordRepository recordRepo,
                                        AttendanceOverrideAuditRepository auditRepo,
                                        StudentLeaveRepository studentLeaveRepo,
-                                       UserRepository userRepo) {
+                                       UserRepository userRepo,
+                                       AttendanceSessionRepository sessionRepo) {
         this.disputeRepo = disputeRepo;
         this.recordRepo = recordRepo;
         this.auditRepo = auditRepo;
         this.studentLeaveRepo = studentLeaveRepo;
         this.userRepo = userRepo;
+        this.sessionRepo = sessionRepo;
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -56,7 +60,7 @@ public class AttendanceDisputeController {
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails userDetails) {
         AttendanceDispute dispute = disputeRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Dispute not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Dispute not found: " + id));
 
         User resolver = resolveUser(userDetails);
         String action = body.getOrDefault("status", "APPROVED").toString().toUpperCase();
@@ -153,7 +157,7 @@ public class AttendanceDisputeController {
             @RequestBody(required = false) Map<String, Object> body,
             @AuthenticationPrincipal UserDetails userDetails) {
         StudentLeave leave = studentLeaveRepo.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Student leave not found: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Student leave not found: " + id));
 
         User approver = resolveUser(userDetails);
         boolean approve = true;
@@ -174,6 +178,9 @@ public class AttendanceDisputeController {
 
     @GetMapping("/attendance-sessions/{id}/audit")
     public ResponseEntity<List<Map<String, Object>>> getSessionAuditTrail(@PathVariable Long id) {
+        if (!sessionRepo.existsById(id)) {
+            throw new ResourceNotFoundException("Session not found: " + id);
+        }
         List<AttendanceOverrideAudit> audits = auditRepo.findBySession_IdOrderByCreatedAtDesc(id);
         return ResponseEntity.ok(audits.stream().map(a -> {
             Map<String, Object> m = new LinkedHashMap<>();

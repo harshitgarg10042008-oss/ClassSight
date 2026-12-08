@@ -1,7 +1,11 @@
 package com.classsight.service;
 
 import com.classsight.entity.AttendanceSession;
+import com.classsight.entity.Tenant;
 import com.classsight.repository.AttendanceSessionRepository;
+import com.classsight.repository.TenantRepository;
+import com.classsight.security.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -16,6 +20,7 @@ public class PrivacyRetentionService {
     private final AttendanceSessionRepository sessionRepository;
     private final int retentionDays;
     private final StorageService storageService;
+    private TenantRepository tenantRepository;
 
     public PrivacyRetentionService(
             AttendanceSessionRepository sessionRepository,
@@ -26,9 +31,25 @@ public class PrivacyRetentionService {
         this.storageService = storageService;
     }
 
+    @Autowired(required = false)
+    void setTenantRepository(TenantRepository tenantRepository) {
+        this.tenantRepository = tenantRepository;
+    }
+
     @Scheduled(cron = "${privacy.retention-cron:0 0 3 * * *}")
     @Transactional
     public int deleteExpiredRawCaptures() {
+        if (tenantRepository != null && !TenantContext.isActive()) {
+            int total = 0;
+            for (Tenant tenant : tenantRepository.findByStatus(Tenant.TenantStatus.ACTIVE)) {
+                total += TenantContext.callWithTenant(tenant.getId(), this::deleteExpiredRawCapturesInCurrentTenant);
+            }
+            return total;
+        }
+        return deleteExpiredRawCapturesInCurrentTenant();
+    }
+
+    private int deleteExpiredRawCapturesInCurrentTenant() {
         LocalDateTime cutoff = LocalDateTime.now().minusDays(retentionDays);
         List<AttendanceSession> sessions = sessionRepository
                 .findByCreatedAtBeforeAndCapturedPhotoPathIsNotNull(cutoff);

@@ -74,6 +74,9 @@ public class StudentController {
     public ResponseEntity<List<com.classsight.dto.StudentResponse>> listStudents(
             @RequestParam(required = false) Long classSectionId, Principal principal) {
         User actor = currentUser(principal);
+        if (classSectionId != null && !classSectionRepository.existsById(classSectionId)) {
+            return ResponseEntity.notFound().build();
+        }
         Set<Long> allowedSections = allowedSections(actor);
         if (classSectionId != null && !allowedSections.contains(classSectionId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         List<Student> candidates = classSectionId == null ? studentRepository.findAll()
@@ -168,8 +171,11 @@ public class StudentController {
         try {
             Long subjectId = Long.valueOf(String.valueOf(request.get("subjectId")));
             Long roomId = Long.valueOf(String.valueOf(request.get("roomId")));
-            Subject subject = subjectRepository.findById(subjectId).orElseThrow(() -> new IllegalArgumentException("Selected subject was not found"));
-            com.classsight.entity.Room room = roomRepository.findById(roomId).orElseThrow(() -> new IllegalArgumentException("Selected room was not found"));
+            Subject subject = subjectRepository.findById(subjectId).orElse(null);
+            com.classsight.entity.Room room = roomRepository.findById(roomId).orElse(null);
+            if (subject == null || room == null) {
+                return ResponseEntity.notFound().build();
+            }
             User faculty = currentUser(principal);
             if (faculty.getRole() == User.Role.STUDENT) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "NOT_AUTHORIZED", "message", "Only faculty can create class sections"));
             int year = Integer.parseInt(String.valueOf(request.getOrDefault("academicYear", java.time.Year.now().getValue())));
@@ -192,6 +198,9 @@ public class StudentController {
     @PostMapping("/classes/{classSectionId}/replace")
     @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<?> archiveClassRoster(@PathVariable Long classSectionId, Principal principal) {
+        if (!classSectionRepository.existsById(classSectionId)) {
+            return ResponseEntity.notFound().build();
+        }
         User actor = currentUser(principal);
         if (!canManageSection(actor, classSectionId)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
@@ -274,6 +283,12 @@ public class StudentController {
         if (classSectionId == null) {
             return ResponseEntity.badRequest().body(Map.of("code", "CLASS_REQUIRED", "message", "Select a class before enrolling"));
         }
+        if (!classSectionRepository.existsById(classSectionId)) {
+            return ResponseEntity.notFound().build();
+        }
+        if (subjectId != null && !subjectRepository.existsById(subjectId)) {
+            return ResponseEntity.notFound().build();
+        }
         User actor = currentUser(authentication);
         if (!canManageSection(actor, classSectionId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "CLASS_NOT_ASSIGNED", "message", "You are not assigned to this class"));
         try {
@@ -314,8 +329,14 @@ public class StudentController {
             @RequestParam(name = "consentGiven", defaultValue = "false") boolean consentGiven,
             Principal authentication) {
         if (!consentGiven) return ResponseEntity.badRequest().body(Map.of("code", "CONSENT_REQUIRED", "message", "Biometric consent is required for every student in the import"));
+        if (!classSectionRepository.existsById(classSectionId)) {
+            return ResponseEntity.notFound().build();
+        }
         User actor = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new IllegalStateException("Authenticated user not found"));
+        if (!canManageSection(actor, classSectionId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "CLASS_NOT_ASSIGNED", "message", "You are not assigned to this class"));
+        }
 
         try {
             // 1. Build map of photos: roll_number (lowercase) -> photo bytes
@@ -527,8 +548,11 @@ public class StudentController {
                         "message", "Explicit consentGiven=true is required for biometric enrollment"));
             }
             // Find student by roll number
-            Student student = studentRepository.findByRollNumber(rollNumber)
-                    .orElseThrow(() -> new RuntimeException("Student not found with roll number: " + rollNumber));
+            Student student = studentRepository.findByRollNumber(rollNumber).orElse(null);
+            if (student == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("status", "error", "message", "Student not found with roll number: " + rollNumber));
+            }
 
             // Prepare request to face service
             HttpHeaders headers = new HttpHeaders();
@@ -681,7 +705,7 @@ public class StudentController {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("code", "DUPLICATE_ROLL_NUMBER", "message", "A student with this roll number already exists"));
         Long sectionId = Long.valueOf(String.valueOf(sectionValue));
         com.classsight.entity.ClassSection section = classSectionRepository.findById(sectionId).orElse(null);
-        if (section == null) return ResponseEntity.badRequest().body(Map.of("code", "CLASS_NOT_FOUND", "message", "Selected class was not found"));
+        if (section == null) return ResponseEntity.notFound().build();
         if (!canManageSection(actor, sectionId)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "CLASS_NOT_ASSIGNED", "message", "You are not assigned to the selected class"));
         String[] parts = name.split("\\s+", 2);
         student.setFirstName(parts[0]);

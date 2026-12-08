@@ -43,7 +43,7 @@ public class AdminCameraController {
     @PostMapping
     public ResponseEntity<?> createCamera(@Valid @RequestBody CameraRequest request) {
         Optional<Room> roomOpt = roomRepository.findById(request.getRoomId());
-        if (roomOpt.isEmpty()) return ResponseEntity.badRequest().body("Room not found");
+        if (roomOpt.isEmpty()) return ResponseEntity.notFound().build();
         urlValidator.validate(request.getStreamUrl());
         Camera camera = new Camera();
         camera.setName(request.getName());
@@ -60,7 +60,7 @@ public class AdminCameraController {
             if (request.getName() != null) camera.setName(request.getName());
             if (request.getRoomId() != null) {
                 Optional<Room> roomOpt = roomRepository.findById(request.getRoomId());
-                if (roomOpt.isEmpty()) return ResponseEntity.badRequest().body("Room not found");
+                if (roomOpt.isEmpty()) return ResponseEntity.notFound().build();
                 camera.setRoom(roomOpt.get());
             }
             if (request.getStatus() != null) camera.setStatus(request.getStatus());
@@ -82,6 +82,7 @@ public class AdminCameraController {
 
     @PostMapping("/{id}/capture-frame")
     public ResponseEntity<?> captureFrame(@PathVariable Long id) {
+        if (!cameraRepository.existsById(id)) return ResponseEntity.notFound().build();
         RtspCameraAdapter.FrameResult result = frameAdapter.captureFrame(id);
         return result.success() ? ResponseEntity.ok(Map.of(
                 "cameraId", id, "success", true, "message", result.message(), "latencyMs", result.latencyMs(),

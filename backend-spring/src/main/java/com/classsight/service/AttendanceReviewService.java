@@ -3,7 +3,9 @@ package com.classsight.service;
 import com.classsight.entity.AttendanceRecord;
 import com.classsight.entity.AttendanceSession;
 import com.classsight.entity.User;
+import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.AttendanceSessionRepository;
+import com.classsight.security.TenantGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -178,7 +180,8 @@ public class AttendanceReviewService {
 
     private AttendanceSession authorizedSession(Long sessionId, User actor) {
         AttendanceSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found with id: " + sessionId));
+        TenantGuard.requireSameTenant(session.getTenantId(), "Session");
         boolean admin = actor != null && actor.getRole() == User.Role.INSTITUTION_ADMIN;
         boolean owner = actor != null && session.getFaculty() != null
                 && session.getFaculty().getId().equals(actor.getId());
