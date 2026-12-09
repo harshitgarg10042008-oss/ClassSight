@@ -1,5 +1,6 @@
 package com.classsight.config;
 
+import com.classsight.security.CsrfPostureFilter;
 import com.classsight.security.JwtAuthenticationFilter;
 import com.classsight.security.PasswordUpgradeService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +35,9 @@ public class SecurityConfig {
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @Autowired
+    private CsrfPostureFilter csrfPostureFilter;
 
     @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}")
     private String allowedOrigins;
@@ -72,7 +76,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/timetable/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(csrfPostureFilter, JwtAuthenticationFilter.class);
         return http.build();
     }
 

@@ -34,7 +34,6 @@ import java.nio.file.Path;
 
 @RestController
 @RequestMapping("/capture")
-@CrossOrigin(origins = "*") // Allow CORS for testing from file:// or local server
 public class BrowserCameraAdapter {
 
     private static final Logger logger = LoggerFactory.getLogger(BrowserCameraAdapter.class);
