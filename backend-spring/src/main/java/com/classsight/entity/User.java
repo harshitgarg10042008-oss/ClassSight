@@ -65,6 +65,18 @@ public class User {
     @Column(name = "tenant_id")
     private Long tenantId;
 
+    @JsonIgnore
+    @Column(name = "failed_login_count", nullable = false)
+    private Integer failedLoginCount = 0;
+
+    @JsonIgnore
+    @Column(name = "last_failed_login_at")
+    private LocalDateTime lastFailedLoginAt;
+
+    @JsonIgnore
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
+
     public enum Role {
         PLATFORM_OWNER,
         INSTITUTION_ADMIN,
@@ -160,5 +172,29 @@ public class User {
 
     public void setTenantId(Long tenantId) {
         this.tenantId = tenantId;
+    }
+
+    public Integer getFailedLoginCount() {
+        return failedLoginCount != null ? failedLoginCount : 0;
+    }
+
+    public void setFailedLoginCount(Integer failedLoginCount) {
+        this.failedLoginCount = failedLoginCount != null ? failedLoginCount : 0;
+    }
+
+    public LocalDateTime getLastFailedLoginAt() {
+        return lastFailedLoginAt;
+    }
+
+    public void setLastFailedLoginAt(LocalDateTime lastFailedLoginAt) {
+        this.lastFailedLoginAt = lastFailedLoginAt;
+    }
+
+    public LocalDateTime getLockedUntil() {
+        return lockedUntil;
+    }
+
+    public void setLockedUntil(LocalDateTime lockedUntil) {
+        this.lockedUntil = lockedUntil;
     }
 }

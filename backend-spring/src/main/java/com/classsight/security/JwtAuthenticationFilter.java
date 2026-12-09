@@ -32,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        
+
         final String requestTokenHeader = request.getHeader("Authorization");
 
         String username = null;
@@ -43,21 +43,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 username = jwtUtil.getUsernameFromToken(jwtToken);
             } catch (IllegalArgumentException e) {
-                logger.error("Unable to get JWT Token");
+                logger.debug("Unable to parse Bearer JWT");
+                jwtToken = null;
             } catch (Exception e) {
-                logger.error("JWT Token has expired");
+                logger.debug("Bearer JWT expired or invalid");
+                jwtToken = null;
             }
         }
 
-        // Fallback: read JWT from HttpOnly cookie (used by browser Thymeleaf pages)
+        // Fallback: read JWT from HttpOnly cs_access cookie (old `jwt` cookie is intentionally ignored)
         if (jwtToken == null && request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
-                if ("jwt".equals(cookie.getName())) {
+                if (AuthCookieService.ACCESS_COOKIE_NAME.equals(cookie.getName())) {
                     jwtToken = cookie.getValue();
                     try {
                         username = jwtUtil.getUsernameFromToken(jwtToken);
                     } catch (Exception e) {
-                        logger.error("Invalid JWT in cookie");
+                        logger.debug("Invalid or expired cs_access cookie");
                         jwtToken = null;
                     }
                     break;
@@ -66,10 +68,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         try {
-            if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (username != null && jwtToken != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                if (jwtUtil.validateToken(jwtToken, userDetails)) {
+                if (userDetails.isEnabled() && jwtUtil.validateToken(jwtToken, userDetails)) {
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userDetails, null, userDetails.getAuthorities());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
