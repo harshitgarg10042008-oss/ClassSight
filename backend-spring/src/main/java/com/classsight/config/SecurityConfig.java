@@ -25,7 +25,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 
@@ -43,11 +42,6 @@ public class SecurityConfig {
     private String allowedOrigins;
 
     @Bean
-    public Clock systemClock() {
-        return Clock.systemUTC();
-    }
-
-    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
@@ -57,10 +51,12 @@ public class SecurityConfig {
                     "/api/**", "/capture", "/capture/**",
                     "/students/**", "/student/**", "/admin/**", "/teacher/**"))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint()))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(authenticationEntryPoint())
+                .accessDeniedHandler(accessDeniedHandler()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/health", "/actuator/**", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/login", "/*.html", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/login", "/*.html", "/css/**", "/js/**", "/images/**").permitAll()
                 .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all").authenticated()
                 .requestMatchers("/admin/users/*/unlock", "/admin/auth-events").hasRole("INSTITUTION_ADMIN")
                 .requestMatchers("/admin/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
@@ -79,6 +75,15 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(csrfPostureFilter, JwtAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    public org.springframework.security.web.access.AccessDeniedHandler accessDeniedHandler() {
+        return (HttpServletRequest request, HttpServletResponse response, org.springframework.security.access.AccessDeniedException accessDeniedException) -> {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.getWriter().write("{\"status\":\"error\",\"message\":\"Forbidden\"}");
+        };
     }
 
     @Bean

@@ -28,7 +28,7 @@ def _login(username: str, password: str = "teacher123") -> dict:
     return {
         "token": data["token"],
         "headers": {"Authorization": f"Bearer {data['token']}"},
-        "cookies": {"jwt": data["token"]},
+        "cookies": {"cs_access": resp.cookies.get("cs_access") or data["token"]},
         "user": data,
     }
 
