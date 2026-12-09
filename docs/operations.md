@@ -29,3 +29,12 @@ docker compose exec -T postgres pg_dump -U classsight -d classsight --clean --if
    ```powershell
    docker compose up -d --build backend-spring frontend-next
    ```
+
+
+## Authentication & Production Fail-Fast Operations (B1b, V22)
+
+- **Schema (`V22__b1b_auth_tokens_lockout_events.sql`)**: Evolves `refresh_tokens` (`tenant_id`, `family_id`, `parent_id`, `issued_at`, `used_at`, `revoked_reason`, `user_agent`, `ip`), adds lockout columns on `users` (`failed_login_count`, `last_failed_login_at`, `locked_until`), and creates `auth_events`.
+- **Production fail-fast (`prod` profile)**: `ProdConfigValidator` refuses startup unless `JWT_SECRET` (>= 32 bytes, non-default), `POSTGRES_PASSWORD`, `MINIO_SECRET_KEY`, `RABBITMQ_PASSWORD` are all non-default, `COOKIE_SECURE=true`, and `CORS_ALLOWED_ORIGINS` is configured without `*`. `DataSeeder` is disabled under `@Profile("!prod")`.
+- **Reverse-proxy IP forwarding**: Set `TRUSTED_PROXIES` (comma-separated IPs/CIDRs) only when deployed behind a trusted proxy; otherwise `X-Forwarded-For` is ignored for rate limiting and `auth_events`.
+- **Account unlock & audit**: `INSTITUTION_ADMIN` can unlock a locked user in the same tenant via `POST /admin/users/{id}/unlock` and inspect tenant-scoped security events via `GET /admin/auth-events`.
+- **Rollback to `before-b1b`**: Stop `backend-spring`, restore `..\db-dumps\pre-b1b-YYYYMMDD-HHMM.sql` via `psql` (never `docker compose down -v`), verify `flyway_schema_history` is back at `V1..V21`, revert B1b commits with `git revert`, and run `docker compose up -d --build backend-spring frontend-next`.

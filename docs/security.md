@@ -1,6 +1,8 @@
 # ClassSight Security Notes
 
-State-changing Spring requests are protected by Spring Security CSRF using an `XSRF-TOKEN` cookie and `X-XSRF-TOKEN` header. The `/csrf` endpoint returns the current token for authenticated browser clients; `/auth/login` is the bootstrap exception needed to obtain authentication. Enrollment and capture require `INSTITUTION_ADMIN`, `HOD`, or `TEACHER` roles, review and analytics remain role restricted, and administrative CRUD/retention endpoints require `INSTITUTION_ADMIN` or `HOD`. `PLATFORM_OWNER` has no implicit cross-tenant bypass in B1a.
+Authentication uses short-lived JWT access tokens in the `cs_access` `HttpOnly` cookie (`SameSite=Lax`, `Path=/`) and opaque 256-bit rotating refresh tokens (SHA-256 hashed in `refresh_tokens`) in `cs_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/auth`), with reuse detection, account lockout, Bucket4j rate limiting, and `ProdConfigValidator` fail-fast checks under the `prod` profile. See [docs/auth.md](auth.md) for the full authentication specification.
+
+State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) without an `Authorization: Bearer` header are protected by `CsrfPostureFilter`, which rejects cross-site "simple" requests (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, or empty `Content-Type`) with `403` unless `Content-Type: application/json`, a custom `X-Requested-With` header, or a valid double-submit `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie is present. The `/csrf` endpoint returns the current token for browser clients. Enrollment and capture require `INSTITUTION_ADMIN`, `HOD`, or `TEACHER` roles, review and analytics remain role restricted, `POST /admin/users/{id}/unlock` and `GET /admin/auth-events` require `INSTITUTION_ADMIN`, and administrative CRUD/retention endpoints require `INSTITUTION_ADMIN` or `HOD`. `PLATFORM_OWNER` has no implicit cross-tenant bypass.
 
 ## Multi-Tenant Isolation (B1a)
 
