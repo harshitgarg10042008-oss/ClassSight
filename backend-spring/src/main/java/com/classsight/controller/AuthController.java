@@ -10,18 +10,19 @@ import com.classsight.entity.User;
 import com.classsight.repository.TenantRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.security.AuthCookieService;
+import com.classsight.security.AuthRateLimiter;
 import com.classsight.security.ClientIpResolver;
 import com.classsight.security.JwtUtil;
 import com.classsight.service.AuthEventService;
+import com.classsight.service.AuthService;
 import com.classsight.service.RefreshTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -33,8 +34,13 @@ import java.util.Optional;
 @RequestMapping("/auth")
 public class AuthController {
 
+    private static final String GENERIC_LOGIN_ERROR = "Invalid username or password";
+
     @Autowired
-    private AuthenticationManager authenticationManager;
+    private AuthService authService;
+
+    @Autowired
+    private AuthRateLimiter authRateLimiter;
 
     @Autowired
     private UserRepository userRepository;
@@ -64,52 +70,61 @@ public class AuthController {
             HttpServletResponse response) {
         String ip = clientIpResolver.resolve(request);
         String userAgent = request.getHeader("User-Agent");
-        try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginRequest.getUsernameOrEmail(),
-                            loginRequest.getPassword()
-                    )
-            );
 
-            UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-
-            User user = userRepository.findByUsername(userDetails.getUsername())
-                    .orElseGet(() -> userRepository.findByEmail(userDetails.getUsername())
-                            .orElseThrow(() -> new RuntimeException("User not found")));
-
-            if (user.getTenantId() != null) {
-                Tenant tenant = tenantRepository.findById(user.getTenantId()).orElse(null);
-                if (tenant == null || tenant.getStatus() != Tenant.TenantStatus.ACTIVE) {
-                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
-                }
+        if (authRateLimiter != null) {
+            AuthRateLimiter.RateLimitResult limit = authRateLimiter.checkLogin(ip, loginRequest.getUsernameOrEmail());
+            if (!limit.allowed()) {
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, String.valueOf(limit.retryAfterSeconds()))
+                        .body(Map.of(
+                                "status", "error",
+                                "code", "RATE_LIMITED",
+                                "message", "Too many login attempts. Please try again later."
+                        ));
             }
+        }
 
-            String accessToken = jwtUtil.generateToken(user);
-            RefreshTokenService.IssuedToken issuedRefresh = refreshTokenService.issueNewFamily(user, ip, userAgent);
+        AuthService.LoginOutcome outcome = authService.authenticate(
+                loginRequest.getUsernameOrEmail(),
+                loginRequest.getPassword(),
+                ip,
+                userAgent
+        );
 
-            authCookieService.addAccessCookie(response, accessToken);
-            authCookieService.addRefreshCookie(response, issuedRefresh.rawToken());
-            authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
-                    AuthEvent.EventType.LOGIN_OK, ip, userAgent);
-
+        if (outcome instanceof AuthService.LoginOutcome.Success success) {
+            User user = success.user();
+            authCookieService.addAccessCookie(response, success.accessToken());
+            authCookieService.addRefreshCookie(response, success.rawRefreshToken());
             return ResponseEntity.ok(new LoginResponse(
-                    accessToken,
+                    success.accessToken(),
                     user.getId(),
                     user.getUsername(),
                     user.getFullName(),
                     user.getEmail(),
                     user.getRole().name()
             ));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
         }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<?> refresh(HttpServletRequest request, HttpServletResponse response) {
-        String rawRefresh = authCookieService.extractRefreshCookie(request);
         String ip = clientIpResolver.resolve(request);
+        if (authRateLimiter != null) {
+            AuthRateLimiter.RateLimitResult limit = authRateLimiter.checkRefresh(ip);
+            if (!limit.allowed()) {
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, String.valueOf(limit.retryAfterSeconds()))
+                        .body(Map.of(
+                                "status", "error",
+                                "code", "RATE_LIMITED",
+                                "message", "Too many refresh requests. Please try again later."
+                        ));
+            }
+        }
+
+        String rawRefresh = authCookieService.extractRefreshCookie(request);
         String userAgent = request.getHeader("User-Agent");
 
         RefreshTokenService.RotationResult result = refreshTokenService.rotate(rawRefresh, ip, userAgent);

@@ -340,6 +340,8 @@ class AuthTokenRotationTest {
         ReflectionTestUtils.setField(controller, "refreshTokenService", refreshTokenService);
         ReflectionTestUtils.setField(controller, "authEventService", authEventService);
         ReflectionTestUtils.setField(controller, "clientIpResolver", ipResolver);
+        ReflectionTestUtils.setField(controller, "authRateLimiter",
+                new AuthRateLimiter(100, Duration.ofMinutes(1), 100, Duration.ofMinutes(1), 100, Duration.ofMinutes(1), clock));
 
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
 
