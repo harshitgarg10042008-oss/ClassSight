@@ -4,19 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
+import { api } from '@/lib/api';
 
 export default function LogoutPage() {
   const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.removeItem('token');
-      localStorage.removeItem('classsight_full_name');
-      localStorage.removeItem('classsight_role');
-      setCleared(true);
-    } catch {
-      /* optional browser storage */
-    }
+    api.logout().finally(() => setCleared(true));
   }, []);
 
   return (

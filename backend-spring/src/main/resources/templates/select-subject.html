@@ -137,7 +137,7 @@
         };
 
         window.logout = async function() {
-            await fetch('/auth/logout');
+            await fetch('/auth/logout', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             window.location.href = '/login';
         };
 

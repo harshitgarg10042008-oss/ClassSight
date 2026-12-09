@@ -9,7 +9,7 @@ import { Avatar } from '../ui/NavigationAndFeedback';
 import { Breadcrumbs, Crumb } from '../ui/NavigationAndFeedback';
 import { CommandPalette } from './CommandPalette';
 import { useApp } from '../AppContext';
-import { ApiClient } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Logo } from '../brand/Logo';
 import {
   DashboardIcon,
@@ -155,6 +155,7 @@ export function AppShell({
   const router = useRouter();
   const {
     user,
+    setUser,
     language,
     toggleLanguage,
     notifications,
@@ -164,6 +165,25 @@ export function AppShell({
     setCommandPaletteOpen,
     isDev,
   } = useApp();
+
+  // Verify cookie session on protected /app/* subpages (triggers single-flight refresh or redirects to /login?next=...)
+  useEffect(() => {
+    if (!pathname || pathname === '/app') return;
+    let active = true;
+    api.getMe()
+      .then((me) => {
+        if (!active || !me) return;
+        setUser({
+          fullName: me.fullName || me.username,
+          role: me.role,
+          username: me.username,
+        });
+      })
+      .catch(() => {
+        // ApiClient redirects to /login?next=... when refresh fails
+      });
+    return () => { active = false; };
+  }, [pathname, setUser]);
 
   // B1 fix: userPreference (persisted in localStorage, validated on read)
   const [userPrefCollapsed, setUserPrefCollapsed] = useState(false);
@@ -241,12 +261,9 @@ export function AppShell({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  function handleSignOut() {
+  async function handleSignOut() {
+    await api.logout();
     try {
-      new ApiClient().clearToken();
-      localStorage.removeItem('classsight_token');
-      localStorage.removeItem('classsight_full_name');
-      localStorage.removeItem('classsight_role');
       localStorage.removeItem('classsight_username');
     } catch {}
     router.push('/login');

@@ -8,6 +8,7 @@ import CameraCapture from '../../components/CameraCapture';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { AppShell } from '@/components/shell/AppShell';
 import { Logo } from '@/components/brand/Logo';
+import { api } from '@/lib/api';
 import {
   DashboardIcon,
   TodayIcon,
@@ -169,10 +170,10 @@ export default function ClassSightApp() {
   // Restore the session after mount so the server and client markup stay identical.
   useEffect(() => {
     try {
-      const storedToken = window.localStorage.getItem('classsight_token') || '';
-      if (storedToken) {
+      const isAuth = window.localStorage.getItem('classsight_authenticated') === 'true';
+      if (isAuth) {
         const storedRole = window.localStorage.getItem('classsight_role') || '';
-        setToken(storedToken);
+        setToken('cookie-session');
         setFullName(window.localStorage.getItem('classsight_full_name') || '');
         setRole(storedRole);
         setPage(homePageFor(storedRole));
@@ -184,19 +185,15 @@ export default function ClassSightApp() {
   function clearSession(reason?: string) {
     setToken(''); setFullName(''); setRole('');
     if (reason) setLoginErr(reason);
-    try {
-      window.localStorage.removeItem('classsight_token');
-      window.localStorage.removeItem('classsight_full_name');
-      window.localStorage.removeItem('classsight_role');
-    } catch { /* storage unavailable */ }
+    api.clearToken();
   }
 
   // Keep a stable ref so authFetch can call clearSession without being recreated every render.
   clearSessionRef.current = clearSession;
 
-  function onLoginSuccess(tok: string, name: string, role: string) {
-    setToken(tok); setFullName(name); setRole(role);
-    window.localStorage.setItem('classsight_token', tok);
+  function onLoginSuccess(name: string, role: string) {
+    setToken('cookie-session'); setFullName(name); setRole(role);
+    window.localStorage.setItem('classsight_authenticated', 'true');
     window.localStorage.setItem('classsight_full_name', name);
     window.localStorage.setItem('classsight_role', role);
     setPage(homePageFor(role));
@@ -205,25 +202,16 @@ export default function ClassSightApp() {
   async function handleLogin(e: FormEvent) {
     e.preventDefault(); setLoginBusy(true); setLoginErr('');
     try {
-      const res = await fetch(`${API}/auth/login`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usernameOrEmail: username, password }),
-      });
-      if (!res.ok) throw new Error(`Login failed (${res.status})`);
-      const d = await res.json();
-      onLoginSuccess(d.token, d.fullName || d.username, d.role);
+      const d = await api.login(username, password);
+      onLoginSuccess(d.fullName || d.username, d.role);
     } catch (err) { setLoginErr(err instanceof Error ? err.message : 'Login failed'); }
     finally { setLoginBusy(false); }
   }
 
   const authFetch = useCallback(async (path: string, opts: RequestInit = {}) => {
-    const headers = new Headers(opts.headers);
-    if (token) headers.set('Authorization', `Bearer ${token}`);
-    const res = await fetch(`${API}${path}`, { ...opts, headers });
+    const res = await api.rawFetch(path, opts);
     if (!res.ok) {
-      // 401 = token missing/invalid, 403 = token expired or insufficient role.
-      // Clear the stale session so the login screen is shown immediately.
-      if (res.status === 401 || res.status === 403) {
+      if (res.status === 401) {
         clearSessionRef.current('Your session has expired. Please log in again.');
         throw new Error('Your session has expired. Please log in again.');
       }
@@ -231,7 +219,7 @@ export default function ClassSightApp() {
       throw new Error(friendlyError(`${res.status}: ${t}`));
     }
     return res;
-  }, [token]);
+  }, []);
 
   const getCsrf = useCallback(() => authFetch('/csrf').then(r => r.json()), [authFetch]);
 

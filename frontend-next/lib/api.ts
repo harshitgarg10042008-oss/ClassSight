@@ -103,6 +103,45 @@ export type CsrfResponse = {
 };
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+
+let inFlightRefreshPromise: Promise<boolean> | null = null;
+
+function clearStoredAuthMetadata() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem('classsight_token');
+    window.localStorage.removeItem('token');
+    window.localStorage.removeItem('classsight_full_name');
+    window.localStorage.removeItem('classsight_role');
+    window.localStorage.removeItem('classsight_authenticated');
+  } catch { /* optional browser storage */ }
+}
+
+function saveStoredAuthMetadata(body: Partial<AuthResponse>) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem('classsight_token');
+    window.localStorage.setItem('classsight_authenticated', 'true');
+    if (body.fullName || body.username) {
+      window.localStorage.setItem('classsight_full_name', body.fullName || body.username || '');
+    }
+    if (body.role) {
+      window.localStorage.setItem('classsight_role', body.role);
+    }
+  } catch { /* optional browser storage */ }
+}
+
+function redirectToLoginWithNext() {
+  if (typeof window === 'undefined') return;
+  if (window.location.pathname.startsWith('/login')) return;
+  const next = `${window.location.pathname}${window.location.search}`;
+  window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function normalizedApiError(status:number, raw:string): string {
   let payload:any = null;
   try { payload=JSON.parse(raw); } catch { /* plain text response */ }
@@ -110,6 +149,7 @@ function normalizedApiError(status:number, raw:string): string {
   const lower=source.toLowerCase();
   if(status===413||payload?.code==='UPLOAD_TOO_LARGE')return 'Photo upload is too large. Choose a smaller image and try again.';
   if(payload?.code==='CONSENT_REQUIRED'||lower.includes('consent'))return 'Biometric consent is required before saving face data.';
+  if(payload?.code==='REFRESH_RACE')return 'Session refresh is already in progress. Please retry.';
   if(payload?.code==='DUPLICATE_ROLL_NUMBER'||status===409)return 'A student with this roll number already exists in the roster.';
   if(lower.includes('no face')||lower.includes('no human face'))return 'No face found. Reposition the camera and try again.';
   if(lower.includes('multiple face'))return 'Multiple faces were detected. Use Quick Class Enrollment or capture one student at a time.';
@@ -119,49 +159,98 @@ function normalizedApiError(status:number, raw:string): string {
 
 // ─── API Client ────────────────────────────────────────────────────────────────
 export class ApiClient {
-  private token: string = typeof window === 'undefined' ? '' : window.localStorage.getItem('classsight_token') ?? '';
-
-  setToken(token: string) {
-    this.token = token;
-    if (typeof window !== 'undefined') window.localStorage.setItem('classsight_token', token);
+  setToken(_token: string) {
+    // Tokens live in HttpOnly cookies (cs_access / cs_refresh); never persist JWTs in localStorage.
+    if (typeof window !== 'undefined') {
+      try { window.localStorage.removeItem('classsight_token'); } catch { /* optional */ }
+    }
   }
 
   clearToken() {
-    this.token = '';
-    if (typeof window !== 'undefined') window.localStorage.removeItem('classsight_token');
+    clearStoredAuthMetadata();
+  }
+
+  private async executeRefreshWithRaceRetry(): Promise<boolean> {
+    const maxAttempts = 3;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const res = await fetch(`${API}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      });
+      if (res.ok) {
+        try {
+          const body = await res.json() as AuthResponse;
+          saveStoredAuthMetadata(body);
+        } catch { /* metadata optional */ }
+        return true;
+      }
+      if (res.status === 409 && attempt < maxAttempts - 1) {
+        let code = '';
+        try {
+          const payload = await res.json();
+          code = String(payload?.code || '');
+        } catch { /* ignore parse failure */ }
+        if (!code || code === 'REFRESH_RACE') {
+          await delay(150);
+          continue;
+        }
+      }
+      return false;
+    }
+    return false;
+  }
+
+  private async singleFlightRefresh(): Promise<boolean> {
+    if (!inFlightRefreshPromise) {
+      inFlightRefreshPromise = this.executeRefreshWithRaceRetry().finally(() => {
+        inFlightRefreshPromise = null;
+      });
+    }
+    return inFlightRefreshPromise;
   }
 
   async refresh(): Promise<AuthResponse> {
-    const res = await fetch(`${API}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    if (!res.ok) {
+    const ok = await this.singleFlightRefresh();
+    if (!ok) {
+      clearStoredAuthMetadata();
+      redirectToLoginWithNext();
       throw new Error('Refresh session expired');
     }
-    const body = await res.json() as AuthResponse;
-    this.setToken(body.token);
-    return body;
+    const me = await this.getMe();
+    return {
+      token: '',
+      username: me.username,
+      fullName: me.fullName,
+      role: me.role,
+    };
+  }
+
+  async rawFetch(path: string, opts: RequestInit = {}): Promise<Response> {
+    const buildHeaders = () => {
+      const headers = new Headers(opts.headers);
+      if (!headers.has('X-Requested-With')) {
+        headers.set('X-Requested-With', 'XMLHttpRequest');
+      }
+      return headers;
+    };
+
+    let res = await fetch(`${API}${path}`, { ...opts, headers: buildHeaders(), credentials: 'include' });
+    if (res.status === 401 && path !== '/auth/refresh' && path !== '/auth/login' && path !== '/auth/logout') {
+      const refreshed = await this.singleFlightRefresh();
+      if (refreshed) {
+        res = await fetch(`${API}${path}`, { ...opts, headers: buildHeaders(), credentials: 'include' });
+      }
+      if (!refreshed || res.status === 401) {
+        clearStoredAuthMetadata();
+        redirectToLoginWithNext();
+      }
+    }
+    return res;
   }
 
   private async fetch(path: string, opts: RequestInit = {}): Promise<Response> {
-    const headers = new Headers(opts.headers);
-    if (this.token) {
-      headers.set('Authorization', 'Bearer ' + this.token);
-    }
-    let res = await fetch(`${API}${path}`, { ...opts, headers, credentials: 'include' });
-    if (res.status === 401 && path !== '/auth/refresh' && path !== '/auth/login') {
-      const refreshed = await fetch(`${API}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-      if (refreshed.ok) {
-        const body = await refreshed.json() as AuthResponse;
-        this.setToken(body.token);
-        headers.set('Authorization', 'Bearer ' + body.token);
-        res = await fetch(`${API}${path}`, { ...opts, headers, credentials: 'include' });
-      }
-    }
+    const res = await this.rawFetch(path, opts);
     if (!res.ok) {
       const text = await res.text();
       throw new Error(normalizedApiError(res.status, text));
@@ -172,14 +261,37 @@ export class ApiClient {
   async login(usernameOrEmail: string, password: string): Promise<AuthResponse> {
     const res = await fetch(`${API}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       credentials: 'include',
       body: JSON.stringify({ usernameOrEmail, password }),
     });
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new Error('Too many login attempts. Please wait and try again.');
+      }
       throw new Error(`Login failed (${res.status})`);
     }
-    return res.json();
+    const body = await res.json() as AuthResponse;
+    saveStoredAuthMetadata(body);
+    return body;
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await fetch(`${API}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      });
+    } catch { /* best-effort cookie/family revocation */ }
+    clearStoredAuthMetadata();
+  }
+
+  async getMe(): Promise<{ id: number; username: string; fullName: string; email: string; role: string; tenant: { id: number; name: string; slug: string } | null }> {
+    return this.fetch('/auth/me').then(r => r.json());
   }
 
   async getCsrf(): Promise<CsrfResponse> {

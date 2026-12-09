@@ -123,6 +123,7 @@
 
     async function loadReview() {
         const response = await fetch(`/api/attendance-sessions/${sessionId}/review`);
+        if (response.status === 401) { window.location.href = '/login'; return; }
         if (response.status === 403) throw new Error('You do not own this session and are not an administrator.');
         if (!response.ok) throw new Error(`Could not load review (${response.status})`);
         const review = await response.json();
@@ -144,9 +145,10 @@
         try {
             const response = await fetch(`/api/attendance-sessions/${sessionId}/review`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 body: JSON.stringify({ decisions })
             });
+            if (response.status === 401) { window.location.href = '/login'; return; }
             if (response.status === 403) return showMessage('You are not authorized to review this session.', true);
             if (!response.ok) return showMessage(`Review submission failed (${response.status})`, true);
             const result = await response.json();

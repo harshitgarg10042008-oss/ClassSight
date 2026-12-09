@@ -46,14 +46,16 @@ export default function LoginPage() {
       }
 
       const auth = await new ApiClient().login(username, password);
-      new ApiClient().setToken(auth.token);
       try {
         localStorage.setItem('classsight_full_name', auth.fullName || auth.username);
         localStorage.setItem('classsight_role', auth.role);
+        localStorage.setItem('classsight_authenticated', 'true');
       } catch {
         /* optional browser storage */
       }
-      window.location.assign('/app');
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const target = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/app';
+      window.location.assign(target);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Login failed. Check your details and try again.');
     } finally {
