@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: '/app/admin/invites', title: 'Invites', body: 'Invite teachers, HODs, students and administrators by email.' },
   { href: '/app/admin/join-requests', title: 'Join requests', body: 'Review membership requests submitted through the join-institution page.' },
   { href: '/app/admin/auth-events', title: 'Auth events', body: 'Recent sign-in, failure and security events for this institution.' },
+  { href: '/app/admin/students', title: 'Students & privacy', body: 'Student roster with consent status, data export, consent withdrawal and deletion.' },
   { href: '/app/admin/users', title: 'Users', body: 'Unlock a locked account by user ID. A user directory is not available yet.' },
 ];
 

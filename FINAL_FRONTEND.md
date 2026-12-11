@@ -219,7 +219,7 @@
 
 ## Honesty Phrases — All Verified Present
 
-- ✅ "Face embeddings are not yet encrypted at rest."
+- ✅ "Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption."
 - ✅ "Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action."
 - ✅ "Designed to support consent workflows; legal text needs lawyer review."
 - ✅ "Simulated on LFW, NOT classroom accuracy."

@@ -96,7 +96,12 @@ All public auth pages call the real `/auth/**` endpoints through `lib/api.ts` (`
 - `/app/admin/join-requests` — list with status filter, approve (emails an invite) and reject with optional note.
 - `/app/admin/auth-events` — `GET /admin/auth-events` (100 most recent tenant events).
 - `/app/admin/users` — unlock-by-user-ID only; **there is no list-users endpoint yet**, so the page states that honestly instead of faking a directory.
+- `/app/admin/students` — **wired to the real B3 endpoints** (`GET /admin/students` plus the data-rights actions): consent status per student (Active / Withdrawn / Not recorded), withdraw-consent with a confirm dialog, record-guardian-consent for under-18 students (DOB < 18, record-only), export ZIP download (`GET /admin/students/{id}/export` — profile + attendance + consent JSON, no biometric material), and permanent delete gated by typing the student's roll number. Errors surface the API's normalised message; cross-tenant IDs return 404.
 - 403/404 responses from the API surface through the normalised error text; cross-tenant IDs return 404 by design.
+
+### Student privacy actions (B3)
+
+`lib/api.ts` gained `adminListStudents`, `adminWithdrawStudentConsent`, `adminRecordGuardianConsent`, `adminExportStudent` (blob download via `rawFetch`) and `adminDeleteStudent`. `StudentResponse` now exposes the B3 consent lifecycle fields (`consentGivenAt`, `consentVersion`, `consentWithdrawnAt`, `guardianConsentRecorded(At)`, `hasActiveConsent`) so the UI never has to infer withdrawal state. The sample-data `/app/students/[id]` page is unchanged — it is a demo surface, not the admin data-rights surface.
 
 ---
 

@@ -98,6 +98,7 @@ Every entry below corresponds to a single-advisory entry in `.trivyignore` with 
 - Enrollment endpoints (`enroll-single`, `enroll/{rollNumber}`, `bulk-enroll`, `recapture`, `enroll-frame`) require explicit `consentGiven=true`; recording consent sets the new lifecycle fields and clears any prior withdrawal (explicit re-consent).
 - `POST /admin/students/{id}/consent/withdraw` (INSTITUTION_ADMIN/HOD): stamps `consent_withdrawn_at`, deletes ALL `student_face_embeddings` rows, clears the legacy primary ciphertext columns, deletes the stored face photo object, and writes a `CONSENT_WITHDRAWN` `auth_events` row. Idempotent; cross-tenant → 404.
 - Under-18: `guardian_consent_recorded` + `guardian_consent_recorded_at` are **record-only** fields (`POST /admin/students/{id}/guardian-consent`). The application makes NO legal-compliance claim — **a lawyer must review the consent text, versioning and under-18/guardian flow before production use.**
+- `StudentResponse` (used by `GET /students` and `GET /admin/students`) exposes the lifecycle fields (`consentGivenAt`, `consentVersion`, `consentWithdrawnAt`, `guardianConsentRecorded(At)`, `hasActiveConsent`) so admin UIs can render consent state; raw embeddings/ciphertext are never serialized.
 
 ### Retention
 

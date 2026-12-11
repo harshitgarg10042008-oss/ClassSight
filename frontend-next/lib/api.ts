@@ -129,6 +129,40 @@ export type AdminJoinRequest = {
   decidedAt: string | null;
   createdAt: string;
 };
+// Shape returned by GET /admin/students (AdminStudentController -> StudentResponse).
+// B3 consent lifecycle fields are nullable until the student consents.
+export type AdminStudent = {
+  id: number;
+  rollNumber: string;
+  name: string;
+  fullName?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  active: boolean;
+  faceRegistered: boolean;
+  facePhotoAvailable?: boolean;
+  embeddingCount?: number | null;
+  consentGiven?: boolean | null;
+  consentedAt?: string | null;
+  consentGivenAt?: string | null;
+  consentVersion?: string | null;
+  consentWithdrawnAt?: string | null;
+  guardianConsentRecorded?: boolean | null;
+  guardianConsentRecordedAt?: string | null;
+  hasActiveConsent?: boolean | null;
+  dateOfBirth?: string | null;
+  classSectionId?: number | null;
+  classSectionName?: string | null;
+};
+export type AdminStudentActionResult = {
+  status: string;
+  studentId?: number;
+  consentWithdrawnAt?: string;
+  guardianConsentRecorded?: boolean;
+  guardianConsentRecordedAt?: string;
+  message?: string;
+  rollNumber?: string;
+};
 export type AuthEvent = {
   id: number;
   userId: number | null;
@@ -471,6 +505,55 @@ export class ApiClient {
 
   async adminAuthEvents(): Promise<AuthEvent[]> {
     const res = await this.fetch('/admin/auth-events');
+    return res.json();
+  }
+
+  // ─── Tenant admin: student privacy & data rights (B3) ──────────────────────
+  // All of these hit /admin/students/** (INSTITUTION_ADMIN / HOD) and are
+  // tenant-scoped server-side; cross-tenant ids surface as 404.
+
+  async adminListStudents(): Promise<AdminStudent[]> {
+    const res = await this.fetch('/admin/students');
+    return res.json();
+  }
+
+  async adminWithdrawStudentConsent(id: number): Promise<AdminStudentActionResult> {
+    const res = await this.fetch(`/admin/students/${id}/consent/withdraw`, { method: 'POST' });
+    return res.json();
+  }
+
+  /** Record-only guardian consent flag for under-18 students. No compliance claim. */
+  async adminRecordGuardianConsent(id: number): Promise<AdminStudentActionResult> {
+    const res = await this.fetch(`/admin/students/${id}/guardian-consent`, { method: 'POST' });
+    return res.json();
+  }
+
+  /** Downloads the student's data export ZIP (profile + attendance + consent, no biometric material). */
+  async adminExportStudent(id: number, rollNumber?: string): Promise<void> {
+    const res = await this.rawFetch(`/admin/students/${id}/export`);
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(normalizedApiError(res.status, text));
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = /filename="?([^";]+)"?/.exec(disposition);
+    const filename = match?.[1] || `student-${id}-export.zip`;
+    const url = URL.createObjectURL(blob);
+    try {
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async adminDeleteStudent(id: number): Promise<AdminStudentActionResult> {
+    const res = await this.fetch(`/admin/students/${id}`, { method: 'DELETE' });
     return res.json();
   }
 

@@ -25,6 +25,14 @@ public class StudentResponse {
     private Boolean consentGiven;
     private Boolean facePhotoAvailable;
     private LocalDateTime consentedAt;
+    // B3: authoritative consent lifecycle fields, exposed so admin UIs can show
+    // withdrawal state without calling the export endpoint.
+    private LocalDateTime consentGivenAt;
+    private String consentVersion;
+    private LocalDateTime consentWithdrawnAt;
+    private Boolean guardianConsentRecorded;
+    private LocalDateTime guardianConsentRecordedAt;
+    private Boolean hasActiveConsent;
     private Long classSectionId;
     private String classSectionName;
     private List<Long> classSectionIds = new ArrayList<>();
@@ -56,6 +64,12 @@ public class StudentResponse {
         this.consentGiven = student.getConsentGiven();
         this.facePhotoAvailable = student.getFacePhotoPath() != null && !student.getFacePhotoPath().isBlank();
         this.consentedAt = student.getConsentedAt();
+        this.consentGivenAt = student.getConsentGivenAt();
+        this.consentVersion = student.getConsentVersion();
+        this.consentWithdrawnAt = student.getConsentWithdrawnAt();
+        this.guardianConsentRecorded = student.getGuardianConsentRecorded();
+        this.guardianConsentRecordedAt = student.getGuardianConsentRecordedAt();
+        this.hasActiveConsent = student.hasActiveConsent();
         if (student.getClassSection() != null) {
             this.classSectionId = student.getClassSection().getId();
             this.classSectionName = student.getClassSection().getName();
@@ -152,6 +166,24 @@ public class StudentResponse {
 
     public LocalDateTime getConsentedAt() { return consentedAt; }
     public void setConsentedAt(LocalDateTime consentedAt) { this.consentedAt = consentedAt; }
+
+    public LocalDateTime getConsentGivenAt() { return consentGivenAt; }
+    public void setConsentGivenAt(LocalDateTime consentGivenAt) { this.consentGivenAt = consentGivenAt; }
+
+    public String getConsentVersion() { return consentVersion; }
+    public void setConsentVersion(String consentVersion) { this.consentVersion = consentVersion; }
+
+    public LocalDateTime getConsentWithdrawnAt() { return consentWithdrawnAt; }
+    public void setConsentWithdrawnAt(LocalDateTime consentWithdrawnAt) { this.consentWithdrawnAt = consentWithdrawnAt; }
+
+    public Boolean getGuardianConsentRecorded() { return guardianConsentRecorded; }
+    public void setGuardianConsentRecorded(Boolean guardianConsentRecorded) { this.guardianConsentRecorded = guardianConsentRecorded; }
+
+    public LocalDateTime getGuardianConsentRecordedAt() { return guardianConsentRecordedAt; }
+    public void setGuardianConsentRecordedAt(LocalDateTime guardianConsentRecordedAt) { this.guardianConsentRecordedAt = guardianConsentRecordedAt; }
+
+    public Boolean getHasActiveConsent() { return hasActiveConsent; }
+    public void setHasActiveConsent(Boolean hasActiveConsent) { this.hasActiveConsent = hasActiveConsent; }
 
     public Long getClassSectionId() { return classSectionId; }
     public void setClassSectionId(Long classSectionId) { this.classSectionId = classSectionId; }
