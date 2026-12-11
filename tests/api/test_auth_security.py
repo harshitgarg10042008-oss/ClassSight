@@ -64,16 +64,16 @@ def rtc_auth_env():
         VALUES ('RTC_Auth_Tenant_B', 'rtc-auth-b', 'ACTIVE')
         RETURNING id INTO t_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('RTC_auth_user_b', pwd_hash, 'RTC Auth User B', 'rtc_auth_user_b@example.test', 'TEACHER', true, false, t_b, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('RTC_auth_user_b', pwd_hash, 'RTC Auth User B', 'rtc_auth_user_b@example.test', 'TEACHER', true, false, t_b, true, now())
         RETURNING id INTO u_user_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('RTC_auth_admin_b', pwd_hash, 'RTC Auth Admin B', 'rtc_auth_admin_b@example.test', 'INSTITUTION_ADMIN', true, false, t_b, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('RTC_auth_admin_b', pwd_hash, 'RTC Auth Admin B', 'rtc_auth_admin_b@example.test', 'INSTITUTION_ADMIN', true, false, t_b, true, now())
         RETURNING id INTO u_admin_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('{lock_username}', pwd_hash, 'RTC Lock User B', '{lock_username}@example.test', 'TEACHER', true, false, t_b, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('{lock_username}', pwd_hash, 'RTC Lock User B', '{lock_username}@example.test', 'TEACHER', true, false, t_b, true, now())
         RETURNING id INTO u_lock_b;
     END $$;
 

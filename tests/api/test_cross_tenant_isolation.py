@@ -61,6 +61,13 @@ def _cleanup_rtc():
         DELETE FROM public.class_sections WHERE name LIKE 'RTC_%' OR (tid IS NOT NULL AND tenant_id = tid);
         DELETE FROM public.subjects WHERE code LIKE 'RTC_%' OR (tid IS NOT NULL AND tenant_id = tid);
         DELETE FROM public.rooms WHERE name LIKE 'RTC_%' OR (tid IS NOT NULL AND tenant_id = tid);
+        -- B1c tables (tenant B rows + RTC_-email rows in any tenant, e.g. demo)
+        DELETE FROM public.email_outbox WHERE tenant_id = tid OR to_address ILIKE 'rtc_%' OR payload->>'requesterEmail' ILIKE 'rtc_%';
+        DELETE FROM public.email_verification_tokens WHERE tenant_id = tid;
+        DELETE FROM public.password_reset_tokens WHERE tenant_id = tid;
+        DELETE FROM public.invites WHERE tenant_id = tid OR email ILIKE 'rtc_%';
+        DELETE FROM public.join_requests WHERE tenant_id = tid OR email ILIKE 'rtc_%';
+        DELETE FROM public.auth_events WHERE username_attempted ILIKE 'rtc_%' OR (tid IS NOT NULL AND tenant_id = tid);
         DELETE FROM public.users WHERE username LIKE 'RTC_%' OR (tid IS NOT NULL AND tenant_id = tid);
         DELETE FROM public.tenants WHERE name LIKE 'RTC_%' OR slug = 'rtc-tenant-b';
     END $$;
@@ -76,7 +83,10 @@ def _count_rtc_rows() -> int:
       (SELECT count(*) FROM public.subjects WHERE code LIKE 'RTC_%') +
       (SELECT count(*) FROM public.class_sections WHERE name LIKE 'RTC_%') +
       (SELECT count(*) FROM public.students WHERE roll_number LIKE 'RTC_%') +
-      (SELECT count(*) FROM public.cameras WHERE name LIKE 'RTC_%');
+      (SELECT count(*) FROM public.cameras WHERE name LIKE 'RTC_%') +
+      (SELECT count(*) FROM public.invites WHERE email ILIKE 'rtc_%') +
+      (SELECT count(*) FROM public.join_requests WHERE email ILIKE 'rtc_%') +
+      (SELECT count(*) FROM public.email_outbox WHERE to_address ILIKE 'rtc_%' OR payload->>'requesterEmail' ILIKE 'rtc_%');
     """)
     return int(out.splitlines()[-1].strip())
 
@@ -120,16 +130,16 @@ def tenant_isolation_env():
         VALUES ('RTC_Tenant_B', 'rtc-tenant-b', 'ACTIVE')
         RETURNING id INTO t_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('RTC_teacher_b', pwd_hash, 'RTC Teacher B', 'rtc_teacher_b@example.test', 'TEACHER', true, false, t_b, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('RTC_teacher_b', pwd_hash, 'RTC Teacher B', 'rtc_teacher_b@example.test', 'TEACHER', true, false, t_b, true, now())
         RETURNING id INTO u_teacher_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('RTC_admin_b', pwd_hash, 'RTC Admin B', 'rtc_admin_b@example.test', 'INSTITUTION_ADMIN', true, false, t_b, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('RTC_admin_b', pwd_hash, 'RTC Admin B', 'rtc_admin_b@example.test', 'INSTITUTION_ADMIN', true, false, t_b, true, now())
         RETURNING id INTO u_admin_b;
 
-        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, created_at)
-        VALUES ('RTC_platform_owner', pwd_hash, 'RTC Platform Owner', 'rtc_owner@example.test', 'PLATFORM_OWNER', true, false, NULL, now())
+        INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)
+        VALUES ('RTC_platform_owner', pwd_hash, 'RTC Platform Owner', 'rtc_owner@example.test', 'PLATFORM_OWNER', true, false, NULL, true, now())
         RETURNING id INTO u_owner;
 
         INSERT INTO public.rooms (name, building, floor, capacity, active, tenant_id, created_at)
@@ -513,3 +523,73 @@ def test_analytics_exports_disputes_erp_capture_timetable_student_isolated(tenan
     assert requests.get(f"{BACKEND}/admin/rooms", headers=owner_headers, timeout=15).status_code == 403
     assert requests.get(f"{BACKEND}/students", headers=owner_headers, timeout=15).status_code == 403
     assert requests.get(f"{BACKEND}/api/attendance-sessions/{b['sess_review_id']}", headers=owner_headers, timeout=15).status_code == 403
+
+
+def test_admin_invites_and_join_requests_isolated(tenant_isolation_env):
+    """B1c: /admin/invites and /admin/join-requests must be tenant-scoped —
+    lists show only own rows and foreign-tenant ids return 404."""
+    # Fresh sessions (access tokens may have aged during earlier tests).
+    demo_admin = _login("admin", "admin123")["headers"]
+    b_admin = _login("RTC_admin_b", "teacher123")["headers"]
+
+    # --- Invites: create one in each tenant ---
+    demo_invite = requests.post(
+        f"{BACKEND}/admin/invites", headers=demo_admin,
+        json={"email": "RTC_xt_invite_demo@example.test", "role": "TEACHER"}, timeout=15)
+    assert demo_invite.status_code == 201
+    demo_invite_id = demo_invite.json()["id"]
+
+    b_invite = requests.post(
+        f"{BACKEND}/admin/invites", headers=b_admin,
+        json={"email": "RTC_xt_invite_b@example.test", "role": "TEACHER"}, timeout=15)
+    assert b_invite.status_code == 201
+    b_invite_id = b_invite.json()["id"]
+
+    # Foreign-tenant id operations -> 404 (both directions)
+    assert requests.delete(f"{BACKEND}/admin/invites/{b_invite_id}", headers=demo_admin, timeout=15).status_code == 404
+    assert requests.post(f"{BACKEND}/admin/invites/{b_invite_id}/resend", headers=demo_admin, timeout=15).status_code == 404
+    assert requests.delete(f"{BACKEND}/admin/invites/{demo_invite_id}", headers=b_admin, timeout=15).status_code == 404
+    assert requests.post(f"{BACKEND}/admin/invites/{demo_invite_id}/resend", headers=b_admin, timeout=15).status_code == 404
+
+    # Lists contain only own tenant's invites
+    demo_ids = {i["id"] for i in requests.get(f"{BACKEND}/admin/invites", headers=demo_admin, timeout=15).json()}
+    b_ids = {i["id"] for i in requests.get(f"{BACKEND}/admin/invites", headers=b_admin, timeout=15).json()}
+    assert demo_invite_id in demo_ids and b_invite_id not in demo_ids
+    assert b_invite_id in b_ids and demo_invite_id not in b_ids
+
+    # Same-tenant revoke still works (positive control, then cleanup via fixture)
+    assert requests.delete(f"{BACKEND}/admin/invites/{demo_invite_id}", headers=demo_admin, timeout=15).status_code == 200
+    assert requests.delete(f"{BACKEND}/admin/invites/{b_invite_id}", headers=b_admin, timeout=15).status_code == 200
+
+    # --- Join requests: one pending in each tenant ---
+    for slug, email, role in (("demo", "RTC_xt_join_demo@example.test", "TEACHER"),
+                              ("rtc-tenant-b", "RTC_xt_join_b@example.test", "STUDENT")):
+        resp = requests.post(f"{BACKEND}/auth/join-request",
+                             json={"slug": slug, "name": "RTC XT Joiner",
+                                   "email": email, "requestedRole": role}, timeout=15)
+        assert resp.status_code == 202
+
+    demo_jr = requests.get(f"{BACKEND}/admin/join-requests", headers=demo_admin, timeout=15).json()
+    b_jr = requests.get(f"{BACKEND}/admin/join-requests", headers=b_admin, timeout=15).json()
+    # Emails are normalized to lowercase server-side.
+    demo_rows = [r for r in demo_jr if r["email"].lower() == "rtc_xt_join_demo@example.test"]
+    b_rows = [r for r in b_jr if r["email"].lower() == "rtc_xt_join_b@example.test"]
+    assert len(demo_rows) == 1 and len(b_rows) == 1
+    assert all(r["email"].lower() != "rtc_xt_join_b@example.test" for r in demo_jr)
+    assert all(r["email"].lower() != "rtc_xt_join_demo@example.test" for r in b_jr)
+    demo_jr_id, b_jr_id = demo_rows[0]["id"], b_rows[0]["id"]
+
+    # Foreign-tenant approve/reject -> 404 (both directions)
+    assert requests.post(f"{BACKEND}/admin/join-requests/{b_jr_id}/approve", headers=demo_admin, timeout=15).status_code == 404
+    assert requests.post(f"{BACKEND}/admin/join-requests/{b_jr_id}/reject", headers=demo_admin,
+                         json={"note": "x"}, timeout=15).status_code == 404
+    assert requests.post(f"{BACKEND}/admin/join-requests/{demo_jr_id}/approve", headers=b_admin, timeout=15).status_code == 404
+    assert requests.post(f"{BACKEND}/admin/join-requests/{demo_jr_id}/reject", headers=b_admin,
+                         json={"note": "x"}, timeout=15).status_code == 404
+
+    # Same-tenant decisions still work (approve creates+emails an invite)
+    ok_b = requests.post(f"{BACKEND}/admin/join-requests/{b_jr_id}/approve", headers=b_admin, timeout=15)
+    assert ok_b.status_code == 200 and ok_b.json()["status"] == "APPROVED"
+    ok_d = requests.post(f"{BACKEND}/admin/join-requests/{demo_jr_id}/reject", headers=demo_admin,
+                         json={"note": "RTC xt reject"}, timeout=15)
+    assert ok_d.status_code == 200 and ok_d.json()["status"] == "REJECTED"
