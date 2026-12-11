@@ -1,0 +1,9 @@
+Hello {{name}},
+
+Good news — your request to join {{tenantName}} was approved. Accept your invite here:
+
+{{actionUrl}}
+
+This invitation expires in 7 days and can be used once.
+
+— ClassSight

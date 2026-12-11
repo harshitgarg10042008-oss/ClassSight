@@ -72,6 +72,28 @@ public class ProdConfigValidator implements InitializingBean {
             errors.add("app.cors.allowed-origins (CORS_ALLOWED_ORIGINS) must be configured and must not allow '*' in prod");
         }
 
+        // B1c: outbound mail must be a real provider in prod — never Mailpit/localhost and
+        // never a placeholder sender address.
+        String mailHost = environment.getProperty("spring.mail.host", "").trim().toLowerCase();
+        if (mailHost.isEmpty()
+                || "mailpit".equals(mailHost)
+                || "localhost".equals(mailHost)
+                || "127.0.0.1".equals(mailHost)
+                || "::1".equals(mailHost)) {
+            errors.add("spring.mail.host (MAIL_HOST) must be a real SMTP host in prod (mailpit/localhost/blank refused)");
+        }
+
+        String mailFrom = environment.getProperty("mail.from", "").toLowerCase();
+        if (mailFrom.contains("classsight.local") || mailFrom.contains("example")) {
+            errors.add("mail.from (MAIL_FROM) must be a real sender address in prod (placeholder domains refused)");
+        }
+
+        String mailTokenKey = environment.getProperty("app.mail.token-encryption-key", "");
+        if (mailTokenKey.isBlank()
+                || "dev-only-insecure-mail-token-key".equals(mailTokenKey)) {
+            errors.add("app.mail.token-encryption-key (MAIL_TOKEN_ENCRYPTION_KEY) must be set to a non-default secret in prod");
+        }
+
         if (!errors.isEmpty()) {
             throw new IllegalStateException("Production configuration validation failed: " + String.join("; ", errors));
         }

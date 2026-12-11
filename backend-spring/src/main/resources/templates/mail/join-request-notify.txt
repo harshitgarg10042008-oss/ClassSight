@@ -1,0 +1,8 @@
+Hello {{name}},
+
+{{requesterName}} ({{requesterEmail}}) requested to join {{tenantName}} as {{requestedRole}}.
+
+Review pending join requests:
+{{actionUrl}}
+
+— ClassSight

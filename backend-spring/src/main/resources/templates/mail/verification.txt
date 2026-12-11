@@ -1,0 +1,9 @@
+Hello {{name}},
+
+Welcome to ClassSight! Please verify your email address by opening this link:
+
+{{actionUrl}}
+
+This link expires in 24 hours and can be used once. If you did not create a ClassSight account, you can ignore this email.
+
+— ClassSight

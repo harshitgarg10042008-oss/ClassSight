@@ -1,0 +1,11 @@
+Hello,
+
+You have been invited to join {{tenantName}} on ClassSight as {{role}}.
+
+Accept your invitation here:
+
+{{actionUrl}}
+
+This invitation expires in 7 days and can be used once.
+
+— ClassSight

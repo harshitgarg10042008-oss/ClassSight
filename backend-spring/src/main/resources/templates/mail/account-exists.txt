@@ -1,0 +1,10 @@
+Hello {{name}},
+
+Someone tried to register a new ClassSight institution using this email address, but an account already exists for it.
+
+If this was you, sign in instead:
+{{actionUrl}}
+
+If this was not you, you can ignore this email.
+
+— ClassSight

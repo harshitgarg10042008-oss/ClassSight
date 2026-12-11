@@ -1,0 +1,7 @@
+Hello {{name}},
+
+Your ClassSight account for {{tenantName}} is ready (role: {{role}}). You can sign in here:
+
+{{actionUrl}}
+
+— ClassSight

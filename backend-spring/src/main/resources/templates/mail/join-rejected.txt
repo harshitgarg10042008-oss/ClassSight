@@ -1,0 +1,7 @@
+Hello {{name}},
+
+Thank you for your interest in {{tenantName}}. After review, your join request was not approved at this time.
+
+{{note}}
+
+— ClassSight
