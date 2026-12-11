@@ -5,26 +5,26 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
-import { Banner } from '@/components/ui/NavigationAndFeedback';
-import { submitForm } from '@/lib/forms';
+import { api } from '@/lib/api';
+import { MailpitHint } from '@/components/auth/MailpitHint';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError('');
     setBusy(true);
     try {
-      const res = await submitForm({ email, action: 'forgot_password' });
-      setMessage(res.message);
-    } catch {
-      setMessage('Demo mode, nothing was sent.');
+      await api.forgotPassword(email.trim());
+      setSubmitted(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to send the email right now. Please try again later.');
     } finally {
       setBusy(false);
-      setSubmitted(true);
     }
   }
 
@@ -39,28 +39,28 @@ export default function ForgotPasswordPage() {
         actionText: 'Back to Sign In',
       }}
     >
-      <Banner
-        type="sample"
-        message="UI Preview — Password recovery backend is not connected. Submission ends in demo result."
-      />
+      <MailpitHint />
 
       <div style={{ marginTop: '20px' }}>
         {submitted ? (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>✉️</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Instructions Sent</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Instructions sent</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {message}
-            </p>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-              Check your inbox for <code>{email}</code>. If an account matches, a recovery link has been simulated.
+              If an account exists for that address, a password reset link has been sent. The link expires after a short time.
             </p>
             <Link href="/login" className="cs-button button-primary button-wide">
               Return to Sign In
             </Link>
+            <MailpitHint />
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
+            {error && (
+              <div className="cs-banner cs-banner-error" role="alert" style={{ borderRadius: '6px', marginBottom: '16px' }}>
+                <span>{error}</span>
+              </div>
+            )}
             <Input
               id="forgot-email"
               type="email"

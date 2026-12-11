@@ -7,15 +7,16 @@ import { Button } from '@/components/ui/Button';
 import { Input, Select, RadioGroup } from '@/components/ui/FormControls';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Stepper } from '@/components/ui/NavigationAndFeedback';
-import { Banner } from '@/components/ui/NavigationAndFeedback';
-import { submitForm } from '@/lib/forms';
+import { api } from '@/lib/api';
+import { MailpitHint } from '@/components/auth/MailpitHint';
 
 export default function SignupPage() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [resultMessage, setResultMessage] = useState('');
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
 
-  // Form State
+  // Form State — only the fields the backend accepts are collected.
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,23 +36,16 @@ export default function SignupPage() {
 
   async function handleFinalSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError('');
     setBusy(true);
-    setResultMessage('');
-
     try {
-      const res = await submitForm({
-        name,
-        email,
-        institution,
-        campusType,
-        role,
-        plan: selectedPlan,
-      });
-      setResultMessage(res.message);
+      // Role and plan steps are kept as wizard visuals; the B1c signup endpoint
+      // creates an institution + its first INSTITUTION_ADMIN only.
+      await api.signup(institution.trim(), name.trim(), email.trim(), password);
+      setSubmitted(true);
       setStep(4);
-    } catch {
-      setResultMessage('Demo mode, nothing was sent.');
-      setStep(4);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Signup failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -72,10 +66,13 @@ export default function SignupPage() {
         <Stepper steps={steps} currentStep={step} />
       </div>
 
-      <Banner
-        type="sample"
-        message="UI Preview — Backend provisioning is not yet connected. Submission ends in demo result."
-      />
+      {error && (
+        <div className="cs-banner cs-banner-error" role="alert" style={{ borderRadius: '6px', marginBottom: '16px' }}>
+          <span>{error}</span>
+        </div>
+      )}
+
+      <MailpitHint />
 
       <div style={{ marginTop: '20px' }}>
         {step === 0 && (
@@ -103,6 +100,7 @@ export default function SignupPage() {
               label="Create Password"
               value={password}
               onChange={setPassword}
+              autoComplete="new-password"
               showStrength
               required
             />
@@ -111,6 +109,7 @@ export default function SignupPage() {
               label="Confirm Password"
               value={confirmPassword}
               onChange={setConfirmPassword}
+              autoComplete="new-password"
               confirmValue={password}
               required
             />
@@ -146,7 +145,7 @@ export default function SignupPage() {
               <Button type="button" variant="outline" onClick={() => setStep(0)}>
                 ← Back
               </Button>
-              <Button type="submit" variant="primary" style={{ flex: 1 }} disabled={!institution}>
+              <Button type="submit" variant="primary" style={{ flex: 1 }} disabled={!institution.trim()}>
                 Next: Role & Access →
               </Button>
             </div>
@@ -194,8 +193,8 @@ export default function SignupPage() {
               <Button type="button" variant="outline" onClick={() => setStep(2)}>
                 ← Back
               </Button>
-              <Button type="submit" variant="primary" style={{ flex: 1 }} loading={busy}>
-                Complete Setup & Review
+              <Button type="submit" variant="primary" style={{ flex: 1 }} loading={busy} disabled={!institution.trim() || !name.trim() || !email.trim() || !password || password !== confirmPassword}>
+                Complete Setup &amp; Review
               </Button>
             </div>
           </form>
@@ -204,19 +203,21 @@ export default function SignupPage() {
         {step === 4 && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '36px', marginBottom: '12px' }}>📋</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Registration Summary</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Check your email</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {resultMessage || 'Demo mode, nothing was sent.'}
+              {submitted
+                ? `If this address can be registered, a verification link has been sent to ${email}.`
+                : 'Demo mode, nothing was sent.'}
             </p>
             <div style={{ backgroundColor: 'var(--surface-raised)', padding: '14px', borderRadius: 'var(--radius-sm)', textAlign: 'left', fontSize: '13px', marginBottom: '20px' }}>
-              <div><strong>Name:</strong> {name || 'Dr. Sharma'}</div>
-              <div><strong>Email:</strong> {email || 'faculty@university.edu'}</div>
-              <div><strong>Institution:</strong> {institution || 'Engineering College'}</div>
-              <div><strong>Tier:</strong> {selectedPlan.toUpperCase()}</div>
+              <div><strong>Name:</strong> {name || '—'}</div>
+              <div><strong>Email:</strong> {email || '—'}</div>
+              <div><strong>Institution:</strong> {institution || '—'}</div>
             </div>
             <Link href="/login" className="cs-button button-primary button-wide">
               Proceed to Sign In
             </Link>
+            <MailpitHint />
           </div>
         )}
       </div>

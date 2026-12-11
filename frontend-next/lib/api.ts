@@ -102,6 +102,43 @@ export type CsrfResponse = {
   token: string;
 };
 
+// ─── B1c public auth flows (enumeration-safe generic responses) ──────────────
+export type SignupResponse = { status: string };
+export type GenericStatusResponse = { status: string };
+export type InviteInfo = { tenantName: string; role: string; emailMasked: string };
+export type InstitutionLookup = { name: string; slug: string };
+export type AcceptInviteResponse = { status: string; username: string };
+
+// ─── Tenant admin endpoints (INSTITUTION_ADMIN / HOD) ─────────────────────────
+export type AdminInvite = {
+  id: number;
+  email: string;
+  role: string;
+  status: string;
+  expiresAt: string | null;
+  acceptedAt: string | null;
+  createdAt: string;
+};
+export type AdminJoinRequest = {
+  id: number;
+  name: string;
+  email: string;
+  requestedRole: string;
+  status: string;
+  note: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+};
+export type AuthEvent = {
+  id: number;
+  userId: number | null;
+  usernameAttempted: string | null;
+  type: string;
+  ip: string | null;
+  userAgent: string | null;
+  createdAt: string;
+};
+
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
 
 let inFlightRefreshPromise: Promise<boolean> | null = null;
@@ -288,6 +325,153 @@ export class ApiClient {
       });
     } catch { /* best-effort cookie/family revocation */ }
     clearStoredAuthMetadata();
+  }
+
+  /** Revokes every refresh-token family for the signed-in user, then clears cookies. */
+  async logoutAllDevices(): Promise<void> {
+    try {
+      await this.fetch('/auth/logout-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } finally {
+      clearStoredAuthMetadata();
+    }
+  }
+
+  // ─── B1c public auth flows ─────────────────────────────────────────────────
+  // All of these are enumeration-safe: the backend returns identical bodies for
+  // known and unknown accounts. UI wording must stay generic for the same reason.
+
+  async signup(institutionName: string, adminName: string, email: string, password: string): Promise<SignupResponse> {
+    const res = await this.fetch('/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ institutionName, adminName, email, password }),
+    });
+    return res.json();
+  }
+
+  async verifyEmail(token: string): Promise<GenericStatusResponse> {
+    const res = await this.fetch('/auth/verify-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    return res.json();
+  }
+
+  async resendVerification(email: string): Promise<GenericStatusResponse> {
+    const res = await this.fetch('/auth/resend-verification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    return res.json();
+  }
+
+  async forgotPassword(email: string): Promise<GenericStatusResponse> {
+    const res = await this.fetch('/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    return res.json();
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<GenericStatusResponse> {
+    const res = await this.fetch('/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, newPassword }),
+    });
+    return res.json();
+  }
+
+  async getInviteInfo(token: string): Promise<InviteInfo> {
+    const res = await this.fetch(`/auth/invite-info?token=${encodeURIComponent(token)}`);
+    return res.json();
+  }
+
+  async acceptInvite(token: string, name: string, username: string, password: string): Promise<AcceptInviteResponse> {
+    const res = await this.fetch('/auth/accept-invite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, name, username, password }),
+    });
+    return res.json();
+  }
+
+  async lookupInstitution(slug: string): Promise<InstitutionLookup> {
+    const res = await this.fetch(`/auth/institutions/lookup?slug=${encodeURIComponent(slug)}`);
+    return res.json();
+  }
+
+  async submitJoinRequest(slug: string, name: string, email: string, requestedRole: string): Promise<GenericStatusResponse> {
+    const res = await this.fetch('/auth/join-request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, name, email, requestedRole }),
+    });
+    return res.json();
+  }
+
+  // ─── Tenant admin: invites ──────────────────────────────────────────────────
+  async adminListInvites(): Promise<AdminInvite[]> {
+    const res = await this.fetch('/admin/invites');
+    return res.json();
+  }
+
+  async adminCreateInvite(email: string, role: string): Promise<AdminInvite> {
+    const res = await this.fetch('/admin/invites', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role }),
+    });
+    return res.json();
+  }
+
+  async adminRevokeInvite(id: number): Promise<{ status: string; id: number }> {
+    const res = await this.fetch(`/admin/invites/${id}`, { method: 'DELETE' });
+    return res.json();
+  }
+
+  async adminResendInvite(id: number): Promise<AdminInvite> {
+    const res = await this.fetch(`/admin/invites/${id}/resend`, { method: 'POST' });
+    return res.json();
+  }
+
+  // ─── Tenant admin: join requests ────────────────────────────────────────────
+  async adminListJoinRequests(status?: string): Promise<AdminJoinRequest[]> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    const res = await this.fetch(`/admin/join-requests${query}`);
+    return res.json();
+  }
+
+  async adminApproveJoinRequest(id: number): Promise<AdminJoinRequest> {
+    const res = await this.fetch(`/admin/join-requests/${id}/approve`, { method: 'POST' });
+    return res.json();
+  }
+
+  async adminRejectJoinRequest(id: number, note?: string): Promise<AdminJoinRequest> {
+    const res = await this.fetch(`/admin/join-requests/${id}/reject`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(note ? { note } : {}),
+    });
+    return res.json();
+  }
+
+  // ─── Tenant admin: users & auth events ──────────────────────────────────────
+  /** There is no list-users endpoint; callers must supply a known user id. */
+  async adminUnlockUser(id: number): Promise<{ status: string; userId: number; username: string }> {
+    const res = await this.fetch(`/admin/users/${id}/unlock`, { method: 'POST' });
+    return res.json();
+  }
+
+  async adminAuthEvents(): Promise<AuthEvent[]> {
+    const res = await this.fetch('/admin/auth-events');
+    return res.json();
   }
 
   async getMe(): Promise<{ id: number; username: string; fullName: string; email: string; role: string; tenant: { id: number; name: string; slug: string } | null }> {

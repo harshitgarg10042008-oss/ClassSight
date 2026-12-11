@@ -152,6 +152,11 @@ export default function LoginPage() {
       <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
         <span>Single-capture attendance cannot be committed without the faculty review call.</span>
       </div>
+      <div style={{ marginTop: '12px', textAlign: 'center', fontSize: '12px' }}>
+        <Link href="/join-institution" className="cs-auth-footer-link">
+          Joining an existing institution? Request access
+        </Link>
+      </div>
     </AuthShell>
   );
 }
