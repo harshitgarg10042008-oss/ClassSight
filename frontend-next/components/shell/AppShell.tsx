@@ -108,6 +108,11 @@ const ROUTE_LABELS: { pattern: RegExp; label: string }[] = [
   { pattern: /^\/app\/settings(\/.*)?$/,   label: 'Settings'         },
   { pattern: /^\/app\/help$/,              label: 'Help'             },
   { pattern: /^\/app\/hod(\/.*)?$/,        label: 'HOD Dashboard'    },
+  { pattern: /^\/app\/admin\/invites(\/.*)?$/, label: 'Invites'      },
+  { pattern: /^\/app\/admin\/join-requests(\/.*)?$/, label: 'Join requests' },
+  { pattern: /^\/app\/admin\/auth-events(\/.*)?$/, label: 'Auth events' },
+  { pattern: /^\/app\/admin\/users(\/.*)?$/, label: 'Users'          },
+  { pattern: /^\/app\/admin(\/.*)?$/,     label: 'Administration'   },
   { pattern: /^\/app\/student(\/.*)?$/,    label: 'My Attendance'    },
   { pattern: /^\/app$/,                    label: 'Dashboard'        },
 ];
@@ -269,6 +274,17 @@ export function AppShell({
     router.push('/login');
   }
 
+  async function handleSignOutAll() {
+    setProfileOpen(false);
+    try {
+      await api.logoutAllDevices();
+    } catch { /* best-effort revocation; local session is cleared regardless */ }
+    try {
+      localStorage.removeItem('classsight_username');
+    } catch {}
+    router.push('/login');
+  }
+
   // Sidebar navigation
   const navGroups: NavGroup[] = [
     {
@@ -326,6 +342,17 @@ export function AppShell({
         { href: '/app/disputes', label: 'Disputes', icon: <DisputesIcon size={18} /> },
       ],
     },
+    // B1d: tenant administration — only for roles the backend allows on /admin/**
+    ...(['INSTITUTION_ADMIN', 'HOD'].includes(user.role) ? [{
+      name: 'Administration',
+      items: [
+        { href: '/app/admin', label: 'Admin home', icon: <SettingsIcon size={18} /> },
+        { href: '/app/admin/invites', label: 'Invites', icon: <UserIcon size={18} /> },
+        { href: '/app/admin/join-requests', label: 'Join requests', icon: <ReviewIcon size={18} /> },
+        { href: '/app/admin/auth-events', label: 'Auth events', icon: <BellIcon size={18} /> },
+        { href: '/app/admin/users', label: 'Users', icon: <StudentsIcon size={18} /> },
+      ],
+    }] : []),
     {
       name: 'Account',
       items: [
@@ -756,6 +783,15 @@ export function AppShell({
                   </div>
 
                   <div className="cs-profile-menu-foot">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="cs-profile-menu-item"
+                      onClick={handleSignOutAll}
+                    >
+                      <LockIcon size={16} />
+                      <span>Log out of all devices</span>
+                    </button>
                     <button
                       type="button"
                       role="menuitem"

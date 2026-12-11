@@ -88,6 +88,9 @@ export const translations = {
     createAccount: 'Create an account',
     devHint: 'Local development hint:',
     quickFillDev: 'Quick Fill Dev Credentials',
+    mailpitDevHint: 'Dev mode: open Mailpit at http://localhost:8025 to read the email this page sends.',
+    joinInstitution: 'Join an institution',
+    resendVerification: 'Resend verification email',
 
     // Partial translation note
     partialTranslation: 'Hindi translation is partial',
@@ -175,6 +178,9 @@ export const translations = {
     createAccount: 'खाता बनाएं',
     devHint: 'स्थानीय विकास संकेत:',
     quickFillDev: 'डेमो शिक्षक क्रेडेंशियल्स भरें',
+    mailpitDevHint: 'डेव मोड: इस पेज द्वारा भेजा गया ईमेल पढ़ने के लिए Mailpit http://localhost:8025 पर खोलें।',
+    joinInstitution: 'संस्थान से जुड़ें',
+    resendVerification: 'सत्यापन ईमेल पुनः भेजें',
 
     // Partial translation note
     partialTranslation: 'हिन्दी अनुवाद आंशिक है (Hindi translation is partial)',

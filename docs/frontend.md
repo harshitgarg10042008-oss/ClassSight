@@ -50,6 +50,7 @@ The entire interior application is wrapped in a single unified shell: **`compone
 - **Classes**: Classes (`/app/classes`), Enrollment (`/app/enrollment`), Students (`/app/students`), Timetable (`/app/timetable`), Cameras (`/app/cameras`).
 - **Insights**: Analytics (`/app/analytics`), Reports (`/app/reports`), Risk Radar (`/app/risk`).
 - **Requests**: Leave (`/app/leave`), Disputes (`/app/disputes`).
+- **Administration** (only for `INSTITUTION_ADMIN` / `HOD`): Admin home (`/app/admin`), Invites (`/app/admin/invites`), Join requests (`/app/admin/join-requests`), Auth events (`/app/admin/auth-events`), Users (`/app/admin/users`).
 - **Account**: Notifications (`/app/notifications`), Settings (`/app/settings`), Help (`/app/help`).
 - Collapsible sidebar, active route detection, mobile drawer, and plan lock icons via `LockedFeature`.
 
@@ -60,7 +61,7 @@ The entire interior application is wrapped in a single unified shell: **`compone
 - **Language Switch**: English / Hindi toggle with partial translation indicators.
 - **Notification Bell**: Unread count badge with dropdown preview and mark-as-read controls.
 - **Quick Action**: "Take attendance" action button.
-- **Profile Menu**: User avatar pill with role badge, dropdown menu (Profile, Settings, Appearance, Keyboard shortcuts, Help, Sign out).
+- **Profile Menu**: User avatar pill with role badge, dropdown menu (Profile, Settings, Appearance, Keyboard shortcuts, Help, "Log out of all devices" → `POST /auth/logout-all`, Sign out).
 - **Developer Hint**: Live environment badge visible only when `NODE_ENV=development`.
 
 ### 3. SVG Icon System
@@ -68,6 +69,34 @@ All emoji icons and emoji empty states have been replaced with dedicated, scalab
 
 ### 4. TabNav Accessibility & Overflow Fix
 The tab navigation (`TabNav.tsx`) uses `role="tablist"`, `role="tab"`, `aria-selected`, and supports full keyboard arrow navigation (`ArrowRight`, `ArrowLeft`, `Home`, `End`). Horizontal scrollbar chrome is hidden and stray vertical scrollbars have been eliminated with `overflow-y: hidden; overflow-x: auto;`.
+
+---
+
+## Authentication flows (B1d — wired to the B1c backend)
+
+All public auth pages call the real `/auth/**` endpoints through `lib/api.ts` (`ApiClient`). Success and failure wording stays generic on purpose — the backend is enumeration-safe and the UI must not leak whether an account exists.
+
+| Page | Endpoint(s) | Notes |
+|---|---|---|
+| `/signup` | `POST /auth/signup` | Wizard visuals kept; only `institutionName`, `adminName`, `email`, `password` are sent. Generic "check your email" success. Role/plan steps are preview-only until B2. |
+| `/verify-email?token=` | `POST /auth/verify-email` | Token-link flow (no OTP). Invalid/expired/used tokens show one generic failure plus a resend form → `POST /auth/resend-verification`. |
+| `/resend-verification` | `POST /auth/resend-verification` | Always-accepted generic 202 wording. |
+| `/forgot-password` | `POST /auth/forgot-password` | Always-accepted generic 202 wording. |
+| `/reset-password?token=` | `POST /auth/reset-password` | Generic invalid-token failure; single-use token. |
+| `/accept-invite?token=` | `GET /auth/invite-info` then `POST /auth/accept-invite` | Shows tenant name, role and masked email before the name/username/password form. |
+| `/join-institution` | `GET /auth/institutions/lookup?slug=` then `POST /auth/join-request` | Slug lookup shows the institution name; request is TEACHER or STUDENT only. Generic "request received". |
+
+**Dev hint:** set `NEXT_PUBLIC_DEV_HINTS=true` (build arg in the frontend Dockerfile and `docker-compose.yml`, default `false`) to show "Dev mode: open Mailpit at http://localhost:8025" on every page that triggers outbound email (signup, verify-email, resend-verification, forgot-password, reset-password, accept-invite, join-institution).
+
+**Honest notices:** the "UI Preview — backend not connected" banners were removed only from the wired pages above. Pages that are still previews keep their banners.
+
+### Admin screens (`/app/admin/*`, roles `INSTITUTION_ADMIN` + `HOD`)
+
+- `/app/admin/invites` — create invite (email + role; HOD sees only TEACHER/STUDENT, matching `InviteService`), list with status/expiry, resend and revoke pending invites.
+- `/app/admin/join-requests` — list with status filter, approve (emails an invite) and reject with optional note.
+- `/app/admin/auth-events` — `GET /admin/auth-events` (100 most recent tenant events).
+- `/app/admin/users` — unlock-by-user-ID only; **there is no list-users endpoint yet**, so the page states that honestly instead of faking a directory.
+- 403/404 responses from the API surface through the normalised error text; cross-tenant IDs return 404 by design.
 
 ---
 
