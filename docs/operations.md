@@ -91,5 +91,21 @@ The mirror is a plain directory tree (`auto/minio/<bucket>/<key>`). To restore o
 ### Retention purge operations (B3)
 
 - Manual sweep: `POST /admin/privacy/retention/run` (real delete) or `POST /admin/privacy/retention/run?dryRun=true` (counts only, still writes `purge_reports`).
-- Per-tenant window: set `tenants.retention_days` (NULL = global `PRIVACY_RETENTION_DAYS`, default 30).
+- Per-tenant window: `tenants.retention_days` is capped by the active plan's `retentionDays` limit. A missing override uses the plan limit; an unlimited plan falls back to global `PRIVACY_RETENTION_DAYS` (default 30).
 - Audit trail: `SELECT * FROM purge_reports ORDER BY ran_at DESC;` — one row per tenant per run, `dry_run` flag distinguishes previews.
+
+## Plans, notification jobs, audit and two-factor (B2, V31–V32)
+
+- **Before V31:** take a PostgreSQL dump outside the repository. V31 adds plan/subscription, notification, audit and TOTP structures plus the student email field; V32 aligns TOTP hash column types and permits only nested actor-FK nulling within the otherwise append-only audit log. Do not edit prior migrations. The stage dump is recorded in `.work/b2/DESIGN.md`.
+- **Plan status and billing:** `/admin/plan` is tenant scoped. Only a `PLATFORM_OWNER` may change plan/status through `/owner/tenants/{tenantId}/plan`; the response explicitly reports `paymentTaken: false`. There is no payment gateway or card data. Canonical plans, feature assignments, prices and limits live in `backend-spring/src/main/resources/plans.yml`; public/UI consumers use `GET /public/plans`.
+- **Quota diagnostics:** `GET /admin/plan` reports tenant-filtered student, teacher, room, camera, monthly attendance-capture and retention usage. A `403` with `PLAN_LIMIT` or `PLAN_FEATURE` is an expected server-side entitlement denial. `null` catalog limits mean unlimited.
+- **Notification generator:** `classsight.notifications.generator-cron` defaults to `0 15 8 * * *` UTC. It iterates ACTIVE tenants and binds `TenantContext` per tenant. The B1c outbox sender still handles only `PENDING` email; `STUB_NOT_SENT` SMS/WhatsApp rows are never transmitted. Monitor delivery and stub rows with:
+  ```sql
+  SELECT channel, status, count(*) FROM email_outbox GROUP BY channel, status ORDER BY channel, status;
+  SELECT notification_type, count(*) FROM notification_dispatches GROUP BY notification_type;
+  ```
+- **Audit log:** inspect tenant-scoped events in Workspace → Administration → Audit log, or query by tenant in PostgreSQL. Do not update/delete audit rows manually; the append-only trigger rejects it. A deliberate tenant removal cascades tenant-owned audit rows. Summaries omit request bodies and personal data.
+- **TOTP:** `ENCRYPTION_MASTER_KEYS` must include the key ID used by `user_totp`; key rotation retains old IDs for decryption. Keep raw enrollment secrets, one-time recovery codes and challenge tokens out of tickets/logs. Per-IP/challenge throttling defaults to five attempts per ten minutes; the database-backed TOTP record locks after five failed codes for 15 minutes.
+- **Rollback:** stop `backend-spring`, restore the pre-B2 dump, verify Flyway returns to V30, then check out/revert the matching code using normal `git revert` (never reset/force-push shared history) and rebuild. Do not try to reverse V31/V32 by editing migrations or manually deleting audit rows.
+
+Detailed plan semantics and verification commands: [docs/plans.md](plans.md).

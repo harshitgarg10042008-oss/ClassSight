@@ -9,6 +9,7 @@ import com.classsight.repository.StudentRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.security.ClientIpResolver;
 import com.classsight.service.StudentDataRightsService;
+import com.classsight.service.PlanGuard;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
@@ -30,17 +31,20 @@ public class AdminStudentController {
     private final UserRepository userRepository;
     private final StudentDataRightsService dataRightsService;
     private final ClientIpResolver clientIpResolver;
+    private final PlanGuard planGuard;
 
     public AdminStudentController(StudentRepository studentRepository,
                                   ClassSectionRepository classSectionRepository,
                                   UserRepository userRepository,
                                   StudentDataRightsService dataRightsService,
-                                  ClientIpResolver clientIpResolver) {
+                                  ClientIpResolver clientIpResolver,
+                                  PlanGuard planGuard) {
         this.studentRepository = studentRepository;
         this.classSectionRepository = classSectionRepository;
         this.userRepository = userRepository;
         this.dataRightsService = dataRightsService;
         this.clientIpResolver = clientIpResolver;
+        this.planGuard = planGuard;
     }
 
     @GetMapping
@@ -50,6 +54,7 @@ public class AdminStudentController {
 
     @PostMapping
     public ResponseEntity<?> createStudent(@Valid @RequestBody StudentCreateRequest request) {
+        planGuard.enforceResource("students", "FT03");
         if (studentRepository.existsByRollNumber(request.getRollNumber())) {
             return ResponseEntity.badRequest().body("A student with this roll number already exists");
         }
@@ -61,6 +66,8 @@ public class AdminStudentController {
         student.setRollNumber(request.getRollNumber());
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
+        student.setEmail(request.getEmail() == null || request.getEmail().isBlank()
+                ? null : request.getEmail().trim().toLowerCase(java.util.Locale.ROOT));
         student.setClassSection(section);
         if (request.getActive() != null) {
             student.setActive(request.getActive());

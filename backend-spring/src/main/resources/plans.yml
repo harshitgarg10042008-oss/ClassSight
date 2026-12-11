@@ -1,0 +1,66 @@
+version: 1
+currency: INR
+featureCatalog:
+  FT01: Attendance capture
+  FT02: Review and finalisation
+  FT03: Student management
+  FT04: Teacher management
+  FT05: Classes and enrollment
+  FT06: Timetable
+  FT07: Attendance analytics
+  FT08: Reports and exports
+  FT09: Room management
+  FT10: Camera integrations
+  FT11: Multi-shot capture
+  FT12: Notifications
+  FT13: Audit log
+  FT14: Invitations and join requests
+  FT15: Consent management
+  FT16: Student data rights
+  FT17: Attendance disputes
+  FT18: Leave workflows
+  FT19: ERP/CSV connectors
+  FT20: Advanced security and controls
+plans:
+  essential:
+    name: Essential
+    description: Core attendance workflows for a focused institution.
+    prices:
+      monthly: null
+      yearly: null
+    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT12, FT14, FT15, FT16, FT17, FT18]
+    limits:
+      students: 500
+      teachers: 25
+      rooms: 10
+      cameras: 5
+      monthlyCaptures: 1000
+      retentionDays: 30
+  pro:
+    name: Pro
+    description: Expanded capacity and automation for growing institutions.
+    prices:
+      monthly: null
+      yearly: null
+    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19]
+    limits:
+      students: 3000
+      teachers: 100
+      rooms: 50
+      cameras: 25
+      monthlyCaptures: 10000
+      retentionDays: 90
+  advanced:
+    name: Advanced
+    description: All configured capabilities for institutions requiring extended controls.
+    prices:
+      monthly: null
+      yearly: null
+    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT20]
+    limits:
+      students: null
+      teachers: null
+      rooms: null
+      cameras: null
+      monthlyCaptures: null
+      retentionDays: null

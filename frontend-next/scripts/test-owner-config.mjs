@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { features } from '../lib/features.ts';
-import { plans } from '../lib/plans.ts';
+import { readFileSync } from 'node:fs';
 
-const config = JSON.stringify({ plans, features });
-const parsed = JSON.parse(config);
-assert.equal(parsed.features.length, 20);
-assert.equal(parsed.plans.length, 3);
-assert.deepEqual(parsed.features.filter((feature) => feature.defaultPlan === 'essential').length, 6);
-console.log('Owner config copy test passed: snapshot parses and contains the plan registry.');
+const component = readFileSync('components/OwnerEntitlements.tsx', 'utf8');
+assert.match(component, /api\.getPublicPlans\(\)/);
+assert.match(component, /JSON\.stringify\(catalog, null, 2\)/);
+assert.doesNotMatch(component, /@\/lib\/(plans|features)/);
+console.log('Owner entitlement view uses the live backend plan catalog for its copyable snapshot.');

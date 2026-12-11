@@ -30,6 +30,12 @@ public class Tenant {
     @Column(name = "retention_days")
     private Integer retentionDays;
 
+    @Column(name = "plan_key", nullable = false, length = 32)
+    private String planKey = "essential";
+
+    @Column(name = "require_2fa_for_admin", nullable = false)
+    private Boolean requireTwoFactorForAdmin = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -61,6 +67,12 @@ public class Tenant {
 
     public Integer getRetentionDays() { return retentionDays; }
     public void setRetentionDays(Integer retentionDays) { this.retentionDays = retentionDays; }
+
+    public String getPlanKey() { return planKey; }
+    public void setPlanKey(String planKey) { this.planKey = planKey; }
+
+    public Boolean getRequireTwoFactorForAdmin() { return requireTwoFactorForAdmin; }
+    public void setRequireTwoFactorForAdmin(Boolean requireTwoFactorForAdmin) { this.requireTwoFactorForAdmin = requireTwoFactorForAdmin; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

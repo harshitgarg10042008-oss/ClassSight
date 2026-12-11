@@ -88,6 +88,24 @@ public class EmailOutboxService {
         return outboxRepository.save(row);
     }
 
+    @Transactional
+    public EmailOutbox enqueueStub(Long tenantId, String channel, String destination, String template,
+                                   Map<String, String> payloadVars) {
+        if (!"SMS".equals(channel) && !"WHATSAPP".equals(channel)) {
+            throw new IllegalArgumentException("Only SMS and WHATSAPP are supported stub channels");
+        }
+        EmailOutbox row = new EmailOutbox();
+        row.setTenantId(tenantId);
+        row.setToAddress(destination == null || destination.isBlank() ? "not-configured" : destination);
+        row.setTemplate(template);
+        row.setPayload(payloadVars == null ? Map.of() : new HashMap<>(payloadVars));
+        row.setSecretCiphertext(null);
+        row.setChannel(channel);
+        row.setStatus(EmailOutbox.Status.STUB_NOT_SENT);
+        row.setAttempts(0);
+        return outboxRepository.save(row);
+    }
+
     @Scheduled(
             fixedDelayString = "${app.mail.sender-interval-ms:15000}",
             initialDelayString = "${app.mail.sender-initial-delay-ms:10000}")

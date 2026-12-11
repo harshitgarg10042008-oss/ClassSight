@@ -21,9 +21,10 @@ import java.util.Optional;
 @Service
 public class AuthService {
 
-    public sealed interface LoginOutcome permits LoginOutcome.Success, LoginOutcome.Failure {
+    public sealed interface LoginOutcome permits LoginOutcome.Success, LoginOutcome.Failure, LoginOutcome.TwoFactorRequired {
         record Success(User user, String accessToken, String rawRefreshToken) implements LoginOutcome {}
         record Failure() implements LoginOutcome {}
+        record TwoFactorRequired(String challengeToken) implements LoginOutcome {}
     }
 
     private final UserRepository userRepository;
@@ -36,6 +37,7 @@ public class AuthService {
     private final Duration failureWindow;
     private final Duration lockoutDuration;
     private final Clock clock;
+    private final TwoFactorService twoFactorService;
 
     @Autowired
     public AuthService(
@@ -48,7 +50,8 @@ public class AuthService {
             @Value("${auth.lockout.max-attempts:5}") int maxFailedAttempts,
             @Value("${auth.lockout.window:15m}") Duration failureWindow,
             @Value("${auth.lockout.duration:15m}") Duration lockoutDuration,
-            Clock clock) {
+            Clock clock,
+            TwoFactorService twoFactorService) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordUpgradeService = passwordUpgradeService;
@@ -59,6 +62,22 @@ public class AuthService {
         this.failureWindow = failureWindow != null ? failureWindow : Duration.ofMinutes(15);
         this.lockoutDuration = lockoutDuration != null ? lockoutDuration : Duration.ofMinutes(15);
         this.clock = clock != null ? clock : Clock.systemUTC();
+        this.twoFactorService = twoFactorService;
+    }
+
+    public AuthService(
+            UserRepository userRepository,
+            TenantRepository tenantRepository,
+            PasswordUpgradeService passwordUpgradeService,
+            JwtUtil jwtUtil,
+            RefreshTokenService refreshTokenService,
+            AuthEventService authEventService,
+            int maxFailedAttempts,
+            Duration failureWindow,
+            Duration lockoutDuration,
+            Clock clock) {
+        this(userRepository, tenantRepository, passwordUpgradeService, jwtUtil, refreshTokenService,
+                authEventService, maxFailedAttempts, failureWindow, lockoutDuration, clock, null);
     }
 
     @Transactional
@@ -127,6 +146,19 @@ public class AuthService {
             user.setPassword(passwordUpgradeService.encodeStrong(rawPassword));
         }
         userRepository.save(user);
+
+        if (twoFactorService != null) {
+            boolean enrolled = twoFactorService.isEnabled(user);
+            boolean required = twoFactorService.isRequiredForAdmin(user);
+            if (required && !enrolled) {
+                authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
+                        AuthEvent.EventType.LOGIN_FAIL, ip, userAgent);
+                return new LoginOutcome.Failure();
+            }
+            if (enrolled || required) {
+                return new LoginOutcome.TwoFactorRequired(twoFactorService.createLoginChallenge(user));
+            }
+        }
 
         String accessToken = jwtUtil.generateToken(user);
         RefreshTokenService.IssuedToken refresh = refreshTokenService.issueNewFamily(user, ip, userAgent);

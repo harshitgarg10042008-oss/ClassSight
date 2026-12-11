@@ -7,6 +7,7 @@ import { TabNav, TabItem } from '@/components/ui/TabNav';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useApp } from '@/components/AppContext';
 import { SettingsIcon, UserIcon, LockIcon, BellIcon, GlobeIcon, CheckIcon } from '@/components/ui/Icons';
+import { api, type NotificationPreferences } from '@/lib/api';
 
 function SettingsContent() {
   const searchParams = useSearchParams();
@@ -15,6 +16,37 @@ function SettingsContent() {
   const [activeTab, setActiveTab] = useState(initialTab);
   const { user, language, setLanguage } = useApp();
   const [savedMsg, setSavedMsg] = useState('');
+  const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences | null>(null);
+  const [notificationError, setNotificationError] = useState('');
+  const [notificationMessage, setNotificationMessage] = useState('');
+  const [notificationLoading, setNotificationLoading] = useState(false);
+  const [notificationLoaded, setNotificationLoaded] = useState(false);
+
+  React.useEffect(() => {
+    if (activeTab !== 'notifications' || notificationLoaded || notificationLoading) return;
+    setNotificationLoading(true);
+    api.getNotificationPreferences()
+      .then(setNotificationPreferences)
+      .catch((reason) => setNotificationError(reason instanceof Error ? reason.message : 'Could not load notification preferences.'))
+      .finally(() => {
+        setNotificationLoaded(true);
+        setNotificationLoading(false);
+      });
+  }, [activeTab, notificationLoaded, notificationLoading]);
+
+  async function saveNotificationPreferences(event: React.FormEvent) {
+    event.preventDefault();
+    if (!notificationPreferences) return;
+    setNotificationError('');
+    setNotificationMessage('');
+    try {
+      const { stubChannels: _stubChannels, ...values } = notificationPreferences;
+      setNotificationPreferences(await api.updateNotificationPreferences(values));
+      setNotificationMessage('Notification preferences saved.');
+    } catch (reason) {
+      setNotificationError(reason instanceof Error ? reason.message : 'Could not save notification preferences.');
+    }
+  }
 
   const tabs: TabItem[] = [
     { id: 'profile', label: 'Faculty Profile' },
@@ -103,8 +135,8 @@ function SettingsContent() {
               </label>
               <div style={{ padding: 14, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface-raised)' }}>
                 <div style={{ fontWeight: 700, fontSize: 13 }}>Two-Factor Authentication (2FA)</div>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Requires TOTP authenticator app verification upon login.</p>
-                <span className="badge badge-green">2FA Enabled</span>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Manage your authenticator app, recovery codes, and administrator policy.</p>
+                <a className="button-secondary cs-button" href="/app/settings/two-factor">Manage two-factor authentication</a>
               </div>
               <div style={{ marginTop: 12 }}>
                 <button type="submit" className="button-primary cs-button">Update Security Settings</button>
@@ -116,30 +148,41 @@ function SettingsContent() {
 
         {/* Notifications Tab */}
         {activeTab === 'notifications' && (
-          <form onSubmit={handleSave} style={{ maxWidth: 640 }}>
+          <form onSubmit={saveNotificationPreferences} style={{ maxWidth: 640 }}>
             <h3 style={{ fontSize: 16, marginBottom: 16 }}>Alert Channels &amp; Delivery Preferences</h3>
-            <div style={{ display: 'grid', gap: 14 }}>
+            {notificationLoading && <p role="status">Loading notification preferences…</p>}
+            {notificationError && <div role="alert" className="alert alert-error">{notificationError}
+              <button type="button" className="button-ghost cs-button" onClick={() => { setNotificationError(''); setNotificationLoaded(false); }}>Retry</button>
+            </div>}
+            {notificationMessage && <div role="status" className="alert alert-success">{notificationMessage}</div>}
+            {notificationPreferences && <div style={{ display: 'grid', gap: 14 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
-                <span>Email alert when attendance session requires faculty review</span>
+                <input type="checkbox" checked={notificationPreferences.emailEnabled} onChange={(event) => setNotificationPreferences({ ...notificationPreferences, emailEnabled: event.target.checked })} style={{ width: 18, height: 18 }} />
+                <span>Email low-attendance alerts</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
-                <span>Daily morning digest of scheduled lecture periods</span>
+                <input type="checkbox" checked={notificationPreferences.dailyTeacherSummaryEnabled} onChange={(event) => setNotificationPreferences({ ...notificationPreferences, dailyTeacherSummaryEnabled: event.target.checked })} style={{ width: 18, height: 18 }} />
+                <span>Daily teacher attendance summary</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
-                <span>Instant alert when student files an attendance dispute</span>
+                <input type="checkbox" checked={notificationPreferences.smsEnabled} onChange={(event) => setNotificationPreferences({ ...notificationPreferences, smsEnabled: event.target.checked })} style={{ width: 18, height: 18 }} />
+                <span>Enable SMS parent alerts (stub only: {notificationPreferences.stubChannels.sms})</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" style={{ width: 18, height: 18 }} />
-                <span>Weekly summary of defaulters below 75% attendance</span>
+                <input type="checkbox" checked={notificationPreferences.whatsappEnabled} onChange={(event) => setNotificationPreferences({ ...notificationPreferences, whatsappEnabled: event.target.checked })} style={{ width: 18, height: 18 }} />
+                <span>Enable WhatsApp parent alerts (stub only: {notificationPreferences.stubChannels.whatsapp})</span>
+              </label>
+              <label>
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Low-attendance threshold (%)</span>
+                <input type="number" min="0" max="100" step="0.01" value={notificationPreferences.lowAttendanceThreshold}
+                  onChange={(event) => setNotificationPreferences({ ...notificationPreferences, lowAttendanceThreshold: Number(event.target.value) })}
+                  style={{ width: 160, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
               </label>
               <div style={{ marginTop: 12 }}>
-                <button type="submit" className="button-primary cs-button">Save Notification Rules</button>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>Demo mode, nothing was sent.</span>
+                <button type="submit" className="button-primary cs-button" disabled={notificationLoading}>Save Notification Rules</button>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>SMS and WhatsApp are recorded as unsent stubs only.</span>
               </div>
-            </div>
+            </div>}
           </form>
         )}
 

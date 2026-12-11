@@ -19,7 +19,8 @@ public class EmailOutbox {
     public enum Status {
         PENDING,
         SENT,
-        FAILED
+        FAILED,
+        STUB_NOT_SENT
     }
 
     @Id

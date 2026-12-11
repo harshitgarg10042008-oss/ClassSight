@@ -11,12 +11,12 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const feature = findFeature(params.slug);
   return {
     title: feature ? `${feature.id} ${feature.name} | ClassSight` : 'Feature detail | ClassSight',
-    description: feature ? `${feature.name} — ${feature.module}, ${feature.plan} plan.` : 'ClassSight feature detail.',
+    description: feature ? `${feature.name} — ${feature.module}.` : 'ClassSight feature detail.',
   };
 }
 
 export default function FeatureDetailPage({ params }: { params: { slug: string } }) {
   const feature = findFeature(params.slug);
   if (!feature) notFound();
-  return <PublicInfoPage eyebrow={`${feature.module} · ${feature.plan}`} title={feature.name} intro="A clearly labelled ClassSight capability with an explicit implementation boundary." preview={feature.status !== 'WIRED'}><section className="section-card"><h2>{feature.status}</h2><p>Route: {feature.route}</p><p>This capability is documented in the feature registry and will not claim live delivery unless its backend contract exists.</p></section></PublicInfoPage>;
+  return <PublicInfoPage eyebrow={feature.module} title={feature.name} intro="A clearly labelled ClassSight capability with an explicit implementation boundary." preview={feature.status !== 'WIRED'}><section className="section-card"><h2>{feature.status}</h2><p>Route: {feature.route}</p><p>This capability is documented in the feature registry and will not claim live delivery unless its backend contract exists.</p></section></PublicInfoPage>;
 }

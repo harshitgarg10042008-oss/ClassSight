@@ -12,6 +12,12 @@ import java.time.LocalDateTime;
 @Repository
 public interface AttendanceSessionRepository extends JpaRepository<AttendanceSession, Long> {
 
+    long countBySessionTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            AttendanceSession.SessionType sessionType, LocalDateTime from, LocalDateTime to);
+
+    long countByFaculty_IdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            Long facultyId, LocalDateTime from, LocalDateTime to);
+
     List<AttendanceSession> findByFacultyOrderByCreatedAtDesc(User faculty);
 
     Optional<AttendanceSession> findFirstByFacultyOrderByCreatedAtDesc(User faculty);

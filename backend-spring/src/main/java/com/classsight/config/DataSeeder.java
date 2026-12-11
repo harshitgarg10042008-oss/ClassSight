@@ -15,6 +15,7 @@ import com.classsight.repository.SubjectRepository;
 import com.classsight.repository.TenantRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.security.TenantContext;
+import com.classsight.service.PlanService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +55,9 @@ public class DataSeeder implements CommandLineRunner {
     @Autowired
     private TenantRepository tenantRepository;
 
+    @Autowired
+    private PlanService planService;
+
     @Override
     @Transactional
     public void run(String... args) {
@@ -64,9 +68,13 @@ public class DataSeeder implements CommandLineRunner {
             t.setStatus(Tenant.TenantStatus.ACTIVE);
             return tenantRepository.save(t);
         });
-        TenantContext.runWithTenant(demoTenant.getId(), () -> {
-            User admin = seedAdminUser(demoTenant.getId());
-            User teacher = seedTeacherUser(demoTenant.getId());
+        demoTenant.setPlanKey("advanced");
+        demoTenant = tenantRepository.save(demoTenant);
+        planService.initializeTenant(demoTenant.getId(), "advanced");
+        Tenant seededTenant = demoTenant;
+        TenantContext.runWithTenant(seededTenant.getId(), () -> {
+            User admin = seedAdminUser(seededTenant.getId());
+            User teacher = seedTeacherUser(seededTenant.getId());
             Room defaultRoom = seedRoom();
             Subject defaultSubject = seedSubject();
             ClassSection defaultSection = seedClassSection();

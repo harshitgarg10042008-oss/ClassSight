@@ -350,6 +350,10 @@ export function AppShell({
         { href: '/app/admin/invites', label: 'Invites', icon: <UserIcon size={18} /> },
         { href: '/app/admin/join-requests', label: 'Join requests', icon: <ReviewIcon size={18} /> },
         { href: '/app/admin/auth-events', label: 'Auth events', icon: <BellIcon size={18} /> },
+        ...(user.role === 'INSTITUTION_ADMIN' ? [
+          { href: '/app/admin/audit-log', label: 'Audit log', icon: <ReviewIcon size={18} /> },
+          { href: '/app/admin/plan', label: 'Plan and usage', icon: <SettingsIcon size={18} /> },
+        ] : []),
         { href: '/app/admin/users', label: 'Users', icon: <StudentsIcon size={18} /> },
       ],
     }] : []),
@@ -364,6 +368,7 @@ export function AppShell({
           badgeTone: 'blue',
         },
         { href: '/app/settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
+        { href: '/app/settings/two-factor', label: 'Two-factor security', icon: <SettingsIcon size={18} /> },
         { href: '/app/help', label: 'Help', icon: <HelpIcon size={18} /> },
       ],
     },

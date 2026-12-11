@@ -6,7 +6,8 @@ ClassSight isolates every institution ("tenant") at the database, repository, se
 
 - **`tenants` table** (added in `V19__tenants_and_roles.sql`):
   - `id` (`BIGSERIAL PRIMARY KEY`), `name`, `slug` (`UNIQUE`), `status` (`ACTIVE` or `SUSPENDED`), `created_at`, `updated_at`.
-  - Default seeded tenant: `Demo Institution` (`slug = 'demo'`, `status = 'ACTIVE'`).
+  - Default seeded tenant: `Demo Institution` (`slug = 'demo'`, `status = 'ACTIVE'`, Advanced plan in B2).
+  - New self-service tenants default to the Essential plan; `/public/plans` exposes the canonical feature/limit catalog.
 - **Roles (`User.Role`)**:
   - `PLATFORM_OWNER`: platform-level operator role (`users.tenant_id` may be `NULL`). Receives **no implicit cross-tenant bypass** in B1a; any query executed under `PLATFORM_OWNER` uses sentinel `-1L` and matches zero tenant-owned rows.
   - `INSTITUTION_ADMIN` (migrated from `ADMIN`): institution administrator (`tenant_id` required).
@@ -64,3 +65,10 @@ ClassSight isolates every institution ("tenant") at the database, repository, se
 - **`invites` and `join_requests` are `TenantScopedEntity`s** (`tenant_id NOT NULL`): repository filters + `TenantGuard` make foreign-tenant IDs return 404 on every `/admin/**` endpoint. `email_outbox.tenant_id` is nullable metadata only (the outbox entity is deliberately NOT tenant-scoped so the scheduled sender can drain all tenants' mail without a `TenantContext`).
 - **Invite acceptance** runs without a `TenantContext` (public endpoint): the invite row is located by `token_hash`, and the created `User` is pinned to `invite.tenant_id` explicitly — the user can then only ever see their own tenant's data.
 - **Join requests** are submitted against a public slug lookup (`/auth/institutions/lookup`, ACTIVE tenants only); approval creates a normal tenant-scoped invite, so the accepted user lands inside the requesting tenant.
+
+## B2 Additions — Plans, Audit, Notifications and TOTP
+
+- `subscriptions`, `plan_change_events`, `notification_preferences`, `notification_dispatches` and `audit_log` carry tenant IDs and use the same tenant repository filter. `user_totp` and `two_factor_challenges` also bind to the owning tenant/user; recovery-code rows are reachable only through their globally unique user ID.
+- Admin reads for `/admin/plan`, `/admin/notification-preferences` and `/admin/audit-log` use the request's `TenantContext`; scheduled notification work explicitly binds each active tenant before reading students, attendance and recipients.
+- `/owner/**` remains the only plan-management cross-tenant surface and requires `PLATFORM_OWNER`. The affected tenant is loaded as a root record, then plan/subscription/event/audit writes and transaction commit are performed under `TenantContext.runWithTenant(tenantId, ...)`.
+- Audit updates and direct deletes are rejected by a database trigger. V32 permits only the nested actor-FK nulling required when deleting a user and direct tenant cascade deletes; deleting a tenant is the lifecycle boundary that removes its audit data. No API exposes tenant deletion.

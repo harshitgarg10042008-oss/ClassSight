@@ -1,27 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PublicShell } from '@/components/shell/PublicShell';
 import { Accordion } from '@/components/ui';
-import { plans, planLabel } from '@/lib/plans';
-import { featureRegistry } from '@/config/features';
+import { api, type PublicPlanCatalog } from '@/lib/api';
 
 export default function PricingPage() {
-  const [filterCategory, setFilterCategory] = useState<'ALL' | 'CORE' | 'SIGNATURE'>('ALL');
+  const [filterCategory, setFilterCategory] = useState<'ALL' | 'CORE'>('ALL');
+  const [catalog, setCatalog] = useState<PublicPlanCatalog | null>(null);
 
-  const filteredFeatures = featureRegistry.filter((f) => {
-    if (filterCategory === 'CORE') return f.id.startsWith('FT');
-    if (filterCategory === 'SIGNATURE') return f.id.startsWith('D');
-    return true;
-  });
-
-  const checkAvailability = (featurePlan: string, columnPlan: string) => {
-    const ranks = { essential: 1, pro: 2, advanced: 3 };
-    const fRank = ranks[featurePlan as keyof typeof ranks] || 1;
-    const cRank = ranks[columnPlan as keyof typeof ranks] || 1;
-    return cRank >= fRank;
-  };
+  useEffect(() => {
+    api.getPublicPlans().then(setCatalog).catch(() => setCatalog(null));
+  }, []);
+  const planEntries = Object.entries(catalog?.plans || {});
+  const filteredFeatures = Object.entries(catalog?.featureCatalog || {}).filter(([id]) =>
+    filterCategory !== 'CORE' || id.startsWith('FT'));
 
   return (
     <PublicShell>
@@ -32,18 +26,20 @@ export default function PricingPage() {
             Plans shaped for your rollout.
           </h1>
           <p style={{ maxWidth: '640px', margin: '0 auto', color: 'var(--text-muted)', fontSize: '16px' }}>
-            Prices and limits are intentionally unmetered in public previews. Our team configures campus-wide
-            or department-specific licensing tailored to your active student count and deployment model.
+            Plans and included limits are configured centrally. Contact our team for campus-wide or
+            department-specific licensing and payment options.
           </p>
         </header>
 
         {/* ── PLAN CARDS ─────────────────────────────────────────── */}
         <div className="cs-pricing-cards-grid" style={{ marginBottom: '64px' }}>
-          {plans.map((p) => {
-            const isPro = p.id === 'pro';
+          {planEntries.map(([planKey, p]) => {
+            const isPro = planKey === 'pro';
+            const monthlyPrice = p.prices.monthly;
+            const priceLabel = monthlyPrice === null ? 'Contact us' : `${catalog?.currency} ${monthlyPrice}/month`;
             return (
               <div
-                key={p.id}
+                key={planKey}
                 className={`cs-plan-card ${isPro ? 'is-featured' : ''}`}
                 style={{
                   border: isPro ? '2px solid var(--lagoon-600)' : '1px solid var(--line)',
@@ -80,10 +76,10 @@ export default function PricingPage() {
                 </p>
                 <div style={{ padding: '16px 0', borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)', marginBottom: '24px' }}>
                   <span style={{ fontSize: '28px', fontWeight: '800', color: 'var(--text)' }}>
-                    {planLabel(p)}
+                    {priceLabel}
                   </span>
                   <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Custom quote based on active classroom seats
+                    Monthly pricing is shown when configured
                   </span>
                 </div>
 
@@ -92,33 +88,9 @@ export default function PricingPage() {
                     Key Capabilities:
                   </span>
                   <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0', display: 'grid', gap: '10px', fontSize: '13px' }}>
-                    {p.id === 'essential' && (
-                      <>
-                        <li>✓ Single-shot classroom capture</li>
-                        <li>✓ Group-photo roster enrolment</li>
-                        <li>✓ Faculty speed review interface</li>
-                        <li>✓ Room & camera assignment</li>
-                        <li>✓ Standard absent CSV export</li>
-                      </>
-                    )}
-                    {p.id === 'pro' && (
-                      <>
-                        <li>✓ Everything in Essential, plus:</li>
-                        <li>✓ Multi-shot burst accumulator</li>
-                        <li>✓ Early-warning risk radar</li>
-                        <li>✓ Classroom seat-map heat view</li>
-                        <li>✓ Automated camera health monitor</li>
-                      </>
-                    )}
-                    {p.id === 'advanced' && (
-                      <>
-                        <li>✓ Everything in Pro, plus:</li>
-                        <li>✓ Bidirectional ERP/LMS integrations</li>
-                        <li>✓ Student & parent self-service portal</li>
-                        <li>✓ Multi-campus single sign-on (SSO)</li>
-                        <li>✓ Dedicated private cloud / on-premise cluster</li>
-                      </>
-                    )}
+                    {p.features.slice(0, 5).map((feature) => (
+                      <li key={feature}>✓ {catalog?.featureCatalog[feature] || feature}</li>
+                    ))}
                   </ul>
                 </div>
 
@@ -132,14 +104,15 @@ export default function PricingPage() {
             );
           })}
         </div>
+        {!catalog && <p role="status" style={{ textAlign: 'center' }}>Plan catalog is unavailable. Please try again later.</p>}
 
-        {/* ── FULL FEATURE COMPARISON TABLE (FT01-FT20 & D01-D24) ─── */}
+        {/* ── FEATURE COMPARISON ───────────────────────────────────── */}
         <section style={{ marginBottom: '64px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '20px', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <span className="cs-eyebrow">Comprehensive Entitlements Matrix</span>
               <h2 style={{ fontSize: '24px', fontWeight: '800', margin: '4px 0 0' }}>
-                Compare all 44 capabilities
+                Compare included capabilities
               </h2>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -148,21 +121,14 @@ export default function PricingPage() {
                 className={`cs-button ${filterCategory === 'ALL' ? 'button-primary' : 'button-secondary'} button-sm`}
                 onClick={() => setFilterCategory('ALL')}
               >
-                All (44)
+                All ({Object.keys(catalog?.featureCatalog || {}).length})
               </button>
               <button
                 type="button"
                 className={`cs-button ${filterCategory === 'CORE' ? 'button-primary' : 'button-secondary'} button-sm`}
                 onClick={() => setFilterCategory('CORE')}
               >
-                Core FT01–FT20
-              </button>
-              <button
-                type="button"
-                className={`cs-button ${filterCategory === 'SIGNATURE' ? 'button-primary' : 'button-secondary'} button-sm`}
-                onClick={() => setFilterCategory('SIGNATURE')}
-              >
-                Signature D01–D24
+                Core features
               </button>
             </div>
           </div>
@@ -175,52 +141,24 @@ export default function PricingPage() {
                     <th style={{ width: '90px' }}>ID</th>
                     <th>Capability Name</th>
                     <th style={{ width: '130px' }}>Module</th>
-                    <th style={{ width: '110px', textAlign: 'center' }}>Essential</th>
-                    <th style={{ width: '110px', textAlign: 'center' }}>Pro</th>
-                    <th style={{ width: '110px', textAlign: 'center' }}>Advanced</th>
+                    {planEntries.map(([key, plan]) => <th key={key} style={{ width: 110, textAlign: 'center' }}>{plan.name}</th>)}
                     <th style={{ width: '120px', textAlign: 'center' }}>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredFeatures.map((f) => (
-                    <tr key={f.id}>
-                      <td style={{ fontWeight: '700', fontFamily: 'monospace' }}>{f.id}</td>
+                  {filteredFeatures.map(([id, name]) => (
+                  <tr key={id}>
+                    <td style={{ fontWeight: '700', fontFamily: 'monospace' }}>{id}</td>
                       <td>
-                        <strong>{f.name}</strong>
+                      <strong>{name}</strong>
                       </td>
-                      <td style={{ color: 'var(--text-muted)' }}>{f.module}</td>
-                      <td style={{ textAlign: 'center' }}>
-                        {checkAvailability(f.plan, 'essential') ? (
-                          <span style={{ color: 'var(--tier-auto)', fontWeight: '700' }}>✓</span>
-                        ) : (
-                          <span style={{ color: 'var(--line-strong)' }}>—</span>
-                        )}
+                    <td style={{ color: 'var(--text-muted)' }}>Platform</td>
+                    {planEntries.map(([key, plan]) => (
+                      <td key={key} style={{ textAlign: 'center' }}>
+                        {plan.features.includes(id) ? <span style={{ color: 'var(--tier-auto)', fontWeight: '700' }}>✓</span> : <span style={{ color: 'var(--line-strong)' }}>—</span>}
                       </td>
-                      <td style={{ textAlign: 'center' }}>
-                        {checkAvailability(f.plan, 'pro') ? (
-                          <span style={{ color: 'var(--tier-auto)', fontWeight: '700' }}>✓</span>
-                        ) : (
-                          <span style={{ color: 'var(--line-strong)' }}>—</span>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        {checkAvailability(f.plan, 'advanced') ? (
-                          <span style={{ color: 'var(--tier-auto)', fontWeight: '700' }}>✓</span>
-                        ) : (
-                          <span style={{ color: 'var(--line-strong)' }}>—</span>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span
-                          className="cs-status-tag"
-                          style={{
-                            backgroundColor: f.status === 'WIRED' ? '#DCFCE7' : f.status === 'COMING-SOON' ? '#F1F5F9' : '#FEF3C7',
-                            color: f.status === 'WIRED' ? '#14532D' : f.status === 'COMING-SOON' ? '#334155' : '#78350F',
-                          }}
-                        >
-                          {f.status}
-                        </span>
-                      </td>
+                    ))}
+                    <td style={{ textAlign: 'center' }}>Available</td>
                     </tr>
                   ))}
                 </tbody>
@@ -239,7 +177,7 @@ export default function PricingPage() {
               {
                 id: 'pq-1',
                 title: 'How is pricing calculated?',
-                content: 'Pricing is based on active enrolled student volume across registered departments, rather than per-camera or per-faculty fees. This ensures unlimited class captures without surprise usage spikes.',
+                content: 'Plan limits and subscription details are provided by our team. Usage limits are shown in the tenant administration plan page.',
               },
               {
                 id: 'pq-2',

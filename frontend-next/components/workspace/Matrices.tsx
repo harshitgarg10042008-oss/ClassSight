@@ -1,6 +1,7 @@
-import { features } from '@/lib/features';
-import { plans } from '@/lib/plans';
-import { hasFeature } from '@/lib/entitlements';
+'use client';
+
+import { useEffect, useState } from 'react';
+import { api, type PublicPlanCatalog } from '@/lib/api';
 
 const capabilities = ['Capture attendance', 'Review and finalise', 'Enrol students', 'Edit timetable', 'Manage consent', 'View audit log'];
 
@@ -45,12 +46,16 @@ export function RolesMatrix() {
 }
 
 export function EntitlementMatrix({ interactive = false }: { interactive?: boolean }) {
+  const [catalog, setCatalog] = useState<PublicPlanCatalog | null>(null);
+  useEffect(() => { api.getPublicPlans().then(setCatalog).catch(() => setCatalog(null)); }, []);
+  const plans = Object.entries(catalog?.plans || {});
+  const features = Object.entries(catalog?.featureCatalog || {});
   return (
     <section className="section-card" aria-labelledby="entitlement-matrix">
       <div className="section-head">
         <div>
           <h2 id="entitlement-matrix">Plan and entitlement matrix</h2>
-          <p className="hint">Generated from the feature and plan configuration files. No price is published; every plan says “Contact us”.</p>
+          <p className="hint">Loaded from the backend plan catalog. Plan entitlements are enforced by the API.</p>
         </div>
         <span className="badge badge-blue">{features.length} features</span>
       </div>
@@ -58,19 +63,17 @@ export function EntitlementMatrix({ interactive = false }: { interactive?: boole
         <table>
           <caption className="sr-only">Feature availability per plan</caption>
           <thead>
-            <tr><th scope="col">Feature</th><th scope="col">Plan</th>{plans.map((plan) => <th key={plan.id} scope="col">{plan.name}</th>)}<th scope="col">Build status</th></tr>
+            <tr><th scope="col">Feature</th>{plans.map(([key, plan]) => <th key={key} scope="col">{plan.name}</th>)}</tr>
           </thead>
           <tbody>
-            {features.map((feature) => (
-              <tr key={feature.id}>
-                <th scope="row"><code>{feature.id}</code> {feature.name}</th>
-                <td>{feature.defaultPlan}</td>
-                {plans.map((plan) => (
-                  <td key={`${feature.id}-${plan.id}`}>
-                    {hasFeature(plan.id, feature) ? <span className="badge badge-green">Included</span> : <span className="muted">—</span>}
+            {features.map(([feature, name]) => (
+              <tr key={feature}>
+                <th scope="row"><code>{feature}</code> {name}</th>
+                {plans.map(([key, plan]) => (
+                  <td key={`${feature}-${key}`}>
+                    {plan.features.includes(feature) ? <span className="badge badge-green">Included</span> : <span className="muted">—</span>}
                   </td>
                 ))}
-                <td><span className={`badge ${feature.buildStatus === 'built' ? 'badge-green' : feature.buildStatus === 'in_progress' ? 'badge-amber' : 'badge-gray'}`}>{feature.buildStatus.replace('_', ' ')}</span></td>
               </tr>
             ))}
           </tbody>
@@ -82,23 +85,20 @@ export function EntitlementMatrix({ interactive = false }: { interactive?: boole
 }
 
 export function FeatureFlags() {
+  const [catalog, setCatalog] = useState<PublicPlanCatalog | null>(null);
+  useEffect(() => { api.getPublicPlans().then(setCatalog).catch(() => setCatalog(null)); }, []);
+  const features = Object.entries(catalog?.featureCatalog || {});
   return (
     <section className="section-card" aria-labelledby="feature-flags">
       <div className="section-head">
         <div>
-          <h2 id="feature-flags">Feature flags</h2>
-          <p className="hint">Build-time state only. There is no runtime flag service, so the switches below are disabled on purpose.</p>
+          <h2 id="feature-flags">Plan feature catalog</h2>
+          <p className="hint">Feature availability is configured on the backend and enforced by the API.</p>
         </div>
-        <span className="badge badge-red">Not runtime-editable</span>
+        <span className="badge badge-blue">{features.length} features</span>
       </div>
       <div className="flag-list">
-        {features.map((feature) => (
-          <label className="flag-row" key={feature.id}>
-            <input type="checkbox" checked={feature.buildStatus === 'built'} disabled />
-            <span><code>{feature.id}</code> {feature.name}</span>
-            <span className={`badge ${feature.buildStatus === 'built' ? 'badge-green' : feature.buildStatus === 'in_progress' ? 'badge-amber' : 'badge-gray'}`}>{feature.defaultPlan}</span>
-          </label>
-        ))}
+        {features.map(([id, name]) => <div className="flag-row" key={id}><span><code>{id}</code> {name}</span></div>)}
       </div>
     </section>
   );

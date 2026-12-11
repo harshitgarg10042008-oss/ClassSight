@@ -220,12 +220,23 @@ public class BrowserCameraAdapter {
                 
                 return ResponseEntity.ok(response);
             }
+        } catch (com.classsight.service.PlanViolationException e) {
+            return ResponseEntity.status(403).body(planError(e));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             logger.error("Error processing capture", e);
             return ResponseEntity.internalServerError().body(Map.of("error", "Failed to process capture"));
         }
+
+    }
+
+    private Map<String, Object> planError(com.classsight.service.PlanViolationException e) {
+        Map<String, Object> error = new HashMap<>();
+        error.put("code", e.getCode());
+        error.put("key", e.getKey());
+        error.put("limit", e.getLimit());
+        return error;
     }
 
     @PostMapping(value = "/from-camera", consumes = "application/json")
@@ -278,6 +289,8 @@ public class BrowserCameraAdapter {
             response.put("frameLatencyMs", frame.latencyMs());
             response.put("reviewUrl", "/api/attendance-sessions/" + processed.getId() + "/review");
             return ResponseEntity.ok(response);
+        } catch (com.classsight.service.PlanViolationException e) {
+            return ResponseEntity.status(403).body(planError(e));
         } catch (Exception e) {
             logger.error("Error processing camera-sourced capture", e);
             return ResponseEntity.internalServerError().body(Map.of("error", "Failed to process camera capture: " + e.getMessage()));

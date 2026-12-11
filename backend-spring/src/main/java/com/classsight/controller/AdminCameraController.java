@@ -25,16 +25,19 @@ public class AdminCameraController {
     private final RtspFrameProbeService probeService;
     private final RtspCameraAdapter frameAdapter;
     private final com.classsight.service.CameraUrlValidator urlValidator;
+    private final com.classsight.service.PlanGuard planGuard;
 
     public AdminCameraController(CameraRepository cameraRepository, RoomRepository roomRepository,
                                  CameraCredentialService credentialService, RtspFrameProbeService probeService,
-                                 RtspCameraAdapter frameAdapter, com.classsight.service.CameraUrlValidator urlValidator) {
+                                 RtspCameraAdapter frameAdapter, com.classsight.service.CameraUrlValidator urlValidator,
+                                 com.classsight.service.PlanGuard planGuard) {
         this.cameraRepository = cameraRepository;
         this.roomRepository = roomRepository;
         this.credentialService = credentialService;
         this.probeService = probeService;
         this.frameAdapter = frameAdapter;
         this.urlValidator = urlValidator;
+        this.planGuard = planGuard;
     }
 
     @GetMapping
@@ -42,6 +45,7 @@ public class AdminCameraController {
 
     @PostMapping
     public ResponseEntity<?> createCamera(@Valid @RequestBody CameraRequest request) {
+        planGuard.enforceResource("cameras", "FT10");
         Optional<Room> roomOpt = roomRepository.findById(request.getRoomId());
         if (roomOpt.isEmpty()) return ResponseEntity.notFound().build();
         urlValidator.validate(request.getStreamUrl());

@@ -49,20 +49,22 @@ public class SecurityConfig {
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .ignoringRequestMatchers("/auth/**",
                     "/api/**", "/capture", "/capture/**",
-                    "/students/**", "/student/**", "/admin/**", "/teacher/**"))
+                    "/students/**", "/student/**", "/admin/**", "/teacher/**")
+                .ignoringRequestMatchers(SecurityConfig::isBearerOwnerRequest))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(authenticationEntryPoint())
                 .accessDeniedHandler(accessDeniedHandler()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/login", "/*.html", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/auth/2fa/verify", "/login", "/*.html", "/css/**", "/js/**", "/images/**", "/public/plans").permitAll()
                 // B1c public self-service auth endpoints (enumeration-safe, rate-limited in controllers)
                 .requestMatchers("/auth/signup", "/auth/verify-email", "/auth/resend-verification",
                         "/auth/forgot-password", "/auth/reset-password", "/auth/accept-invite",
                         "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request").permitAll()
-                .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all").authenticated()
-                .requestMatchers("/admin/users/*/unlock", "/admin/auth-events").hasRole("INSTITUTION_ADMIN")
+                .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all", "/auth/2fa/**").authenticated()
+                .requestMatchers("/owner/**").hasRole("PLATFORM_OWNER")
+                .requestMatchers("/admin/users/*/unlock", "/admin/auth-events", "/admin/audit-log", "/admin/plan", "/admin/security/2fa-requirement", "/admin/notification-preferences").hasRole("INSTITUTION_ADMIN")
                 .requestMatchers("/admin/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
                 .requestMatchers("/teacher/**").hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER")
                 .requestMatchers("/student/**").hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER", "STUDENT")
@@ -79,6 +81,13 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(csrfPostureFilter, JwtAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static boolean isBearerOwnerRequest(HttpServletRequest request) {
+        String contextPath = request.getContextPath();
+        String path = request.getRequestURI().substring(contextPath == null ? 0 : contextPath.length());
+        String authorization = request.getHeader("Authorization");
+        return path.startsWith("/owner/") && authorization != null && authorization.startsWith("Bearer ");
     }
 
     @Bean

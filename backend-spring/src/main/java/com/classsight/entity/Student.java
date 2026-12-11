@@ -27,6 +27,9 @@ public class Student extends TenantScopedEntity {
     @Column(nullable = false)
     private String lastName = "";
 
+    @Column(length = 320)
+    private String email;
+
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
@@ -138,6 +141,9 @@ public class Student extends TenantScopedEntity {
     public void setLastName(String lastName) {
         this.lastName = lastName;
     }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
     public LocalDate getDateOfBirth() {
         return dateOfBirth;

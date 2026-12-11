@@ -72,6 +72,9 @@ public class MultiShotCaptureController {
     @Autowired
     private ImageUploadValidator imageUploadValidator;
 
+    @Autowired
+    private com.classsight.service.PlanGuard planGuard;
+
     // ── Start session ─────────────────────────────────────────────────────────
 
     /**
@@ -86,6 +89,7 @@ public class MultiShotCaptureController {
             @RequestParam(defaultValue = "ATTENDANCE") AttendanceSession.SessionType sessionType,
             Authentication authentication) {
         try {
+            planGuard.requireFeature("FT11");
             UserDetails userDetails = (UserDetails) authentication.getPrincipal();
             User faculty = userRepository.findByUsername(userDetails.getUsername())
                     .orElseThrow(() -> new RuntimeException("Faculty user not found"));
@@ -113,6 +117,8 @@ public class MultiShotCaptureController {
                     "message", "Multi-shot session started. POST frames to /capture/multi-shot/" + session.getId() + "/frame",
                     "pipelineNote", "Haar Cascade + FaceNet + Manhattan L1 (Alniemi 2023 paper-aligned)"
             ));
+        } catch (com.classsight.service.PlanViolationException e) {
+            return ResponseEntity.status(403).body(planError(e));
         } catch (ResourceNotFoundException e) {
             return ResponseEntity.notFound().build();
         } catch (IllegalArgumentException e) {
@@ -121,6 +127,15 @@ public class MultiShotCaptureController {
             logger.error("Could not start multi-shot session", e);
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage()));
         }
+
+    }
+
+    private Map<String, Object> planError(com.classsight.service.PlanViolationException e) {
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("code", e.getCode());
+        error.put("key", e.getKey());
+        error.put("limit", e.getLimit());
+        return error;
     }
 
     // ── Add frame ─────────────────────────────────────────────────────────────

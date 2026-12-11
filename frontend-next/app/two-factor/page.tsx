@@ -1,36 +1,53 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { OtpInput } from '@/components/ui/OtpInput';
-import { Banner } from '@/components/ui/NavigationAndFeedback';
-import { submitForm } from '@/lib/forms';
+import { ApiClient } from '@/lib/api';
 
 export default function TwoFactorPage() {
+  const [challenge, setChallenge] = useState('');
   const [code, setCode] = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  async function handleVerify(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
+  useEffect(() => {
     try {
-      const res = await submitForm({
-        action: '2fa_verify',
-        code: useRecovery ? recoveryCode : code,
-        isRecovery: String(useRecovery),
-      });
-      setMessage(res.message);
+      const saved = sessionStorage.getItem('classsight_2fa_challenge');
+      if (!saved) {
+        window.location.replace('/login');
+        return;
+      }
+      setChallenge(saved);
     } catch {
-      setMessage('Demo mode, nothing was sent.');
+      setError('Sign-in challenge could not be read. Return to the login page and try again.');
+    }
+  }, []);
+
+  async function handleVerify(event: React.FormEvent) {
+    event.preventDefault();
+    if (!challenge) return;
+    setBusy(true);
+    setError('');
+    try {
+      await new ApiClient().verifyTwoFactor(challenge, useRecovery ? recoveryCode : code);
+      try {
+        sessionStorage.removeItem('classsight_2fa_challenge');
+        const next = sessionStorage.getItem('classsight_2fa_next');
+        sessionStorage.removeItem('classsight_2fa_next');
+        const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/app';
+        window.location.assign(target);
+      } catch {
+        window.location.assign('/app');
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Verification failed. Try again.');
     } finally {
       setBusy(false);
-      setSubmitted(true);
     }
   }
 
@@ -39,83 +56,41 @@ export default function TwoFactorPage() {
       badge="Two-Factor Security"
       title="Second-factor authentication"
       subtitle="Enter the code from your institutional authenticator app."
-      footerLink={{
-        text: 'Having trouble?',
-        href: '/contact',
-        actionText: 'Contact IT Support',
-      }}
+      footerLink={{ text: 'Need help?', href: '/contact', actionText: 'Contact IT Support' }}
     >
-      <Banner
-        type="sample"
-        message="UI Preview — 2FA authentication is simulated. Submission ends in demo result."
-      />
-
-      <div style={{ marginTop: '20px' }}>
-        {submitted ? (
-          <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '32px', marginBottom: '12px' }}>🛡️</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Verification Successful</h2>
-            <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-              {message}
-            </p>
-            <Link href="/app" className="cs-button button-primary button-wide">
-              Enter Workspace
-            </Link>
+      {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
+      <form onSubmit={handleVerify} style={{ marginTop: 20 }}>
+        {!useRecovery ? (
+          <div style={{ marginBottom: 20 }}>
+            <span className="cs-label" style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>
+              6-Digit Authenticator Code
+            </span>
+            <OtpInput value={code} onChange={setCode} disabled={busy} />
+            <button type="button" className="cs-button button-ghost button-sm"
+              style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setUseRecovery(true)}>
+              Use a recovery code instead
+            </button>
           </div>
         ) : (
-          <form onSubmit={handleVerify}>
-            {!useRecovery ? (
-              <div style={{ marginBottom: '20px' }}>
-                <span className="cs-label" style={{ display: 'block', textAlign: 'center', marginBottom: '8px' }}>
-                  6-Digit Authenticator Code
-                </span>
-                <OtpInput value={code} onChange={setCode} disabled={busy} />
-                <button
-                  type="button"
-                  className="cs-button button-ghost button-sm"
-                  style={{ display: 'block', margin: '12px auto 0' }}
-                  onClick={() => setUseRecovery(true)}
-                >
-                  Use a backup recovery code instead
-                </button>
-              </div>
-            ) : (
-              <div style={{ marginBottom: '20px' }}>
-                <label className="cs-label" htmlFor="recovery-code">
-                  Emergency Recovery Code
-                </label>
-                <input
-                  id="recovery-code"
-                  type="text"
-                  value={recoveryCode}
-                  onChange={(e) => setRecoveryCode(e.target.value)}
-                  placeholder="XXXX-XXXX-XXXX"
-                  className="cs-input"
-                  style={{ marginTop: '6px' }}
-                />
-                <button
-                  type="button"
-                  className="cs-button button-ghost button-sm"
-                  style={{ display: 'block', margin: '12px auto 0' }}
-                  onClick={() => setUseRecovery(false)}
-                >
-                  ← Back to authenticator app
-                </button>
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              variant="primary"
-              className="button-wide"
-              loading={busy}
-              disabled={useRecovery ? !recoveryCode : code.length < 6}
-            >
-              Verify & Sign In
-            </Button>
-          </form>
+          <div style={{ marginBottom: 20 }}>
+            <label className="cs-label" htmlFor="recovery-code">Recovery code</label>
+            <input id="recovery-code" type="text" value={recoveryCode}
+              onChange={(event) => setRecoveryCode(event.target.value)} autoComplete="one-time-code"
+              placeholder="XXXX-XXXX-XXXX" className="cs-input" style={{ marginTop: 6 }} />
+            <button type="button" className="cs-button button-ghost button-sm"
+              style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setUseRecovery(false)}>
+              Use an authenticator code
+            </button>
+          </div>
         )}
-      </div>
+        <Button type="submit" variant="primary" className="button-wide" loading={busy}
+          disabled={!challenge || (useRecovery ? !recoveryCode.trim() : code.length !== 6)}>
+          Verify &amp; Sign In
+        </Button>
+      </form>
+      <p style={{ marginTop: 18, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+        <Link href="/login">Return to sign in</Link>
+      </p>
     </AuthShell>
   );
 }

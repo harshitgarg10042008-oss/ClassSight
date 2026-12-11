@@ -2,6 +2,7 @@ package com.classsight.controller;
 
 import com.classsight.exception.ForbiddenException;
 import com.classsight.exception.ResourceNotFoundException;
+import com.classsight.service.PlanViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -25,6 +26,15 @@ public class GlobalApiExceptionHandler {
                 "status", "error",
                 "code", "FORBIDDEN",
                 "message", exception.getMessage() == null ? "Forbidden" : exception.getMessage()));
+    }
+
+    @ExceptionHandler(PlanViolationException.class)
+    public ResponseEntity<Map<String, Object>> handlePlanViolation(PlanViolationException exception) {
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("code", exception.getCode());
+        body.put("key", exception.getKey());
+        body.put("limit", exception.getLimit());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

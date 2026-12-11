@@ -10,7 +10,7 @@ npm install
 npm run dev        # http://localhost:3010
 npm run build      # production build (generates 66/66 static pages)
 npm run typecheck  # TypeScript check only (npx tsc --noEmit)
-npm run test:plans # Verify plan registry
+npm run test:plans # Verify the canonical backend plans.yml contract
 npm run test:owner-config # Verify owner config sync
 ```
 
@@ -50,8 +50,8 @@ The entire interior application is wrapped in a single unified shell: **`compone
 - **Classes**: Classes (`/app/classes`), Enrollment (`/app/enrollment`), Students (`/app/students`), Timetable (`/app/timetable`), Cameras (`/app/cameras`).
 - **Insights**: Analytics (`/app/analytics`), Reports (`/app/reports`), Risk Radar (`/app/risk`).
 - **Requests**: Leave (`/app/leave`), Disputes (`/app/disputes`).
-- **Administration** (only for `INSTITUTION_ADMIN` / `HOD`): Admin home (`/app/admin`), Invites (`/app/admin/invites`), Join requests (`/app/admin/join-requests`), Auth events (`/app/admin/auth-events`), Users (`/app/admin/users`).
-- **Account**: Notifications (`/app/notifications`), Settings (`/app/settings`), Help (`/app/help`).
+- **Administration** (only for `INSTITUTION_ADMIN` / `HOD`): Admin home (`/app/admin`), Invites (`/app/admin/invites`), Join requests (`/app/admin/join-requests`), Auth events (`/app/admin/auth-events`), Users (`/app/admin/users`). Institution admins also see Plan and usage (`/app/admin/plan`) and Audit log (`/app/admin/audit-log`).
+- **Account**: Notifications (`/app/notifications`), Settings (`/app/settings`), Two-factor security (`/app/settings/two-factor`), Help (`/app/help`).
 - Collapsible sidebar, active route detection, mobile drawer, and plan lock icons via `LockedFeature`.
 
 ### 2. Top Bar Utilities
@@ -78,13 +78,14 @@ All public auth pages call the real `/auth/**` endpoints through `lib/api.ts` (`
 
 | Page | Endpoint(s) | Notes |
 |---|---|---|
-| `/signup` | `POST /auth/signup` | Wizard visuals kept; only `institutionName`, `adminName`, `email`, `password` are sent. Generic "check your email" success. Role/plan steps are preview-only until B2. |
+| `/signup` | `POST /auth/signup` | Wizard visuals kept; only `institutionName`, `adminName`, `email`, `password` are sent. Generic "check your email" success. Tenant plan defaults to Essential; plan selection remains preview-only. |
 | `/verify-email?token=` | `POST /auth/verify-email` | Token-link flow (no OTP). Invalid/expired/used tokens show one generic failure plus a resend form → `POST /auth/resend-verification`. |
 | `/resend-verification` | `POST /auth/resend-verification` | Always-accepted generic 202 wording. |
 | `/forgot-password` | `POST /auth/forgot-password` | Always-accepted generic 202 wording. |
 | `/reset-password?token=` | `POST /auth/reset-password` | Generic invalid-token failure; single-use token. |
 | `/accept-invite?token=` | `GET /auth/invite-info` then `POST /auth/accept-invite` | Shows tenant name, role and masked email before the name/username/password form. |
 | `/join-institution` | `GET /auth/institutions/lookup?slug=` then `POST /auth/join-request` | Slug lookup shows the institution name; request is TEACHER or STUDENT only. Generic "request received". |
+| `/two-factor` | `POST /auth/2fa/verify` | Completes the short-lived sign-in challenge using a TOTP or one-time recovery code. |
 
 **Dev hint:** set `NEXT_PUBLIC_DEV_HINTS=true` (build arg in the frontend Dockerfile and `docker-compose.yml`, default `false`) to show "Dev mode: open Mailpit at http://localhost:8025" on every page that triggers outbound email (signup, verify-email, resend-verification, forgot-password, reset-password, accept-invite, join-institution).
 
@@ -97,18 +98,28 @@ All public auth pages call the real `/auth/**` endpoints through `lib/api.ts` (`
 - `/app/admin/auth-events` — `GET /admin/auth-events` (100 most recent tenant events).
 - `/app/admin/users` — unlock-by-user-ID only; **there is no list-users endpoint yet**, so the page states that honestly instead of faking a directory.
 - `/app/admin/students` — **wired to the real B3 endpoints** (`GET /admin/students` plus the data-rights actions): consent status per student (Active / Withdrawn / Not recorded), withdraw-consent with a confirm dialog, record-guardian-consent for under-18 students (DOB < 18, record-only), export ZIP download (`GET /admin/students/{id}/export` — profile + attendance + consent JSON, no biometric material), and permanent delete gated by typing the student's roll number. Errors surface the API's normalised message; cross-tenant IDs return 404.
+- `/app/admin/plan` — live subscription status, included features, limits and tenant-filtered usage bars from `/admin/plan`; no payment is collected.
+- `/app/admin/audit-log` — paginated, tenant-scoped API audit events with action, entity and date filters. The feature is unavailable when the tenant's plan excludes FT13.
+- `/app/settings?tab=notifications` — saves threshold and channel preferences through the admin API. SMS/WhatsApp options are clearly identified as unsent stubs.
+- `/app/settings/two-factor` — real authenticator setup, one-time recovery codes, disable flow, and institution-admin requirement control. A TOTP-enforced administrator cannot disable their own factor.
 - 403/404 responses from the API surface through the normalised error text; cross-tenant IDs return 404 by design.
 
 ### Student privacy actions (B3)
 
 `lib/api.ts` gained `adminListStudents`, `adminWithdrawStudentConsent`, `adminRecordGuardianConsent`, `adminExportStudent` (blob download via `rawFetch`) and `adminDeleteStudent`. `StudentResponse` now exposes the B3 consent lifecycle fields (`consentGivenAt`, `consentVersion`, `consentWithdrawnAt`, `guardianConsentRecorded(At)`, `hasActiveConsent`) so the UI never has to infer withdrawal state. The sample-data `/app/students/[id]` page is unchanged — it is a demo surface, not the admin data-rights surface.
 
+### Plans, notifications and account security (B2)
+
+The public pricing page and owner/workspace entitlement matrices load plan data from `GET /public/plans`. The plan source is `backend-spring/src/main/resources/plans.yml`; frontend plan/feature assignment copies have been removed. The current-tenant plan page consumes `/admin/plan`, and account settings use `/admin/notification-preferences` and `/auth/2fa/**`.
+
+The two-step login route stores only the short-lived challenge in `sessionStorage` and removes it after successful verification. Recovery codes are shown once and are never written to browser storage. The plan/billing UI remains placeholder-only because prices are null and payment is not implemented.
+
 ---
 
 ## Routes and Verification
 
 All routes are declared in **`frontend-next/config/routes.ts`**.  
-The complete application manifest contains **137 routes** (including the public showcase, marketing, legal, onboarding, auth, and the full `/app/*`, `/admin/*`, `/owner/*`, `/portal/*` interior routes).
+The application manifest contains **140 routes** after B2 (including public showcase, marketing, legal, onboarding, auth, and the `/app/*`, `/admin/*`, `/owner/*`, `/portal/*` interior routes).
 
 ### Verification Summary (v0.4.0)
 - **Manifest Sweep**: 137/137 routes swept (HTTP 200 OK, zero console errors, zero page runtime errors, exactly one `h1`, unique document titles, main landmark present, no horizontal overflow at 360px and 768px viewports). Evidence: `.work/logs/qa_results.json`.

@@ -203,6 +203,11 @@ export default function ClassSightApp() {
     e.preventDefault(); setLoginBusy(true); setLoginErr('');
     try {
       const d = await api.login(username, password);
+      if ('challengeToken' in d) {
+        sessionStorage.setItem('classsight_2fa_challenge', d.challengeToken);
+        window.location.assign('/two-factor');
+        return;
+      }
       onLoginSuccess(d.fullName || d.username, d.role);
     } catch (err) { setLoginErr(err instanceof Error ? err.message : 'Login failed'); }
     finally { setLoginBusy(false); }

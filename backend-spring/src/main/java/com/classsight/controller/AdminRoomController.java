@@ -4,6 +4,7 @@ import com.classsight.dto.RoomRequest;
 import com.classsight.entity.Room;
 import com.classsight.repository.RoomRepository;
 import com.classsight.repository.CameraRepository;
+import com.classsight.service.PlanGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,9 @@ public class AdminRoomController {
     @Autowired
     private CameraRepository cameraRepository;
 
+    @Autowired
+    private PlanGuard planGuard;
+
     @GetMapping
     public List<Room> getAllRooms() {
         return roomRepository.findAll();
@@ -28,6 +32,7 @@ public class AdminRoomController {
 
     @PostMapping
     public ResponseEntity<Room> createRoom(@Valid @RequestBody RoomRequest request) {
+        planGuard.enforceResource("rooms", "FT09");
         Room room = new Room();
         room.setName(request.getName());
         if (request.getBuilding() != null) room.setBuilding(request.getBuilding());

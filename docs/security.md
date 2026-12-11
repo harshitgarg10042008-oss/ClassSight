@@ -2,6 +2,14 @@
 
 Authentication uses short-lived JWT access tokens in the `cs_access` `HttpOnly` cookie (`SameSite=Lax`, `Path=/`) and opaque 256-bit rotating refresh tokens (SHA-256 hashed in `refresh_tokens`) in `cs_refresh` (`HttpOnly`, `SameSite=Strict`, `Path=/auth`), with reuse detection, account lockout, Bucket4j rate limiting, and `ProdConfigValidator` fail-fast checks under the `prod` profile. See [docs/auth.md](auth.md) for the full authentication specification.
 
+## Plans, Audit and TOTP (B2)
+
+- `plans.yml` is the canonical entitlement/limit source and is exposed by `GET /public/plans`; the frontend consumes that API instead of embedding a parallel matrix. `PlanGuard` applies quotas and feature checks on the server. `null` quotas are unlimited and prices are intentionally unconfigured.
+- Owner plan/status changes are limited to `/owner/**` and `PLATFORM_OWNER`; the affected tenant is explicitly bound through transaction commit. The owner API exempts only requests carrying an explicit Bearer token from Spring CSRF validation; cookie-authenticated owner writes retain CSRF protection. The billing interface defaults to `NoopProvider`, stores no card data and never calls a gateway.
+- TOTP is RFC 6238 (HMAC-SHA1, six digits, 30-second step, ±1 skew and replay rejection). Secrets are encrypted through the B3 envelope keyring. Challenge and recovery values are stored as hashes; ten recovery codes are shown once and consumed atomically. Rate limiting and a persisted lockout protect code verification. Existing administrators must enroll before the tenant can require 2FA; enforced admins cannot disable it or add a new un-enrolled administrator invite.
+- `audit_log` stores IDs, normalized route/action, timestamp and request IP; it excludes request bodies, tokens, names and email addresses. Tenant reads are isolated; a PostgreSQL trigger rejects row updates and direct deletes. Tenant removal cascades its audit rows as the explicit tenant-retention boundary.
+- SMS and WhatsApp channels are only `STUB_NOT_SENT` records. The existing email sender processes only `PENDING` rows, so no stub provider or message delivery is implied.
+
 State-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) without an `Authorization: Bearer` header are protected by `CsrfPostureFilter`, which rejects cross-site "simple" requests (`application/x-www-form-urlencoded`, `multipart/form-data`, `text/plain`, or empty `Content-Type`) with `403` unless `Content-Type: application/json`, a custom `X-Requested-With` header, or a valid double-submit `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie is present. The `/csrf` endpoint returns the current token for browser clients. Enrollment and capture require `INSTITUTION_ADMIN`, `HOD`, or `TEACHER` roles, review and analytics remain role restricted, `POST /admin/users/{id}/unlock` and `GET /admin/auth-events` require `INSTITUTION_ADMIN`, and administrative CRUD/retention endpoints require `INSTITUTION_ADMIN` or `HOD`. `PLATFORM_OWNER` has no implicit cross-tenant bypass.
 
 ## Multi-Tenant Isolation (B1a)
@@ -104,14 +112,14 @@ Every entry below corresponds to a single-advisory entry in `.trivyignore` with 
 
 - `PrivacyRetentionService` runs nightly (cron `privacy.retention-cron`, default 03:00) and on demand via `POST /admin/privacy/retention/run?dryRun=`.
 - Per tenant under `TenantContext`: sessions older than the retention window have `captured_photo_path` and every `captured_photo_paths` entry cleared in the DB and the corresponding storage objects deleted. Attendance sessions/records are always kept.
-- Retention window = `tenants.retention_days` when set, else global `privacy.retention-days` (default 30).
+- Retention window = the tenant override capped at the plan's `retentionDays` maximum; absent an override the plan value applies (global `privacy.retention-days`, default 30, remains the fallback for an unlimited plan).
 - Every run writes one `purge_reports` row per tenant (sessions scanned, photos found, storage objects deleted, rows cleared, errors, JSONB details); `dryRun=true` counts without deleting.
 
 ### Student data rights
 
 - `GET /admin/students/{id}/export` → `application/zip` with `profile.json`, `attendance.json`, `consent.json`. Contains NO embeddings, ciphertext, nonces, key ids or storage object keys. Writes `STUDENT_EXPORTED`.
 - `DELETE /admin/students/{id}` → full delete: attendance records, disputes, override audits, leaves, enrollments, face-embedding rows, face photo object, then the student row. Writes `STUDENT_DELETED`.
-- Both are tenant-scoped (cross-tenant → 404) and audited via `auth_events` until the B2 generic `audit_log` exists (B2 should migrate these events to `audit_log` with `entity_type`/`entity_id`).
+- Both are tenant-scoped (cross-tenant → 404), write the existing typed `auth_events`, and are also recorded by B2's generic `audit_log`.
 
 ### Backups
 

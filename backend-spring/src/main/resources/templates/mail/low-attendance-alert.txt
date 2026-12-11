@@ -1,0 +1,1 @@
+Your recorded attendance is {{attendancePercentage}}%, below the configured {{threshold}}% threshold. Please contact your institution if you believe this is incorrect.

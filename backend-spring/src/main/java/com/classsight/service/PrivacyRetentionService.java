@@ -53,6 +53,7 @@ public class PrivacyRetentionService {
     private final ObjectMapper objectMapper;
     private TenantRepository tenantRepository;
     private PurgeReportRepository purgeReportRepository;
+    private PlanService planService;
 
     public PrivacyRetentionService(
             AttendanceSessionRepository sessionRepository,
@@ -75,6 +76,11 @@ public class PrivacyRetentionService {
     @Autowired(required = false)
     void setPurgeReportRepository(PurgeReportRepository purgeReportRepository) {
         this.purgeReportRepository = purgeReportRepository;
+    }
+
+    @Autowired(required = false)
+    void setPlanService(PlanService planService) {
+        this.planService = planService;
     }
 
     /** Scheduled nightly sweep across all active tenants (real deletes). */
@@ -102,13 +108,13 @@ public class PrivacyRetentionService {
             Integer override = tenantId != null
                     ? tenantRepository.findById(tenantId).map(Tenant::getRetentionDays).orElse(null)
                     : null;
-            return List.of(runForCurrentTenant(dryRun, effectiveDays(override)));
+            return List.of(runForCurrentTenant(dryRun, effectiveDays(tenantId, override)));
         }
         List<PurgeReport> reports = new ArrayList<>();
         for (Tenant tenant : tenantRepository.findByStatus(Tenant.TenantStatus.ACTIVE)) {
             try {
                 reports.add(TenantContext.callWithTenant(tenant.getId(),
-                        () -> runForCurrentTenant(dryRun, effectiveDays(tenant.getRetentionDays()))));
+                        () -> runForCurrentTenant(dryRun, effectiveDays(tenant.getId(), tenant.getRetentionDays()))));
             } catch (RuntimeException e) {
                 logger.error("Retention sweep failed for tenant {}", tenant.getId(), e);
                 reports.add(failedReport(tenant.getId(), dryRun, e));
@@ -228,8 +234,11 @@ public class PrivacyRetentionService {
         return new ArrayList<>(paths);
     }
 
-    private int effectiveDays(Integer tenantOverride) {
-        return tenantOverride != null ? tenantOverride : defaultRetentionDays;
+    private int effectiveDays(Long tenantId, Integer tenantOverride) {
+        Integer planLimit = planService == null ? null : planService.retentionDaysLimit(tenantId);
+        int days = tenantOverride != null ? tenantOverride : planLimit != null ? planLimit : defaultRetentionDays;
+        if (planLimit != null) days = Math.min(days, planLimit);
+        return Math.max(days, 1);
     }
 
     private PurgeReport failedReport(Long tenantId, boolean dryRun, RuntimeException e) {

@@ -97,6 +97,49 @@ export type AuthResponse = {
   username: string;
   role: string;
 };
+export type TwoFactorRequiredResponse = { status: '2FA_REQUIRED'; challengeToken: string };
+export type PlanId = string;
+export type PlanDefinition = {
+  key?: PlanId;
+  name: string;
+  description: string;
+  features: string[];
+  limits: Record<string, number | null>;
+  prices: { monthly: number | null; yearly: number | null };
+};
+export type PublicPlanCatalog = {
+  version: number;
+  currency: string;
+  featureCatalog: Record<string, string>;
+  plans: Record<PlanId, PlanDefinition>;
+};
+export type TenantPlan = {
+  plan: PlanDefinition;
+  featureCatalog: Record<string, string>;
+  status: string;
+  periodStart: string | null;
+  periodEnd: string | null;
+  usage: Record<string, number | null>;
+};
+export type AuditLogRecord = {
+  id: number;
+  actorUserId: number | null;
+  action: string;
+  entityType: string;
+  entityId: number | null;
+  summary: Record<string, unknown>;
+  ip: string | null;
+  ts: string;
+};
+export type AuditLogPage = { content: AuditLogRecord[]; totalElements: number; totalPages: number; number: number; size: number };
+export type NotificationPreferences = {
+  lowAttendanceThreshold: number;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  whatsappEnabled: boolean;
+  dailyTeacherSummaryEnabled: boolean;
+  stubChannels: { sms: string; whatsapp: string };
+};
 
 export type CsrfResponse = {
   token: string;
@@ -329,7 +372,7 @@ export class ApiClient {
     return res;
   }
 
-  async login(usernameOrEmail: string, password: string): Promise<AuthResponse> {
+  async login(usernameOrEmail: string, password: string): Promise<AuthResponse | TwoFactorRequiredResponse> {
     const res = await fetch(`${API}/auth/login`, {
       method: 'POST',
       headers: {
@@ -344,6 +387,22 @@ export class ApiClient {
         throw new Error('Too many login attempts. Please wait and try again.');
       }
       throw new Error(`Login failed (${res.status})`);
+    }
+    const body = await res.json() as AuthResponse | TwoFactorRequiredResponse;
+    if (!('challengeToken' in body)) saveStoredAuthMetadata(body);
+    return body;
+  }
+
+  async verifyTwoFactor(challengeToken: string, code: string): Promise<AuthResponse> {
+    const res = await fetch(`${API}/auth/2fa/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'include',
+      body: JSON.stringify({ challengeToken, code }),
+    });
+    if (!res.ok) {
+      if (res.status === 429) throw new Error('Too many verification attempts. Please wait and try again.');
+      throw new Error('The verification code was not accepted. Try again or use a recovery code.');
     }
     const body = await res.json() as AuthResponse;
     saveStoredAuthMetadata(body);
@@ -506,6 +565,64 @@ export class ApiClient {
   async adminAuthEvents(): Promise<AuthEvent[]> {
     const res = await this.fetch('/admin/auth-events');
     return res.json();
+  }
+
+  async getPublicPlans(): Promise<PublicPlanCatalog> {
+    return this.fetch('/public/plans').then((r) => r.json());
+  }
+
+  async getAdminPlan(): Promise<TenantPlan> {
+    return this.fetch('/admin/plan').then((r) => r.json());
+  }
+
+  async getAdminAuditLog(filters: { action?: string; entityType?: string; from?: string; to?: string; page?: number; size?: number } = {}): Promise<AuditLogPage> {
+    const query = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== '') query.set(key, String(value));
+    });
+    return this.fetch(`/admin/audit-log?${query.toString()}`).then((r) => r.json());
+  }
+
+  async getNotificationPreferences(): Promise<NotificationPreferences> {
+    return this.fetch('/admin/notification-preferences').then((r) => r.json());
+  }
+
+  async updateNotificationPreferences(preferences: Partial<Omit<NotificationPreferences, 'stubChannels'>>): Promise<NotificationPreferences> {
+    return this.fetch('/admin/notification-preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(preferences),
+    }).then((r) => r.json());
+  }
+
+  async getTwoFactorStatus(): Promise<{ enabled: boolean; requiredForAdmin: boolean }> {
+    return this.fetch('/auth/2fa/status').then((r) => r.json());
+  }
+
+  async startTwoFactorEnrollment(): Promise<{ secret: string; otpauthUri: string }> {
+    return this.fetch('/auth/2fa/enroll', { method: 'POST' }).then((r) => r.json());
+  }
+
+  async confirmTwoFactorEnrollment(code: string): Promise<{ status: string; recoveryCodes: string[] }> {
+    return this.fetch('/auth/2fa/confirm', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }),
+    }).then((r) => r.json());
+  }
+
+  async disableTwoFactor(password: string, code: string): Promise<{ status: string }> {
+    return this.fetch('/auth/2fa/disable', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password, code }),
+    }).then((r) => r.json());
+  }
+
+  async getTwoFactorRequirement(): Promise<{ required: boolean }> {
+    return this.fetch('/admin/security/2fa-requirement').then((r) => r.json());
+  }
+
+  async updateTwoFactorRequirement(required: boolean): Promise<{ required: boolean }> {
+    return this.fetch('/admin/security/2fa-requirement', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ required }),
+    }).then((r) => r.json());
   }
 
   // ─── Tenant admin: student privacy & data rights (B3) ──────────────────────

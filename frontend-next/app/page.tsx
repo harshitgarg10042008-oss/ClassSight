@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PublicShell } from '@/components/shell/PublicShell';
 import {
@@ -13,7 +13,7 @@ import {
   Card,
   StatCard,
 } from '@/components/ui';
-import { plans, planLabel } from '@/lib/plans';
+import { api, type PublicPlanCatalog } from '@/lib/api';
 
 type DemoStudent = {
   id: string;
@@ -35,6 +35,11 @@ export default function HomePage() {
   const [audienceTab, setAudienceTab] = useState('teachers');
   const [demoList, setDemoList] = useState<DemoStudent[]>(initialDemoStudents);
   const [finalized, setFinalized] = useState(false);
+  const [planCatalog, setPlanCatalog] = useState<PublicPlanCatalog | null>(null);
+
+  useEffect(() => {
+    api.getPublicPlans().then(setPlanCatalog).catch(() => setPlanCatalog(null));
+  }, []);
 
   const updateStatus = (id: string, newStatus: DemoStudent['status']) => {
     setDemoList((prev) =>
@@ -663,58 +668,31 @@ export default function HomePage() {
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Transparent Packaging</span>
             <h2 className="cs-section-title">Plans that scale with your institution.</h2>
-            <p className="cs-section-subtitle">
-              Prices are configured directly with your account team based on campus size and deployment model.
-            </p>
+            <p className="cs-section-subtitle">Plan inclusions are centrally configured. Contact our account team about prices and deployment.</p>
           </div>
 
           <div className="cs-pricing-cards-grid">
-            {plans.map((p) => (
-              <div key={p.id} className={`cs-plan-card ${p.id === 'pro' ? 'is-featured' : ''}`}>
-                {p.id === 'pro' && <span className="cs-featured-badge">Most Popular</span>}
+            {Object.entries(planCatalog?.plans || {}).map(([planKey, p]) => (
+              <div key={planKey} className={`cs-plan-card ${planKey === 'pro' ? 'is-featured' : ''}`}>
+                {planKey === 'pro' && <span className="cs-featured-badge">Most Popular</span>}
                 <h3 className="cs-plan-name">{p.name}</h3>
                 <p className="cs-plan-desc">{p.description}</p>
                 <div className="cs-plan-price">
-                  <span className="price-val">{planLabel(p)}</span>
+                  <span className="price-val">{p.prices.monthly === null ? 'Contact us' : `${planCatalog?.currency} ${p.prices.monthly}/month`}</span>
                 </div>
                 <ul className="cs-plan-features">
-                  {p.id === 'essential' && (
-                    <>
-                      <li>✓ Single-shot camera capture (FT01)</li>
-                      <li>✓ Group-photo roster enrolment (FT02)</li>
-                      <li>✓ Faculty speed review queue (FT03)</li>
-                      <li>✓ Class, room, and camera setup (FT04)</li>
-                      <li>✓ CSV absent export (FT05)</li>
-                    </>
-                  )}
-                  {p.id === 'pro' && (
-                    <>
-                      <li>✓ Everything in Essential, plus:</li>
-                      <li>✓ Multi-shot burst accumulator (FT07)</li>
-                      <li>✓ Risk radar & defaulter alerts (FT08)</li>
-                      <li>✓ Seat-map with absentee heat (D05)</li>
-                      <li>✓ Automated camera health monitor (D08)</li>
-                    </>
-                  )}
-                  {p.id === 'advanced' && (
-                    <>
-                      <li>✓ Everything in Pro, plus:</li>
-                      <li>✓ ERP & LMS bidirectional sync (FT14)</li>
-                      <li>✓ Student & parent portal (FT19)</li>
-                      <li>✓ Multi-campus & SSO authentication (FT15)</li>
-                      <li>✓ Private cloud / on-prem cluster (FT16)</li>
-                    </>
-                  )}
+                  {p.features.slice(0, 5).map((feature) => <li key={feature}>✓ {planCatalog?.featureCatalog[feature] || feature}</li>)}
                 </ul>
                 <Link
                   href="/book-demo"
-                  className={`cs-button ${p.id === 'pro' ? 'button-primary' : 'button-outline'} button-wide`}
+                  className={`cs-button ${planKey === 'pro' ? 'button-primary' : 'button-outline'} button-wide`}
                 >
                   Contact Institutional Sales
                 </Link>
               </div>
             ))}
           </div>
+          {!planCatalog && <p role="status" style={{ textAlign: 'center' }}>Plans are temporarily unavailable.</p>}
         </section>
 
         {/* ── FAQ ACCORDION ───────────────────────────────────────── */}

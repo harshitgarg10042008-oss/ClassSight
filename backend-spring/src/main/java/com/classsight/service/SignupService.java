@@ -59,6 +59,9 @@ public class SignupService {
     private final TransactionTemplate tenantTxTemplate;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PlanService planService;
+
     public SignupService(
             TenantRepository tenantRepository,
             UserRepository userRepository,
@@ -116,6 +119,7 @@ public class SignupService {
         }
 
         Tenant tenant = createTenantWithRetry(normInstitution);
+        if (planService != null) planService.initializeTenant(tenant.getId(), "essential");
 
         User admin = new User();
         admin.setUsername(username);

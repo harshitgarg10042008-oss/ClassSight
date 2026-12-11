@@ -1,0 +1,1 @@
+Daily summary for {{summaryDate}}: {{sessionCount}} attendance session(s) were recorded. Sign in to ClassSight to review your workspace.

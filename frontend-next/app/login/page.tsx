@@ -46,6 +46,22 @@ export default function LoginPage() {
       }
 
       const auth = await new ApiClient().login(username, password);
+      if ('challengeToken' in auth) {
+        try {
+          sessionStorage.setItem('classsight_2fa_challenge', auth.challengeToken);
+          const nextParam = new URLSearchParams(window.location.search).get('next');
+          if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
+            sessionStorage.setItem('classsight_2fa_next', nextParam);
+          } else {
+            sessionStorage.removeItem('classsight_2fa_next');
+          }
+        } catch {
+          setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+          return;
+        }
+        window.location.assign('/two-factor');
+        return;
+      }
       try {
         localStorage.setItem('classsight_full_name', auth.fullName || auth.username);
         localStorage.setItem('classsight_role', auth.role);

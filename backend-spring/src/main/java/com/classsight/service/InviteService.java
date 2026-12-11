@@ -12,6 +12,8 @@ import com.classsight.repository.UserRepository;
 import com.classsight.security.PasswordPolicy;
 import com.classsight.security.PasswordUpgradeService;
 import com.classsight.security.SecureTokens;
+import com.classsight.security.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +45,9 @@ public class InviteService {
     private final AuthEventService authEventService;
     private final PasswordUpgradeService passwordUpgradeService;
     private final Clock clock;
+
+    @Autowired(required = false)
+    private PlanGuard planGuard;
 
     public InviteService(
             InviteRepository inviteRepository,
@@ -90,6 +95,7 @@ public class InviteService {
         assertCanInvite(actorRole, role);
         String normalizedEmail = normalizeEmail(email);
         String normalizedRole = role.trim().toUpperCase(Locale.ROOT);
+        ensureAdministratorCanEnroll(tenantId, normalizedRole);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("A user with this email already exists");
@@ -101,6 +107,7 @@ public class InviteService {
         if (pending.isPresent()) {
             return pending.get();
         }
+        enforceTeacherCapacity(tenantId, normalizedRole);
 
         LocalDateTime now = nowUtc();
         String rawToken = SecureTokens.generate();
@@ -190,6 +197,8 @@ public class InviteService {
             }
             throw new IllegalArgumentException("INVALID_TOKEN");
         }
+        ensureAdministratorCanEnroll(invite.getTenantId(), invite.getRole());
+        enforceTeacherCapacity(invite.getTenantId(), invite.getRole());
 
         if (userRepository.existsByEmail(invite.getEmail())) {
             throw new IllegalArgumentException("ACCOUNT_EXISTS");
@@ -257,6 +266,20 @@ public class InviteService {
     }
 
     public record InviteInfo(String tenantName, String role, String emailMasked) {}
+
+    private void enforceTeacherCapacity(Long tenantId, String role) {
+        if (planGuard == null || !Set.of("TEACHER", "HOD").contains(role)) return;
+        TenantContext.runWithTenant(tenantId, () -> planGuard.enforceResource("teachers", "FT04"));
+    }
+
+    private void ensureAdministratorCanEnroll(Long tenantId, String role) {
+        if ("INSTITUTION_ADMIN".equals(role) && tenantRepository.findById(tenantId)
+                .map(tenant -> Boolean.TRUE.equals(tenant.getRequireTwoFactorForAdmin()))
+                .orElse(false)) {
+            throw new IllegalArgumentException(
+                    "Disable the administrator 2FA requirement before creating another administrator invite");
+        }
+    }
 
     void sendInviteEmail(Invite invite, String rawToken, Long tenantId) {
         sendInviteEmail(invite, rawToken, tenantId, "invite");

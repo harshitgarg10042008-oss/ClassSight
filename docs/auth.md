@@ -85,6 +85,32 @@ Because `cs_access` (`SameSite=Lax`, `Path=/`) and `cs_refresh` (`SameSite=Stric
 
 ---
 
+# B2 — TOTP Two-Factor Authentication
+
+## Login flow
+
+When a user has enabled TOTP, `POST /auth/login` still verifies the password and email/tenant state but returns `{ "status": "2FA_REQUIRED", "challengeToken": "..." }` instead of access/refresh tokens. The challenge token is random, stored only as a SHA-256 hash, expires after five minutes, permits at most five failed codes and is consumed on success. It is not a bearer access token. `POST /auth/2fa/verify {challengeToken, code}` accepts a six-digit TOTP or one unused recovery code and then sets the normal `cs_access` and `cs_refresh` cookies.
+
+The login page stores a challenge only in session-scoped browser storage and redirects to `/two-factor`; the challenge is removed after success. No access token or challenge is written to persistent local storage.
+
+## Enrollment and account management
+
+| Endpoint | Behavior |
+|---|---|
+| `GET /auth/2fa/status` | Authenticated account status and whether tenant policy requires 2FA for this institution admin. |
+| `POST /auth/2fa/enroll` | Creates a pending 160-bit secret and returns Base32 secret + `otpauth://` URI once. |
+| `POST /auth/2fa/confirm {code}` | Verifies enrollment, enables TOTP and returns ten one-time recovery codes. |
+| `POST /auth/2fa/disable {password, code}` | Requires current password and fresh TOTP or an unused recovery code. A tenant-policy-required admin cannot disable 2FA. |
+| `GET/PUT /admin/security/2fa-requirement` | Institution admin policy; enabling is rejected until all current institution admins have enrolled. |
+
+TOTP uses RFC 6238, HMAC-SHA1, six digits, a 30-second step and a ±1-step clock window. A verified time-step cannot be replayed. Secrets use the existing B3 `EnvelopeCipher` keyring; only ciphertext, nonce and key ID are persisted. Recovery codes are SHA-256 hashed, single-use, and displayed only at confirmation. Challenges are single-use hashes with a five-minute TTL.
+
+The TOTP rate limiter allows five attempts per IP/challenge in ten minutes (configurable with `auth.rate-limit.totp-capacity` and `auth.rate-limit.totp-window`). The encrypted TOTP record also locks after five failed codes for 15 minutes. Challenges that expire cannot be used even if their hash remains in the table.
+
+The frontend includes an authenticator setup screen, one-time recovery-code display, recovery-code login, and the two-step login route. Browser e2e verifies setup, login challenge, recovery codes and workspace access.
+
+---
+
 # B1c — Signup, Email Verification, Password Reset, Invites, Join Requests
 
 ## Self-Service Flows (all public, permitAll, rate-limited, enumeration-safe)

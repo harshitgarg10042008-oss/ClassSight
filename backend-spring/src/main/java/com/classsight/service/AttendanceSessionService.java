@@ -34,6 +34,8 @@ public class AttendanceSessionService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired(required = false)
+    private PlanGuard planGuard;
     public Optional<AttendanceSession> findRecentDuplicate(User faculty, byte[] imageBytes, Room room, Camera camera, Subject subject, ClassSection classSection) {
         String fingerprint = captureFingerprint(faculty, room, camera, subject, classSection, imageBytes);
         return attendanceSessionRepository.findFirstByCaptureFingerprintAndCreatedAtAfterOrderByCreatedAtDesc(
@@ -60,6 +62,9 @@ public class AttendanceSessionService {
     public AttendanceSession createSession(User faculty, Room room, Camera camera,
                                            Subject subject, ClassSection classSection,
                                            AttendanceSession.SessionType sessionType) {
+        if (planGuard != null && sessionType == AttendanceSession.SessionType.ATTENDANCE) {
+            planGuard.enforceCapture();
+        }
         logger.info("createSession called with faculty: {} (ID: {}), room: {}, camera: {}, subject: {}, class: {}", 
                 faculty != null ? faculty.getUsername() : "null", 
                 faculty != null ? faculty.getId() : "null",
