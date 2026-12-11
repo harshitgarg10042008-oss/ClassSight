@@ -1,5 +1,6 @@
 package com.classsight.service.crypto;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Cipher;
@@ -29,6 +30,7 @@ public class EnvelopeCipher {
     private final EncryptionKeyService keyService;
     private final SecureRandom secureRandom;
 
+    @Autowired
     public EnvelopeCipher(EncryptionKeyService keyService) {
         this(keyService, new SecureRandom());
     }
