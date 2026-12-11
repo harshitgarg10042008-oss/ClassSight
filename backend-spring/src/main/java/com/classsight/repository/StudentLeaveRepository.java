@@ -34,4 +34,6 @@ public interface StudentLeaveRepository extends JpaRepository<StudentLeave, Long
     List<StudentLeave> findApprovedLeavesBetween(@Param("studentId") Long studentId,
                                                 @Param("fromDate") LocalDate fromDate,
                                                 @Param("toDate") LocalDate toDate);
+
+    long deleteByStudent_Id(Long studentId);
 }

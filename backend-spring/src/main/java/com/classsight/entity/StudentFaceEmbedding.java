@@ -33,7 +33,7 @@ public class StudentFaceEmbedding extends TenantScopedEntity {
     @Column(name = "embedding_key_id", length = 64)
     private String embeddingKeyId;
 
-    @Column(name = "embedding_sha256", columnDefinition = "char(64)")
+    @Column(name = "embedding_sha256", length = 64)
     private String embeddingSha256;
 
     @Column(name = "model_version", nullable = false)

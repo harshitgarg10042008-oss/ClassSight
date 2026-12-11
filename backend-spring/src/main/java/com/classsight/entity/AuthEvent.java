@@ -27,7 +27,11 @@ public class AuthEvent {
         INVITE_ACCEPTED,
         JOIN_REQUESTED,
         JOIN_REQUEST_APPROVED,
-        JOIN_REQUEST_REJECTED
+        JOIN_REQUEST_REJECTED,
+        CONSENT_WITHDRAWN,
+        GUARDIAN_CONSENT_RECORDED,
+        STUDENT_EXPORTED,
+        STUDENT_DELETED
     }
 
     @Id

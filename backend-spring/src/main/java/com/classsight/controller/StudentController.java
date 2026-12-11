@@ -142,6 +142,21 @@ public class StudentController {
                 || (student.getClassSection() != null && canManageSection(actor, student.getClassSection().getId()));
     }
 
+    /**
+     * Records (or re-records) biometric consent on a student. Sets both the
+     * legacy columns and the B3 authoritative consent lifecycle fields; a fresh
+     * consent clears any prior withdrawal.
+     */
+    private void recordConsent(Student student, User actor) {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        student.setConsentGiven(true);
+        student.setConsentedAt(now);
+        student.setConsentedBy(actor);
+        student.setConsentGivenAt(now);
+        student.setConsentVersion("v1");
+        student.setConsentWithdrawnAt(null);
+    }
+
     private void persistFacePhoto(Student student, MultipartFile photo) throws java.io.IOException {
         String previous = student.getFacePhotoPath();
         String stored = studentPhotoStorage.store(student.getId(), photo);
@@ -304,9 +319,7 @@ public class StudentController {
             List<Double> embedding = callFaceServiceEnroll(photo.getBytes(), photo.getOriginalFilename());
             embeddingEncryption.store(student, embedding);
             student.setActive(true);
-            student.setConsentGiven(true);
-            student.setConsentedAt(java.time.LocalDateTime.now());
-            student.setConsentedBy(actor);
+            recordConsent(student, actor);
             studentRepository.save(student);
             persistFacePhoto(student, photo);
             linkStudentToClass(student, classSectionId, subjectId);
@@ -402,9 +415,7 @@ public class StudentController {
                     Student student = getOrCreateStudent(roll, name, classSectionId);
                     List<Double> embedding = callFaceServiceEnroll(photoBytes, roll + ".jpg");
                     embeddingEncryption.store(student, embedding);
-                    student.setConsentGiven(true);
-                    student.setConsentedAt(java.time.LocalDateTime.now());
-                    student.setConsentedBy(actor);
+                    recordConsent(student, actor);
                     studentRepository.save(student);
                     linkStudentToClass(student, classSectionId, null);
 
@@ -583,9 +594,7 @@ public class StudentController {
             embeddingEncryption.store(student, embedding);
             User actor = userRepository.findByUsername(authentication.getName())
                     .orElseThrow(() -> new IllegalStateException("Authenticated enrolling user not found"));
-            student.setConsentGiven(true);
-            student.setConsentedAt(java.time.LocalDateTime.now());
-            student.setConsentedBy(actor);
+            recordConsent(student, actor);
             studentRepository.save(student);
             persistFacePhoto(student, photo);
 
@@ -656,7 +665,13 @@ public class StudentController {
         if (!consentGiven) return ResponseEntity.badRequest().body(Map.of("code", "CONSENT_REQUIRED", "message", "Biometric consent is required"));
         Student student = studentRepository.findById(id).orElse(null);
         if (student == null || !Boolean.TRUE.equals(student.getActive())) return ResponseEntity.notFound().build();
-        if (!canManageStudent(currentUser(authentication), student)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "NOT_AUTHORIZED", "message", "You are not assigned to this student's class"));
+        User actor = currentUser(authentication);
+        if (!canManageStudent(actor, student)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "NOT_AUTHORIZED", "message", "You are not assigned to this student's class"));
+        // A withdrawn/never-consented student must record fresh consent before
+        // new face data is stored (explicit consentGiven=true above).
+        if (!student.hasActiveConsent()) {
+            recordConsent(student, actor);
+        }
         try {
             imageUploadValidator.validate(photo);
             List<Double> embedding = callFaceServiceEnroll(photo.getBytes(), photo.getOriginalFilename());
@@ -757,6 +772,8 @@ public class StudentController {
         student.setConsentGiven(false);
         student.setConsentedAt(null);
         student.setConsentedBy(null);
+        student.setConsentGivenAt(null);
+        student.setConsentWithdrawnAt(java.time.LocalDateTime.now());
         studentRepository.save(student);
         logger.info("Biometric data deleted for student {} (ID: {}) by user {}",
                 student.getRollNumber(), id, principal != null ? principal.getName() : "system");
@@ -802,13 +819,11 @@ public class StudentController {
                     .body(Map.of("status", "error", "message", "Student not found: " + id));
         }
         Student student = studentOpt.get();
-        if (!Boolean.TRUE.equals(student.getConsentGiven())) {
+        if (!student.hasActiveConsent()) {
             if (consentGiven) {
-                student.setConsentGiven(true);
-                student.setConsentedAt(java.time.LocalDateTime.now());
-                if (principal != null) {
-                    userRepository.findByUsername(principal.getName()).ifPresent(student::setConsentedBy);
-                }
+                recordConsent(student, principal != null
+                        ? userRepository.findByUsername(principal.getName()).orElse(null)
+                        : null);
             } else {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body(Map.of("status", "error",

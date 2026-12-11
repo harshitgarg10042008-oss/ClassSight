@@ -47,3 +47,49 @@ docker compose exec -T postgres pg_dump -U classsight -d classsight --clean --if
 - **Cleanup job**: `EmailCleanupJob` runs daily — deletes expired/used verification + reset tokens older than `MAIL_TOKEN_RETENTION_DAYS` and `SENT`/`FAILED` outbox rows older than the retention windows.
 - **Prod guards**: `ProdConfigValidator` refuses `prod` startup when `MAIL_HOST` is blank/mailpit/localhost/127.0.0.1/::1, when `MAIL_FROM` contains `classsight.local` or `example`, or when `MAIL_TOKEN_ENCRYPTION_KEY` is blank/default.
 - **SMTP-down resilience (verified behavior)**: signup/forgot/invite requests still return their normal success codes; the outbox row stays `PENDING` and drains automatically once Mailpit/SMTP returns.
+
+## Automated Backups (B3, compose profile `backup`)
+
+Two opt-in services (NOT started by a plain `docker compose up`):
+
+```powershell
+docker compose --profile backup up -d          # start backup-postgres + backup-minio
+docker compose --profile backup logs -f        # watch the loops
+docker compose --profile backup down           # stop them
+```
+
+- **`backup-postgres`** (`postgres:15-alpine`): loops `pg_dump -Fc` of the `classsight` DB into the bind mount every 24 h (first dump immediately on start), then deletes `classsight-*.dump` files older than `BACKUP_RETENTION_DAYS` (14).
+- **`backup-minio`** (`minio/mc`): loops `mc mirror --overwrite` of `MINIO_BUCKET` into a host folder, same 14-day rotation (implemented with `stat`+`rm` because the mc image has no `find`).
+- **Destination (outside the repo, never committed):** `${CLASSSIGHT_BACKUP_DIR:-C:/Users/vishe/OneDrive/Desktop/Goal/db-dumps/auto}` — dumps land directly in `auto/`, the MinIO mirror in `auto/minio/`. On Docker Desktop for Windows the absolute `C:/...` path works as-is; change `CLASSSIGHT_BACKUP_DIR` in `.env` to relocate.
+
+### Restore runbook (PostgreSQL)
+
+1. Stop the backend so nothing writes during restore:
+   ```powershell
+   docker compose stop backend-spring
+   ```
+2. Pick the newest dump and restore into the compose Postgres (creates/overwrites objects; for a clean slate drop and recreate the DB first if needed):
+   ```powershell
+   docker cp C:/Users/vishe/OneDrive/Desktop/Goal/db-dumps/auto/classsight-YYYYMMDD-HHMMSS.dump classsight-postgres-1:/tmp/restore.dump
+   docker exec classsight-postgres-1 pg_restore -U classsight -d classsight --clean --if-exists --no-owner --no-privileges /tmp/restore.dump
+   ```
+   Or restore into a throwaway container for verification (proof-of-restore pattern used for B3):
+   ```powershell
+   docker run -d --name restore-test -e POSTGRES_PASSWORD=x postgres:15-alpine
+   docker cp <dump> restore-test:/tmp/restore.dump
+   docker exec restore-test psql -U postgres -c "CREATE DATABASE classsight;"
+   docker exec restore-test pg_restore -U postgres -d classsight --no-owner --no-privileges /tmp/restore.dump
+   docker exec restore-test psql -U postgres -d classsight -c "SELECT count(*) FROM students;"
+   docker rm -f restore-test
+   ```
+3. Verify `flyway_schema_history` is consistent, then `docker compose up -d backend-spring`.
+
+### Restore runbook (MinIO captures)
+
+The mirror is a plain directory tree (`auto/minio/<bucket>/<key>`). To restore objects, either `mc mirror /path/to/auto/minio/<bucket> local/<bucket>` from inside the `backup-minio` container (after `mc alias set`), or copy files back with `docker cp` into a running MinIO volume. Capture DB references (`attendance_sessions.captured_photo_path(s)`) must match object keys.
+
+### Retention purge operations (B3)
+
+- Manual sweep: `POST /admin/privacy/retention/run` (real delete) or `POST /admin/privacy/retention/run?dryRun=true` (counts only, still writes `purge_reports`).
+- Per-tenant window: set `tenants.retention_days` (NULL = global `PRIVACY_RETENTION_DAYS`, default 30).
+- Audit trail: `SELECT * FROM purge_reports ORDER BY ran_at DESC;` — one row per tenant per run, `dry_run` flag distinguishes previews.

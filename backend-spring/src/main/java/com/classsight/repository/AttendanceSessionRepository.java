@@ -22,6 +22,8 @@ public interface AttendanceSessionRepository extends JpaRepository<AttendanceSes
 
     List<AttendanceSession> findByCreatedAtBeforeAndCapturedPhotoPathIsNotNull(LocalDateTime cutoff);
 
+    List<AttendanceSession> findByCreatedAtBeforeAndCapturedPhotoPathsIsNotNull(LocalDateTime cutoff);
+
     List<AttendanceSession> findByClassSectionIdAndSubjectIdAndStatusAndStartedAtBetween(
             Long classSectionId,
             Long subjectId,

@@ -28,4 +28,6 @@ public interface StudentEnrollmentRepository extends JpaRepository<StudentEnroll
     List<StudentEnrollment> findByStudent_IdAndActiveTrue(Long studentId);
 
     List<StudentEnrollment> findByClassSection_IdAndActiveTrue(Long classSectionId);
+
+    long deleteByStudent_Id(Long studentId);
 }

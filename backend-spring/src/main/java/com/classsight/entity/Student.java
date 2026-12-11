@@ -48,7 +48,7 @@ public class Student extends TenantScopedEntity {
     @Column(name = "face_embedding_key_id", length = 64)
     private String faceEmbeddingKeyId;
 
-    @Column(name = "face_embedding_sha256", columnDefinition = "char(64)")
+    @Column(name = "face_embedding_sha256", length = 64)
     private String faceEmbeddingSha256;
 
     @Column(name = "face_photo_path", columnDefinition = "text")
@@ -67,6 +67,23 @@ public class Student extends TenantScopedEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "consented_by")
     private User consentedBy;
+
+    // B3 part 2: authoritative consent lifecycle columns (V28). Legacy
+    // consent_given/consented_at/consented_by are kept for compatibility.
+    @Column(name = "consent_given_at")
+    private LocalDateTime consentGivenAt;
+
+    @Column(name = "consent_version", length = 64)
+    private String consentVersion;
+
+    @Column(name = "consent_withdrawn_at")
+    private LocalDateTime consentWithdrawnAt;
+
+    @Column(name = "guardian_consent_recorded", nullable = false)
+    private Boolean guardianConsentRecorded = false;
+
+    @Column(name = "guardian_consent_recorded_at")
+    private LocalDateTime guardianConsentRecordedAt;
 
     @ManyToOne
     @JoinColumn(name = "class_section_id", nullable = false)
@@ -219,6 +236,30 @@ public class Student extends TenantScopedEntity {
     public void setConsentedBy(User consentedBy) {
         this.consentedBy = consentedBy;
     }
+
+    /**
+     * Active consent = consent flag set AND not withdrawn. Recognition gallery
+     * building and biometric writes must treat a withdrawn student as having no
+     * usable face data.
+     */
+    public boolean hasActiveConsent() {
+        return Boolean.TRUE.equals(consentGiven) && consentWithdrawnAt == null;
+    }
+
+    public LocalDateTime getConsentGivenAt() { return consentGivenAt; }
+    public void setConsentGivenAt(LocalDateTime consentGivenAt) { this.consentGivenAt = consentGivenAt; }
+
+    public String getConsentVersion() { return consentVersion; }
+    public void setConsentVersion(String consentVersion) { this.consentVersion = consentVersion; }
+
+    public LocalDateTime getConsentWithdrawnAt() { return consentWithdrawnAt; }
+    public void setConsentWithdrawnAt(LocalDateTime consentWithdrawnAt) { this.consentWithdrawnAt = consentWithdrawnAt; }
+
+    public Boolean getGuardianConsentRecorded() { return guardianConsentRecorded; }
+    public void setGuardianConsentRecorded(Boolean guardianConsentRecorded) { this.guardianConsentRecorded = guardianConsentRecorded; }
+
+    public LocalDateTime getGuardianConsentRecordedAt() { return guardianConsentRecordedAt; }
+    public void setGuardianConsentRecordedAt(LocalDateTime guardianConsentRecordedAt) { this.guardianConsentRecordedAt = guardianConsentRecordedAt; }
 
     public ClassSection getClassSection() {
         return classSection;

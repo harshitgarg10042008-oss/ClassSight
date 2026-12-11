@@ -17,7 +17,7 @@ Unexpected Spring API errors return a generic message without stack traces, data
 
 ## Pending Security Work
 
-- **Biometric storage:** Face embeddings are not yet encrypted at rest.
+- **Biometric storage:** Face embeddings ARE encrypted at rest (AES-256-GCM envelope, see "Privacy & Biometric Protection (B3)" below); plaintext columns are NULL for new writes and are nulled by the verified backfill. Captured photos remain unencrypted in object storage — see the honesty statement in that section.
 - **Next.js 15/16 major migration needed:** `frontend-next` stays on Next.js `14.2.35` during SEC14 (fixing `CVE-2025-29927`, `CVE-2024-51479`, `GHSA-5j59-xgg2-r9c4`, `GHSA-mwv6-3258-q52c`, plus `postcss 8.5.34` and `source-map-js 1.3.0`); the remaining 12 Next.js CVEs/GHSAs require a breaking major migration to Next.js 15/16.
 - **Spring Boot 4.0 / Spring Framework 7 major migration needed:** `backend-spring` runs Spring Boot `3.5.16` (Spring Framework `6.2.19`); the 2 remaining `spring-webmvc` CVEs require Spring Framework `7.0.9+` (Spring Boot 4.x).
 - **Face recognition library pin:** `facenet-pytorch 2.6.0` (latest on PyPI) pins `Pillow<10.3.0,>=10.2.0`, and upgrading to `Pillow 13.0.0` broke MTCNN image decoding in the frozen pipeline; resolving Pillow CVEs requires replacing or migrating `facenet-pytorch` with full pipeline recalibration.
@@ -78,3 +78,47 @@ Every entry below corresponds to a single-advisory entry in `.trivyignore` with 
 | `next` | `14.2.35` | `GHSA-8h8q-6873-q5fj` | HIGH | `15.5.16, 16.2.5` | Requires Next.js 15/16 major migration | Frontend Next 15/16 migration | `2027-01-31` |
 | `next` | `14.2.35` | `GHSA-h25m-26qc-wcjf` | HIGH | `15.0.8+..16.1.5+` | Requires Next.js 15/16 major migration | Frontend Next 15/16 migration | `2027-01-31` |
 | `next` | `14.2.35` | `GHSA-q4gf-8mx6-v5v3` | HIGH | `15.5.15, 16.2.3` | Requires Next.js 15/16 major migration | Frontend Next 15/16 migration | `2027-01-31` |
+
+## Privacy & Biometric Protection (B3)
+
+### Encryption at rest (face embeddings)
+
+- Face embeddings (legacy `students.face_embedding*` columns and every `student_face_embeddings` row, all model versions/dimensions) are stored as AES-256-GCM ciphertext: `embedding_ciphertext` + `embedding_nonce` (12-byte) + `embedding_key_id` + `embedding_sha256` (SHA-256 of the canonical plaintext, used for verification).
+- Envelope scheme: each row gets a random 256-bit data key; the data key is wrapped by a master key from `ENCRYPTION_MASTER_KEYS` (`kid1:base64,kid2:base64`). Rotation = append a new key id; old ids remain decrypt-only. Keys live only in env/config — never in the database.
+- The dev default key id `dev` is publicly known and is **refused by `ProdConfigValidator` under the `prod` profile**.
+- Decryption happens only in memory while building the recognition gallery (`AttendanceRecognitionService`, `AsyncRecognitionService`). A wrong/absent key fails with a clear `CryptoException`.
+- Plaintext columns are NULL for all new writes; `EmbeddingEncryptionBackfill` encrypts + verifies (decrypt == original AND sha256 match) + NULLs legacy plaintext per row at startup, in batches.
+
+**Honesty statement:** "Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption."
+
+### Consent model
+
+- `students` carries `consent_given`/`consented_at`/`consented_by` (legacy, kept working) plus authoritative `consent_given_at`, `consent_version`, `consent_withdrawn_at` (V28). **Active consent = `consent_given = true` AND `consent_withdrawn_at IS NULL`** (`Student.hasActiveConsent()`).
+- The recognition gallery (`hasFaceReference` in `AttendanceRecognitionService`, used by both sync and RabbitMQ/async paths via `recognitionCandidatesFor`) skips any student without active consent — their embeddings are never decrypted or sent to the face service. Such students still get a manual-review attendance record (`INCOMPLETE` face data).
+- Enrollment endpoints (`enroll-single`, `enroll/{rollNumber}`, `bulk-enroll`, `recapture`, `enroll-frame`) require explicit `consentGiven=true`; recording consent sets the new lifecycle fields and clears any prior withdrawal (explicit re-consent).
+- `POST /admin/students/{id}/consent/withdraw` (INSTITUTION_ADMIN/HOD): stamps `consent_withdrawn_at`, deletes ALL `student_face_embeddings` rows, clears the legacy primary ciphertext columns, deletes the stored face photo object, and writes a `CONSENT_WITHDRAWN` `auth_events` row. Idempotent; cross-tenant → 404.
+- Under-18: `guardian_consent_recorded` + `guardian_consent_recorded_at` are **record-only** fields (`POST /admin/students/{id}/guardian-consent`). The application makes NO legal-compliance claim — **a lawyer must review the consent text, versioning and under-18/guardian flow before production use.**
+
+### Retention
+
+- `PrivacyRetentionService` runs nightly (cron `privacy.retention-cron`, default 03:00) and on demand via `POST /admin/privacy/retention/run?dryRun=`.
+- Per tenant under `TenantContext`: sessions older than the retention window have `captured_photo_path` and every `captured_photo_paths` entry cleared in the DB and the corresponding storage objects deleted. Attendance sessions/records are always kept.
+- Retention window = `tenants.retention_days` when set, else global `privacy.retention-days` (default 30).
+- Every run writes one `purge_reports` row per tenant (sessions scanned, photos found, storage objects deleted, rows cleared, errors, JSONB details); `dryRun=true` counts without deleting.
+
+### Student data rights
+
+- `GET /admin/students/{id}/export` → `application/zip` with `profile.json`, `attendance.json`, `consent.json`. Contains NO embeddings, ciphertext, nonces, key ids or storage object keys. Writes `STUDENT_EXPORTED`.
+- `DELETE /admin/students/{id}` → full delete: attendance records, disputes, override audits, leaves, enrollments, face-embedding rows, face photo object, then the student row. Writes `STUDENT_DELETED`.
+- Both are tenant-scoped (cross-tenant → 404) and audited via `auth_events` until the B2 generic `audit_log` exists (B2 should migrate these events to `audit_log` with `entity_type`/`entity_id`).
+
+### Backups
+
+- `docker compose --profile backup up -d` starts `backup-postgres` (nightly `pg_dump -Fc` → host folder outside the repo, 14-day rotation) and `backup-minio` (`mc mirror` of the captures bucket → host folder, 14-day rotation). Default target: `C:/Users/vishe/OneDrive/Desktop/Goal/db-dumps/auto` (override with `CLASSSIGHT_BACKUP_DIR`). Restore runbook: [docs/operations.md](operations.md). Proof: `.work/logs/b3/backup_restore_proof.txt`.
+
+### Known limits
+
+- MinIO bucket contents and the DB dumps are NOT encrypted at rest by the application; protect the host folder and MinIO volume accordingly.
+- Backups run only while the `backup` profile containers are up; they are not a substitute for off-site/managed backups.
+- Withdrawal deletes current biometric material; historical `auth_events`/attendance metadata are retained per the audit/attendance model.
+- Consent versioning is a single `v1` string today; real consent-text versioning and guardian workflows need legal review (see above).

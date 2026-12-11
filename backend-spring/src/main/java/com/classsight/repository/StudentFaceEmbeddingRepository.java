@@ -16,4 +16,6 @@ public interface StudentFaceEmbeddingRepository extends JpaRepository<StudentFac
             + "where e.embedding is not null and e.embeddingCiphertext is null "
             + "order by e.id asc")
     List<StudentFaceEmbedding> findPendingEncryption(Pageable pageable);
+
+    long deleteByStudent_Id(Long studentId);
 }

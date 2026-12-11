@@ -3,23 +3,44 @@ package com.classsight.controller;
 import com.classsight.dto.StudentCreateRequest;
 import com.classsight.entity.ClassSection;
 import com.classsight.entity.Student;
+import com.classsight.entity.User;
 import com.classsight.repository.ClassSectionRepository;
 import com.classsight.repository.StudentRepository;
+import com.classsight.repository.UserRepository;
+import com.classsight.security.ClientIpResolver;
+import com.classsight.service.StudentDataRightsService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/admin/students")
 public class AdminStudentController {
     private final StudentRepository studentRepository;
     private final ClassSectionRepository classSectionRepository;
+    private final UserRepository userRepository;
+    private final StudentDataRightsService dataRightsService;
+    private final ClientIpResolver clientIpResolver;
 
-    public AdminStudentController(StudentRepository studentRepository, ClassSectionRepository classSectionRepository) {
+    public AdminStudentController(StudentRepository studentRepository,
+                                  ClassSectionRepository classSectionRepository,
+                                  UserRepository userRepository,
+                                  StudentDataRightsService dataRightsService,
+                                  ClientIpResolver clientIpResolver) {
         this.studentRepository = studentRepository;
         this.classSectionRepository = classSectionRepository;
+        this.userRepository = userRepository;
+        this.dataRightsService = dataRightsService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping
@@ -45,5 +66,98 @@ public class AdminStudentController {
             student.setActive(request.getActive());
         }
         return ResponseEntity.ok(studentRepository.save(student));
+    }
+
+    /**
+     * B3: withdraw biometric consent. Deletes all face embeddings (DB rows +
+     * ciphertext columns) and the stored face photo, stamps
+     * consent_withdrawn_at and writes a CONSENT_WITHDRAWN audit event.
+     * Idempotent; cross-tenant -> 404. INSTITUTION_ADMIN/HOD via /admin/**.
+     */
+    @PostMapping("/{id}/consent/withdraw")
+    public ResponseEntity<?> withdrawConsent(@PathVariable Long id,
+                                             Principal principal,
+                                             HttpServletRequest request) {
+        Student student = dataRightsService.requireStudent(id);
+        dataRightsService.withdrawConsent(student, currentUser(principal), clientIp(request), userAgent(request));
+        return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "studentId", student.getId(),
+                "consentWithdrawnAt", student.getConsentWithdrawnAt() != null
+                        ? student.getConsentWithdrawnAt().toString() : ""));
+    }
+
+    /**
+     * B3: record guardian consent for an under-18 student. Record-only — the
+     * application makes no legal-compliance claim (see docs/security.md).
+     */
+    @PostMapping("/{id}/guardian-consent")
+    public ResponseEntity<?> recordGuardianConsent(@PathVariable Long id,
+                                                   Principal principal,
+                                                   HttpServletRequest request) {
+        Student student = dataRightsService.requireStudent(id);
+        dataRightsService.recordGuardianConsent(student, currentUser(principal), clientIp(request), userAgent(request));
+        return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "studentId", student.getId(),
+                "guardianConsentRecorded", Boolean.TRUE.equals(student.getGuardianConsentRecorded()),
+                "guardianConsentRecordedAt", student.getGuardianConsentRecordedAt() != null
+                        ? student.getGuardianConsentRecordedAt().toString() : ""));
+    }
+
+    /**
+     * B3: export one student's data as a ZIP of JSON documents (profile,
+     * attendance summary, consent history). Contains NO raw embeddings,
+     * ciphertext or storage object keys. Writes a STUDENT_EXPORTED audit event.
+     */
+    @GetMapping("/{id}/export")
+    public ResponseEntity<byte[]> exportStudent(@PathVariable Long id,
+                                                Principal principal,
+                                                HttpServletRequest request) {
+        Student student = dataRightsService.requireStudent(id);
+        byte[] zip = dataRightsService.exportStudent(student);
+        // Audit AFTER a successful build; the export itself is read-only.
+        dataRightsService.auditExport(student, currentUser(principal), clientIp(request), userAgent(request));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("student-" + student.getId() + "-export.zip").build().toString())
+                .contentType(MediaType.parseMediaType("application/zip"))
+                .body(zip);
+    }
+
+    /**
+     * B3: full student delete — removes the student row plus attendance
+     * records, disputes, override audits, leaves, enrollments, face embeddings
+     * and the stored face photo. Writes a STUDENT_DELETED audit event.
+     * Cross-tenant -> 404.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteStudent(@PathVariable Long id,
+                                           Principal principal,
+                                           HttpServletRequest request) {
+        Student student = dataRightsService.requireStudent(id);
+        Long studentId = student.getId();
+        String rollNumber = student.getRollNumber();
+        dataRightsService.deleteStudentFully(student, currentUser(principal), clientIp(request), userAgent(request));
+        return ResponseEntity.ok(Map.of(
+                "status", "success",
+                "message", "Student deleted",
+                "studentId", studentId,
+                "rollNumber", rollNumber));
+    }
+
+    private User currentUser(Principal principal) {
+        if (principal == null) {
+            return null;
+        }
+        return userRepository.findByUsername(principal.getName()).orElse(null);
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        return clientIpResolver.resolve(request);
+    }
+
+    private String userAgent(HttpServletRequest request) {
+        return request != null ? request.getHeader("User-Agent") : null;
     }
 }

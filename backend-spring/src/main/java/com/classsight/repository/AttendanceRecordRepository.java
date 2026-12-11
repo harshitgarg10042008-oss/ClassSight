@@ -14,6 +14,8 @@ public interface AttendanceRecordRepository extends JpaRepository<AttendanceReco
 
     List<AttendanceRecord> findByStudent_IdOrderByCreatedAtDesc(Long studentId);
 
+    long deleteByStudent_Id(Long studentId);
+
     @Query("""
         SELECT ar FROM AttendanceRecord ar
         JOIN FETCH ar.session s

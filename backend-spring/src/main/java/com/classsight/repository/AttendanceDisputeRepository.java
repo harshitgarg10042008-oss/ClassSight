@@ -10,4 +10,5 @@ import java.util.List;
 public interface AttendanceDisputeRepository extends JpaRepository<AttendanceDispute, Long> {
     List<AttendanceDispute> findByStudent_IdOrderByCreatedAtDesc(Long studentId);
     List<AttendanceDispute> findByStatusOrderByCreatedAtDesc(AttendanceDispute.DisputeStatus status);
+    long deleteByStudent_Id(Long studentId);
 }

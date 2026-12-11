@@ -26,6 +26,10 @@ public class Tenant {
     @Column(nullable = false, length = 20)
     private TenantStatus status = TenantStatus.ACTIVE;
 
+    /** Per-tenant capture-photo retention override; NULL = global privacy.retention-days. */
+    @Column(name = "retention_days")
+    private Integer retentionDays;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -54,6 +58,9 @@ public class Tenant {
 
     public TenantStatus getStatus() { return status; }
     public void setStatus(TenantStatus status) { this.status = status; }
+
+    public Integer getRetentionDays() { return retentionDays; }
+    public void setRetentionDays(Integer retentionDays) { this.retentionDays = retentionDays; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

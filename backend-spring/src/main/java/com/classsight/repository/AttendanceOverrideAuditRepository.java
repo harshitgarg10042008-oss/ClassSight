@@ -10,4 +10,5 @@ import java.util.List;
 public interface AttendanceOverrideAuditRepository extends JpaRepository<AttendanceOverrideAudit, Long> {
     List<AttendanceOverrideAudit> findByStudent_IdOrderByCreatedAtDesc(Long studentId);
     List<AttendanceOverrideAudit> findBySession_IdOrderByCreatedAtDesc(Long sessionId);
+    long deleteByStudent_Id(Long studentId);
 }

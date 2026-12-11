@@ -133,6 +133,12 @@ public class AttendanceRecognitionService {
     }
 
     private boolean hasFaceReference(Student student) {
+        // B3: a student without ACTIVE consent (never consented, or withdrawn)
+        // must never feed the recognition gallery — their embeddings are not
+        // decrypted or sent to the face service.
+        if (student == null || !student.hasActiveConsent()) {
+            return false;
+        }
         return !embeddingsFor(student).isEmpty();
     }
 

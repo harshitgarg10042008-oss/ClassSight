@@ -71,6 +71,9 @@ class AttendanceRecognitionServiceTest {
             s.setLastName("Test");
             s.setClassSection(section);
             s.setActive(true);
+            s.setConsentGiven(true);
+            s.setConsentGivenAt(java.time.LocalDateTime.now());
+            s.setConsentVersion("v1");
             s.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
             enrolledStudents.add(s);
         }
@@ -151,7 +154,7 @@ class AttendanceRecognitionServiceTest {
     void multiShotDeduplicatesTheSameStudentAndKeepsHighestConfidence() {
         ClassSection section = new ClassSection(); section.setId(7L); section.setName("CSE-A");
         List<Student> roster = new ArrayList<>();
-        for (long id=1; id<=3; id++) { Student student=new Student();student.setId(id);student.setRollNumber("R"+id);student.setFirstName("Student"+id);student.setLastName("");student.setClassSection(section);student.setActive(true);student.setFaceEmbedding(java.util.Collections.nCopies(128,0.1));roster.add(student); }
+        for (long id=1; id<=3; id++) { Student student=new Student();student.setId(id);student.setRollNumber("R"+id);student.setFirstName("Student"+id);student.setLastName("");student.setClassSection(section);student.setActive(true);student.setConsentGiven(true);student.setConsentVersion("v1");student.setFaceEmbedding(java.util.Collections.nCopies(128,0.1));roster.add(student); }
         AttendanceSession session=new AttendanceSession();session.setId(90L);session.setClassSection(section);session.setStatus(AttendanceSession.SessionStatus.CAPTURED);
         when(sessionRepository.findById(90L)).thenReturn(Optional.of(session));
         when(sessionRepository.save(any(AttendanceSession.class))).thenAnswer(inv->inv.getArgument(0));
@@ -189,6 +192,8 @@ class AttendanceRecognitionServiceTest {
         s1.setId(101L);
         s1.setRollNumber("S101");
         s1.setActive(true);
+        s1.setConsentGiven(true);
+        s1.setConsentVersion("v1");
         s1.setClassSection(section);
         s1.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
         students.add(s1);
@@ -197,6 +202,8 @@ class AttendanceRecognitionServiceTest {
         s2.setId(102L);
         s2.setRollNumber("S102");
         s2.setActive(true);
+        s2.setConsentGiven(true);
+        s2.setConsentVersion("v1");
         s2.setClassSection(section);
         s2.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
         students.add(s2);
@@ -246,6 +253,80 @@ class AttendanceRecognitionServiceTest {
         assertEquals(AttendanceRecord.AttendanceStatus.REVIEW, r2.getStatus());
         assertEquals(AttendanceRecord.ReviewStatus.PENDING, r2.getReviewStatus());
         assertEquals("ABSENT_CANDIDATE", r2.getRecognitionState());
+    }
+
+    @Test
+    void withdrawnConsentStudentIsExcludedFromRecognitionGallery() {
+        ClassSection section = new ClassSection();
+        section.setId(30L);
+        section.setName("CONSENT-SEC");
+
+        Student consented = new Student();
+        consented.setId(301L);
+        consented.setRollNumber("C301");
+        consented.setActive(true);
+        consented.setClassSection(section);
+        consented.setConsentGiven(true);
+        consented.setConsentVersion("v1");
+        consented.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
+
+        Student withdrawn = new Student();
+        withdrawn.setId(302L);
+        withdrawn.setRollNumber("C302");
+        withdrawn.setActive(true);
+        withdrawn.setClassSection(section);
+        withdrawn.setConsentGiven(true);
+        withdrawn.setConsentVersion("v1");
+        withdrawn.setConsentWithdrawnAt(java.time.LocalDateTime.now().minusDays(1));
+        withdrawn.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
+
+        Student neverConsented = new Student();
+        neverConsented.setId(303L);
+        neverConsented.setRollNumber("C303");
+        neverConsented.setActive(true);
+        neverConsented.setClassSection(section);
+        neverConsented.setFaceEmbedding(java.util.Collections.nCopies(128, 0.1));
+
+        AttendanceSession session = new AttendanceSession();
+        session.setId(300L);
+        session.setClassSection(section);
+        session.setStatus(AttendanceSession.SessionStatus.CAPTURED);
+
+        when(sessionRepository.findById(300L)).thenReturn(Optional.of(session));
+        when(sessionRepository.save(any(AttendanceSession.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(studentRepository.findByClassSectionAndActiveTrue(section))
+                .thenReturn(List.of(consented, withdrawn, neverConsented));
+
+        // Only the actively-consenting student is a recognition candidate.
+        List<Student> candidates = service.recognitionCandidatesFor(session);
+        assertEquals(1, candidates.size());
+        assertEquals(301L, candidates.get(0).getId());
+
+        // Recognition result still produces a manual-review record for the
+        // withdrawn/never-consented students (INCOMPLETE face data).
+        Map<String, Object> match = new HashMap<>();
+        match.put("student_id", 301L);
+        match.put("confidence_score", 0.95);
+        match.put("distance", 0.3);
+        match.put("tier", "AUTO");
+        match.put("matched", true);
+        match.put("recognition_state", "RECOGNIZED");
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("matches", List.of(match));
+        payload.put("quality", Map.of("quality_passed", true, "blur_score", 120.0,
+                "brightness_mean", 110.0, "liveness_score", 0.9, "warnings", List.of()));
+
+        AttendanceSession processed = service.processRecognitionResult(300L, payload);
+        assertEquals(3, processed.getAttendanceRecords().size());
+        for (AttendanceRecord rec : processed.getAttendanceRecords()) {
+            if (rec.getStudent().getId().equals(301L)) {
+                assertEquals(AttendanceRecord.AttendanceStatus.PRESENT, rec.getStatus());
+            } else {
+                assertEquals("INCOMPLETE", rec.getRecognitionState());
+                assertEquals(AttendanceRecord.AttendanceStatus.REVIEW, rec.getStatus());
+            }
+        }
     }
 
     private Map<String,Object> recognitionPayload(List<Map<String,Object>> matches) {
