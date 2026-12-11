@@ -10,6 +10,9 @@ import com.classsight.repository.UserRepository;
 import com.classsight.security.ClientIpResolver;
 import com.classsight.service.StudentDataRightsService;
 import com.classsight.service.PlanGuard;
+import com.classsight.service.WebhookDeliveryService;
+import com.classsight.security.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
@@ -32,6 +35,9 @@ public class AdminStudentController {
     private final StudentDataRightsService dataRightsService;
     private final ClientIpResolver clientIpResolver;
     private final PlanGuard planGuard;
+
+    @Autowired(required = false)
+    private WebhookDeliveryService webhookDeliveryService;
 
     public AdminStudentController(StudentRepository studentRepository,
                                   ClassSectionRepository classSectionRepository,
@@ -87,6 +93,10 @@ public class AdminStudentController {
                                              HttpServletRequest request) {
         Student student = dataRightsService.requireStudent(id);
         dataRightsService.withdrawConsent(student, currentUser(principal), clientIp(request), userAgent(request));
+        if (webhookDeliveryService != null) {
+            webhookDeliveryService.emit(TenantContext.requireTenantId(), "student.consent_withdrawn",
+                    Map.of("studentId", student.getId()));
+        }
         return ResponseEntity.ok(Map.of(
                 "status", "success",
                 "studentId", student.getId(),

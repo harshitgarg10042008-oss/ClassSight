@@ -128,6 +128,16 @@ Every entry below corresponds to a single-advisory entry in `.trivyignore` with 
 ### Known limits
 
 - MinIO bucket contents and the DB dumps are NOT encrypted at rest by the application; protect the host folder and MinIO volume accordingly.
+
+## Student/parent portals and integrations (B4)
+
+- Student portal identities use the `students.user_id` link; `STUDENT` accounts cannot select another student by supplying a roll number. Claim requests are authenticated, same-tenant and administrator-approved before linking. Existing student routes and shapes remain available.
+- Parent access is read-only. Each parent response joins `guardian_links` using both the authenticated user ID and active tenant; foreign or unlinked student IDs return 404. Parent account invites carry one target student and create the link only upon acceptance. The guardian-consent fields record institution activity only; a lawyer must review under-18 consent flows.
+- Webhook endpoint secrets use the existing B3 AES-256-GCM envelope (`ciphertext`, nonce, key id); raw secrets are returned only on creation/rotation. API keys use SHA-256 hashes and are returned only once. Scope enforcement and tenant filtering happen on the server, not in frontend visibility.
+- Webhook egress allows only HTTP(S), forbids credentials/fragments and disables redirects. Prod rejects any DNS result outside public address space, including loopback, private, link-local, multicast, reserved, and unresolved targets. The development profile requires an exact configured hostname allow-list. Targets are revalidated at delivery; an egress firewall is still recommended to reduce DNS-rebinding and routing risk.
+- Webhook retries are bounded, use exponential backoff, and persist status/attempt/response code. Signature input is `timestamp + "." + exact_body`; receivers must validate timestamps, compare HMAC values in constant time, and deduplicate by `X-ClassSight-Delivery`.
+- External API access logs store key ID, route, HTTP status, tenant and timestamp; they exclude key values and request payloads. Parent alerts are a read-only 75% attendance threshold view, not a notification or emergency service.
+- Named ERP/LMS connectors, inbound webhooks, and non-email external notification delivery are NOT BUILT.
 - Backups run only while the `backup` profile containers are up; they are not a substitute for off-site/managed backups.
 - Withdrawal deletes current biometric material; historical `auth_events`/attendance metadata are retained per the audit/attendance model.
 - Consent versioning is a single `v1` string today; real consent-text versioning and guardian workflows need legal review (see above).

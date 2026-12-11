@@ -114,6 +114,12 @@ The public pricing page and owner/workspace entitlement matrices load plan data 
 
 The two-step login route stores only the short-lived challenge in `sessionStorage` and removes it after successful verification. Recovery codes are shown once and are never written to browser storage. The plan/billing UI remains placeholder-only because prices are null and payment is not implemented.
 
+### Student/parent portal and integrations (B4)
+
+- `/portal` is now the authenticated portal surface. Student accounts can view their linked profile, attendance, summary, timetable, disputes and leaves; parents can view attendance summaries and low-attendance alerts only for linked children. An unlinked student account can submit a claim for institution-admin approval.
+- `/app/admin/integrations` is the tenant admin console for claim review, guardian invites/links, outbound webhook endpoints and delivery logs, and external API key scopes/revocation. Webhook signing secrets and API keys are shown once only.
+- API methods in `lib/api.ts` call `/portal/**`, `/admin/portal-claims`, `/admin/guardian-links`, `/admin/webhooks`, and `/admin/api-keys`; cross-tenant authorization remains a server-side responsibility.
+
 ---
 
 ## Routes and Verification

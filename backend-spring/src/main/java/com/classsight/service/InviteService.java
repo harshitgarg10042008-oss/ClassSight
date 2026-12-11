@@ -4,9 +4,11 @@ import com.classsight.entity.AuthEvent;
 import com.classsight.entity.Invite;
 import com.classsight.entity.Tenant;
 import com.classsight.entity.User;
+import com.classsight.entity.Student;
 import com.classsight.exception.ForbiddenException;
 import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.InviteRepository;
+import com.classsight.repository.StudentRepository;
 import com.classsight.repository.TenantRepository;
 import com.classsight.repository.UserRepository;
 import com.classsight.security.PasswordPolicy;
@@ -16,6 +18,7 @@ import com.classsight.security.TenantContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -34,7 +37,7 @@ import java.util.Set;
 @Service
 public class InviteService {
 
-    public static final Set<String> INVITABLE_ROLES = Set.of("INSTITUTION_ADMIN", "HOD", "TEACHER", "STUDENT");
+    public static final Set<String> INVITABLE_ROLES = Set.of("INSTITUTION_ADMIN", "HOD", "TEACHER", "STUDENT", "PARENT");
     private static final Set<String> HOD_INVITABLE_ROLES = Set.of("TEACHER", "STUDENT");
     private static final java.time.Duration INVITE_TTL = java.time.Duration.ofDays(7);
 
@@ -44,6 +47,8 @@ public class InviteService {
     private final EmailOutboxService emailOutboxService;
     private final AuthEventService authEventService;
     private final PasswordUpgradeService passwordUpgradeService;
+    private final StudentRepository studentRepository;
+    private final JdbcTemplate jdbcTemplate;
     private final Clock clock;
 
     @Autowired(required = false)
@@ -56,6 +61,8 @@ public class InviteService {
             EmailOutboxService emailOutboxService,
             AuthEventService authEventService,
             PasswordUpgradeService passwordUpgradeService,
+            StudentRepository studentRepository,
+            JdbcTemplate jdbcTemplate,
             Clock clock) {
         this.inviteRepository = inviteRepository;
         this.userRepository = userRepository;
@@ -63,6 +70,8 @@ public class InviteService {
         this.emailOutboxService = emailOutboxService;
         this.authEventService = authEventService;
         this.passwordUpgradeService = passwordUpgradeService;
+        this.studentRepository = studentRepository;
+        this.jdbcTemplate = jdbcTemplate;
         this.clock = clock != null ? clock : Clock.systemUTC();
     }
 
@@ -85,16 +94,36 @@ public class InviteService {
     @Transactional
     public Invite createInvite(Long tenantId, Long invitedBy, String actorRole,
                                String email, String role, String ip, String userAgent) {
-        return createInvite(tenantId, invitedBy, actorRole, email, role, "invite", ip, userAgent);
+        return createInvite(tenantId, invitedBy, actorRole, email, role, null, null, "invite", ip, userAgent);
     }
 
     @Transactional
     public Invite createInvite(Long tenantId, Long invitedBy, String actorRole,
                                String email, String role, String emailTemplate,
                                String ip, String userAgent) {
+        return createInvite(tenantId, invitedBy, actorRole, email, role, null, null,
+                emailTemplate, ip, userAgent);
+    }
+
+    @Transactional
+    public Invite createInvite(Long tenantId, Long invitedBy, String actorRole,
+                               String email, String role, Long studentId, String relation,
+                               String emailTemplate, String ip, String userAgent) {
         assertCanInvite(actorRole, role);
         String normalizedEmail = normalizeEmail(email);
         String normalizedRole = role.trim().toUpperCase(Locale.ROOT);
+        if ("PARENT".equals(normalizedRole) && studentId == null) {
+            throw new IllegalArgumentException("A student must be selected for a parent invitation");
+        }
+        Student targetStudent = null;
+        if (studentId != null) {
+            targetStudent = studentRepository.findById(studentId)
+                    .filter(student -> tenantId.equals(student.getTenantId()))
+                    .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
+            if (!Set.of("STUDENT", "PARENT").contains(normalizedRole)) {
+                throw new IllegalArgumentException("Only student and parent invitations may target a student");
+            }
+        }
         ensureAdministratorCanEnroll(tenantId, normalizedRole);
 
         if (userRepository.existsByEmail(normalizedEmail)) {
@@ -120,6 +149,8 @@ public class InviteService {
         invite.setExpiresAt(now.plus(INVITE_TTL));
         invite.setStatus(Invite.Status.PENDING);
         invite.setCreatedAt(now);
+        invite.setStudentId(targetStudent == null ? null : targetStudent.getId());
+        invite.setRelation(relation == null || relation.isBlank() ? "GUARDIAN" : relation.trim());
         Invite saved = inviteRepository.save(invite);
 
         sendInviteEmail(saved, rawToken, tenantId, emailTemplate);
@@ -221,6 +252,25 @@ public class InviteService {
         user.setEmailVerified(true);
         user.setMustChangePassword(false);
         User saved = userRepository.save(user);
+
+        if (invite.getStudentId() != null && "STUDENT".equals(invite.getRole())) {
+            Student student = studentRepository.findById(invite.getStudentId())
+                    .filter(candidate -> invite.getTenantId().equals(candidate.getTenantId()))
+                    .orElseThrow(() -> new IllegalArgumentException("INVITE_STUDENT_UNAVAILABLE"));
+            if (student.getUserId() != null) {
+                throw new IllegalArgumentException("INVITE_STUDENT_ALREADY_LINKED");
+            }
+            student.setUserId(saved.getId());
+            studentRepository.save(student);
+        } else if (invite.getStudentId() != null && "PARENT".equals(invite.getRole())) {
+            jdbcTemplate.update("""
+                    INSERT INTO guardian_links
+                        (tenant_id, parent_user_id, student_id, relation, guardian_consent_recorded, verified_at)
+                    VALUES (?, ?, ?, ?, FALSE, ?)
+                    ON CONFLICT (tenant_id, parent_user_id, student_id) DO NOTHING
+                    """, invite.getTenantId(), saved.getId(), invite.getStudentId(),
+                    invite.getRelation() == null ? "GUARDIAN" : invite.getRelation(), now);
+        }
 
         invite.setStatus(Invite.Status.ACCEPTED);
         invite.setAcceptedAt(now);

@@ -32,6 +32,9 @@ public class AttendanceReviewService {
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
 
+    @Autowired(required = false)
+    private WebhookDeliveryService webhookDeliveryService;
+
     @Autowired
     public AttendanceReviewService(AttendanceSessionRepository sessionRepository, StorageService storageService,
             ObjectMapper objectMapper) {
@@ -171,7 +174,13 @@ public class AttendanceReviewService {
             session.setFinalizedAt(finalizedAt);
             session.setEndedAt(finalizedAt);
         }
-        return sessionRepository.save(session);
+        AttendanceSession saved = sessionRepository.save(session);
+        if (saved.getStatus() == AttendanceSession.SessionStatus.FINALIZED
+                && webhookDeliveryService != null) {
+            webhookDeliveryService.emit(saved.getTenantId(), "attendance.finalized",
+                    Map.of("sessionId", saved.getId()));
+        }
+        return saved;
     }
 
     public void assertCanReview(Long sessionId, User actor) {

@@ -172,6 +172,34 @@ export type AdminJoinRequest = {
   decidedAt: string | null;
   createdAt: string;
 };
+export type PortalStudentProfile = {
+  id: number; rollNumber: string; firstName: string; lastName: string; active: boolean;
+  consentGiven: boolean; classSection?: { id: number; name: string };
+};
+export type PortalParentStudent = {
+  studentId: number; rollNumber: string; studentName: string; overallTotal: number;
+  overallPresent: number; overallPercentage: number; lowAttendance: boolean;
+};
+export type PortalClaim = {
+  id: number; userId: number; username: string; email: string; studentId: number;
+  rollNumber: string; status: string; note: string | null; requestedAt: string;
+};
+export type GuardianLink = {
+  id: number; parentUserId: number; parentUsername: string; parentEmail: string;
+  studentId: number; rollNumber: string; studentName: string; relation: string;
+  guardianConsentRecorded: boolean; verifiedAt: string | null;
+};
+export type PortalUser = { id: number; username: string; email: string; role: string };
+export type WebhookEndpoint = { id: number; name: string; url: string; events: string[]; active: boolean; createdAt: string };
+export type WebhookDelivery = {
+  id: number; event: string; status: string; attempts: number; responseCode: number | null;
+  nextRetryAt: string | null; lastError: string | null; createdAt: string; deliveredAt: string | null;
+};
+export type ExternalApiKey = {
+  id: number; name: string; prefix: string; scopes: string[]; createdAt: string;
+  lastUsedAt: string | null; revokedAt: string | null;
+};
+export type CreatedExternalApiKey = { id: number; key: string; prefix: string; scopes: string[]; message: string };
 // Shape returned by GET /admin/students (AdminStudentController -> StudentResponse).
 // B3 consent lifecycle fields are nullable until the student consents.
 export type AdminStudent = {
@@ -346,6 +374,12 @@ export class ApiClient {
       if (!headers.has('X-Requested-With')) {
         headers.set('X-Requested-With', 'XMLHttpRequest');
       }
+      const method = (opts.method ?? 'GET').toUpperCase();
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && typeof document !== 'undefined'
+          && !headers.has('X-XSRF-TOKEN')) {
+        const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+        if (match) headers.set('X-XSRF-TOKEN', decodeURIComponent(match[1]));
+      }
       return headers;
     };
 
@@ -515,13 +549,118 @@ export class ApiClient {
     return res.json();
   }
 
-  async adminCreateInvite(email: string, role: string): Promise<AdminInvite> {
+  async adminCreateInvite(email: string, role: string, studentId?: number, relation?: string): Promise<AdminInvite> {
     const res = await this.fetch('/admin/invites', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, role }),
+      body: JSON.stringify({ email, role, studentId, relation }),
     });
     return res.json();
+  }
+
+  async getPortalStudentProfile(): Promise<PortalStudentProfile> {
+    return this.fetch('/portal/student/profile').then((r) => r.json());
+  }
+  async getPortalStudentAttendance(): Promise<Record<string, unknown>[]> {
+    return this.fetch('/portal/student/attendance').then((r) => r.json());
+  }
+  async getPortalStudentSummary(): Promise<Record<string, unknown>> {
+    return this.fetch('/portal/student/summary').then((r) => r.json());
+  }
+  async getPortalStudentTimetable(): Promise<TimetableSession[]> {
+    return this.fetch('/portal/student/timetable').then((r) => r.json());
+  }
+  async getPortalStudentDisputes(): Promise<Record<string, unknown>[]> {
+    return this.fetch('/portal/student/disputes').then((r) => r.json());
+  }
+  async createPortalStudentDispute(sessionId: number, reason: string): Promise<Record<string, unknown>> {
+    return this.fetch('/portal/student/disputes', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, reason }),
+    }).then((r) => r.json());
+  }
+  async getPortalStudentLeaves(): Promise<Record<string, unknown>[]> {
+    return this.fetch('/portal/student/leaves').then((r) => r.json());
+  }
+  async createPortalStudentLeave(input: { leaveType: string; fromDate: string; toDate: string; reason: string }): Promise<Record<string, unknown>> {
+    return this.fetch('/portal/student/leaves', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    }).then((r) => r.json());
+  }
+  async requestPortalStudentClaim(institutionSlug: string, rollNumber: string): Promise<{ id: number; status: string }> {
+    return this.fetch('/portal/claims', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ institutionSlug, rollNumber }),
+    }).then((r) => r.json());
+  }
+  async getPortalParentStudents(): Promise<PortalParentStudent[]> {
+    return this.fetch('/portal/parent/students').then((r) => r.json());
+  }
+  async getPortalParentSummary(studentId: number): Promise<PortalParentStudent> {
+    return this.fetch(`/portal/parent/students/${studentId}/summary`).then((r) => r.json());
+  }
+  async getPortalParentAlerts(studentId: number): Promise<Record<string, unknown>[]> {
+    return this.fetch(`/portal/parent/students/${studentId}/alerts`).then((r) => r.json());
+  }
+
+  async adminPortalClaims(): Promise<PortalClaim[]> {
+    return this.fetch('/admin/portal-claims').then((r) => r.json());
+  }
+  async adminApprovePortalClaim(id: number): Promise<void> {
+    await this.fetch(`/admin/portal-claims/${id}/approve`, { method: 'POST' });
+  }
+  async adminRejectPortalClaim(id: number, note = ''): Promise<void> {
+    await this.fetch(`/admin/portal-claims/${id}/reject`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }),
+    });
+  }
+  async adminPortalUsers(): Promise<PortalUser[]> {
+    return this.fetch('/admin/portal-users').then((r) => r.json());
+  }
+  async adminGuardianLinks(): Promise<GuardianLink[]> {
+    return this.fetch('/admin/guardian-links').then((r) => r.json());
+  }
+  async adminCreateGuardianLink(input: { parentUserId: number; studentId: number; relation: string; guardianConsentRecorded: boolean }): Promise<{ id: number }> {
+    return this.fetch('/admin/guardian-links', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    }).then((r) => r.json());
+  }
+  async adminDeleteGuardianLink(id: number): Promise<void> {
+    await this.fetch(`/admin/guardian-links/${id}`, { method: 'DELETE' });
+  }
+  async adminWebhooks(): Promise<WebhookEndpoint[]> {
+    return this.fetch('/admin/webhooks').then((r) => r.json());
+  }
+  async adminCreateWebhook(input: { name: string; url: string; events: string[] }): Promise<{ id: number; secret: string; message: string }> {
+    return this.fetch('/admin/webhooks', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+    }).then((r) => r.json());
+  }
+  async adminUpdateWebhook(id: number, active: boolean): Promise<void> {
+    await this.fetch(`/admin/webhooks/${id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active }),
+    });
+  }
+  async adminRotateWebhookSecret(id: number): Promise<{ secret: string }> {
+    return this.fetch(`/admin/webhooks/${id}/rotate-secret`, { method: 'POST' }).then((r) => r.json());
+  }
+  async adminPingWebhook(id: number): Promise<{ deliveryId: number; status: string }> {
+    return this.fetch(`/admin/webhooks/${id}/ping`, { method: 'POST' }).then((r) => r.json());
+  }
+  async adminWebhookDeliveries(id: number): Promise<WebhookDelivery[]> {
+    return this.fetch(`/admin/webhooks/${id}/deliveries`).then((r) => r.json());
+  }
+  async adminDeleteWebhook(id: number): Promise<void> {
+    await this.fetch(`/admin/webhooks/${id}`, { method: 'DELETE' });
+  }
+  async adminExternalApiKeys(): Promise<ExternalApiKey[]> {
+    return this.fetch('/admin/api-keys').then((r) => r.json());
+  }
+  async adminCreateExternalApiKey(name: string, scopes: string[]): Promise<CreatedExternalApiKey> {
+    return this.fetch('/admin/api-keys', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, scopes }),
+    }).then((r) => r.json());
+  }
+  async adminRevokeExternalApiKey(id: number): Promise<void> {
+    await this.fetch(`/admin/api-keys/${id}`, { method: 'DELETE' });
   }
 
   async adminRevokeInvite(id: number): Promise<{ status: string; id: number }> {

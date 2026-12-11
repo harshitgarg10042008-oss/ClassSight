@@ -7,8 +7,20 @@
 | B1d | DONE | bf309a8 | v0.5.0-alpha.4 | 48741265963 (5/5 success) | api 26, e2e 9, FE typecheck+build PASS |
 | B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | pending | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
 | B2 | DONE | fb6b4f3 (pushed) | v0.5.0-alpha.6 | 48795384804 (5/5 success) | Maven 96 PASS, API 33x2 PASS, e2e 14x2 PASS, frontend typecheck+build PASS |
-| B4 | NOT STARTED | pending | pending | pending | pending |
+| B4 | LOCAL PASS; CI pending | pending | v0.5.0-alpha.7 pending CI | pending | Maven 99, API 34, e2e 15, B4 RTC API x2, frontend checks PASS |
 | B5 | NOT STARTED | pending | pending | pending | pending |
+
+## STAGE B4 - student/parent portals and ERP/LMS connector
+
+1) Built: tenant-bound student account claims and student portal access, PARENT accounts and guardian links/invites, read-only parent attendance summaries/alerts, outbound webhooks with encrypted secrets/HMAC/retry/delivery logs, hashed scoped API keys with paged external student/attendance APIs, and admin/portal UI.
+2) Migration: additive V33 only; adds PARENT role/linkage, claim and guardian-link tables, encrypted webhook endpoint/delivery state, API key and access-log tables. Applied over V32; B2 plans/TOTP and B3 embedding encryption remain unchanged.
+3) Security: linked STUDENT identity is authoritative for existing student endpoints; parent data queries require tenant+guardian-link joins; cross-tenant IDs return 404. Webhooks use the B3 envelope cipher, signed exact JSON bodies, bounded retries, disabled redirects, production public-address checks and a development hostname allow-list. External keys store hashes only, enforce per-key scope/rate limits, and write access logs.
+4) Tests: Maven 99/99 PASS; `tests/api` 34/34 PASS; `tests/e2e` 15/15 PASS; dedicated live B4 portal/integrations API test passed twice; frontend typecheck, production build, plan contract and owner-config checks PASS. B4 browser test covers the student, parent and admin integrations pages.
+5) Live checks: student claim/approval, forged roll-number resistance, parent invite/link and foreign-child isolation, external API tenant scoping/scope-denial/revocation, webhook signature and retry-to-delivery PASS; database at V33 and backend health UP.
+6) Not built/verified: named ERP/LMS-vendor connectors are explicitly NOT BUILT; generic paged REST endpoints only (CSV import/export is not exposed). Real external webhook destinations were not tested; local receiver only. No production deployment or real SMTP provider.
+7) Rollback: pre-stage database dump `C:\Users\vishe\OneDrive\Desktop\Goal\db-dumps\pre-b4-20261211-1925.sql`; after push use normal git revert (never edit V33 or force-push shared history).
+8) Commit/CI/tag: local gates pass; awaiting commit push and all five CI jobs. Do not tag `v0.5.0-alpha.7` unless CI is 5/5.
+9) Evidence: `.work/b4/DESIGN.md`, `docs/portal.md`, `docs/integrations.md`, `docs/security.md`.
 
 ## STAGE B3 - privacy and security
 

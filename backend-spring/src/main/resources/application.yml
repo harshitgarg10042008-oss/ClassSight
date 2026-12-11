@@ -81,6 +81,9 @@ mail:
   from: ${MAIL_FROM:noreply@classsight.local}
 
 app:
+  webhooks:
+    worker-interval-ms: ${WEBHOOK_WORKER_INTERVAL_MS:5000}
+    dev-allowlist: ${WEBHOOK_DEV_ALLOWLIST:localhost,127.0.0.1,::1,host.docker.internal}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
   mail:

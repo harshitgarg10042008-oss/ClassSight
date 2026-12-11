@@ -12,6 +12,7 @@ const SECTIONS = [
   { href: '/app/admin/audit-log', title: 'Audit log', body: 'Review tenant-scoped security and administration changes.' },
   { href: '/app/admin/plan', title: 'Plan and usage', body: 'View current subscription, plan limits, usage and included features.' },
   { href: '/app/admin/students', title: 'Students & privacy', body: 'Student roster with consent status, data export, consent withdrawal and deletion.' },
+  { href: '/app/admin/integrations', title: 'Portals & integrations', body: 'Approve student account claims, link guardians, manage webhook delivery and API keys.' },
   { href: '/app/admin/users', title: 'Users', body: 'Unlock a locked account by user ID. A user directory is not available yet.' },
 ];
 

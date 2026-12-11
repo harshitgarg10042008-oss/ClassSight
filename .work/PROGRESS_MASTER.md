@@ -6,7 +6,7 @@
 | B1d | DONE | - | bf309a8 | v0.5.0-alpha.4 pushed, CI 48741265963 5/5 | .work/logs/b1d/ |
 | B3 | IN PROGRESS | S4 | f289d13 | before-b3 pushed | .work/logs/b3/ |
 | B2 | DONE | - | fb6b4f3 | v0.5.0-alpha.6 pushed, CI 48795384804 5/5 | .work/logs/b2/ |
-| B4 | TODO | - | - | v0.5.0-alpha.7 | - |
+| B4 | IN PROGRESS | local gates PASS; CI pending | pending | v0.5.0-alpha.7 pending CI | `.work/b4/DESIGN.md`; docs/portal.md; docs/integrations.md |
 | B5 | TODO | - | - | v0.5.0-beta.1 | - |
 
 - before-b1c tag pushed at 7b0f7c8; dump pre-b1c-20261211-1205.sql; DESIGN at .work/b1c/DESIGN.md
@@ -27,6 +27,7 @@
 - B2 local gates: Maven 96 PASS; `tests/api` 33 PASS x2; `tests/e2e` 14 PASS x2; frontend typecheck, plans contract, owner config, production build PASS; live DB at V32 and backend/frontend healthy.
 - B2 gate fixes: owner Bearer CSRF exemption remains conditional (cookie writes retain CSRF); owner plan context spans transaction commit; audit filters use Criteria to avoid nullable PostgreSQL bind ambiguity; RTC mail cleanup removes selected RTC messages only.
 - B2 DONE: `fb6b4f3` pushed to `main`; public CI run 48795384804 passed 5/5 (frontend, dependency-scan, face-service, backend, containers); annotated tag `v0.5.0-alpha.6` pushed to `fb6b4f3`.
+- B4 local gates: V33 applied over V32; backend Maven 99 PASS; `tests/api` 34 PASS; `tests/e2e` 15 PASS (includes portal/admin UI); dedicated B4 live portal/integrations API test passed twice; frontend typecheck/build, plan contract, and owner-config checks PASS. CI and tag remain gated on push + 5/5 jobs.
 
 ## DECISIONS
 - Safest defaults: least privilege, active tenant isolation, generic auth responses, no mail failure propagation.

@@ -13,6 +13,7 @@ import java.util.Optional;
 @Repository
 public interface StudentRepository extends JpaRepository<Student, Long> {
     Optional<Student> findByRollNumber(String rollNumber);
+    Optional<Student> findByUserIdAndTenantId(Long userId, Long tenantId);
     boolean existsByRollNumber(String rollNumber);
     List<Student> findByClassSectionAndActiveTrue(ClassSection classSection);
     /** Used by StudentController list endpoint to filter by section. */

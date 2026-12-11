@@ -3,6 +3,9 @@ package com.classsight.controller;
 import com.classsight.entity.*;
 import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
+import com.classsight.service.WebhookDeliveryService;
+import com.classsight.security.TenantContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -22,6 +25,9 @@ public class AttendanceDisputeController {
     private final StudentLeaveRepository studentLeaveRepo;
     private final UserRepository userRepo;
     private final AttendanceSessionRepository sessionRepo;
+
+    @Autowired(required = false)
+    private WebhookDeliveryService webhookDeliveryService;
 
     public AttendanceDisputeController(AttendanceDisputeRepository disputeRepo,
                                        AttendanceRecordRepository recordRepo,
@@ -90,6 +96,10 @@ public class AttendanceDisputeController {
             audit.setModifiedBy(resolver);
             audit.setReason("Dispute #" + id + " approved: " + notes);
             auditRepo.save(audit);
+            if (webhookDeliveryService != null) {
+                webhookDeliveryService.emit(TenantContext.requireTenantId(), "attendance.overridden",
+                        Map.of("recordId", rec.getId(), "studentId", rec.getStudent().getId()));
+            }
         }
 
         return ResponseEntity.ok(disputeToMap(dispute));

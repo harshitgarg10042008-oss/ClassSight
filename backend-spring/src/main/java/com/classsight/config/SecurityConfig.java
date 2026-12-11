@@ -49,8 +49,9 @@ public class SecurityConfig {
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .ignoringRequestMatchers("/auth/**",
                     "/api/**", "/capture", "/capture/**",
-                    "/students/**", "/student/**", "/admin/**", "/teacher/**")
-                .ignoringRequestMatchers(SecurityConfig::isBearerOwnerRequest))
+                    "/students/**", "/student/**", "/admin/**", "/teacher/**",
+                    "/api/v1/external/**")
+                .ignoringRequestMatchers(SecurityConfig::isBearerOwnerRequest, SecurityConfig::isBearerPortalRequest))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(authenticationEntryPoint())
@@ -64,7 +65,10 @@ public class SecurityConfig {
                         "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request").permitAll()
                 .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all", "/auth/2fa/**").authenticated()
                 .requestMatchers("/owner/**").hasRole("PLATFORM_OWNER")
+                .requestMatchers("/api/v1/external/**").permitAll()
                 .requestMatchers("/admin/users/*/unlock", "/admin/auth-events", "/admin/audit-log", "/admin/plan", "/admin/security/2fa-requirement", "/admin/notification-preferences").hasRole("INSTITUTION_ADMIN")
+                .requestMatchers("/admin/portal-claims/**", "/admin/guardian-links/**",
+                        "/admin/webhooks/**", "/admin/api-keys/**").hasRole("INSTITUTION_ADMIN")
                 .requestMatchers("/admin/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
                 .requestMatchers("/teacher/**").hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER")
                 .requestMatchers("/student/**").hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER", "STUDENT")
@@ -88,6 +92,13 @@ public class SecurityConfig {
         String path = request.getRequestURI().substring(contextPath == null ? 0 : contextPath.length());
         String authorization = request.getHeader("Authorization");
         return path.startsWith("/owner/") && authorization != null && authorization.startsWith("Bearer ");
+    }
+
+    private static boolean isBearerPortalRequest(HttpServletRequest request) {
+        String contextPath = request.getContextPath();
+        String path = request.getRequestURI().substring(contextPath == null ? 0 : contextPath.length());
+        String authorization = request.getHeader("Authorization");
+        return path.startsWith("/portal/") && authorization != null && authorization.startsWith("Bearer ");
     }
 
     @Bean

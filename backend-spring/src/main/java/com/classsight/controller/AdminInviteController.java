@@ -30,7 +30,9 @@ public class AdminInviteController {
 
     public record CreateInviteRequest(
             @NotBlank @Email String email,
-            @NotBlank String role) {}
+            @NotBlank String role,
+            Long studentId,
+            String relation) {}
 
     public record InviteDto(
             Long id,
@@ -39,10 +41,13 @@ public class AdminInviteController {
             String status,
             LocalDateTime expiresAt,
             LocalDateTime acceptedAt,
-            LocalDateTime createdAt) {
+            LocalDateTime createdAt,
+            Long studentId,
+            String relation) {
         static InviteDto from(Invite i) {
             return new InviteDto(i.getId(), i.getEmail(), i.getRole(),
-                    i.getStatus().name(), i.getExpiresAt(), i.getAcceptedAt(), i.getCreatedAt());
+                    i.getStatus().name(), i.getExpiresAt(), i.getAcceptedAt(), i.getCreatedAt(),
+                    i.getStudentId(), i.getRelation());
         }
     }
 
@@ -63,7 +68,8 @@ public class AdminInviteController {
         Long tenantId = TenantContext.requireTenantId();
         User actor = currentUser(authentication);
         Invite invite = inviteService.createInvite(tenantId, actor.getId(), actor.getRole().name(),
-                body.email(), body.role(), clientIpResolver.resolve(request), request.getHeader("User-Agent"));
+                body.email(), body.role(), body.studentId(), body.relation(), "invite",
+                clientIpResolver.resolve(request), request.getHeader("User-Agent"));
         return ResponseEntity.status(HttpStatus.CREATED).body(InviteDto.from(invite));
     }
 

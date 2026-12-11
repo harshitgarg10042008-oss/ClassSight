@@ -36,6 +36,9 @@ public class Student extends TenantScopedEntity {
     @Column(nullable = false)
     private Boolean active = true;
 
+    @Column(name = "user_id")
+    private Long userId;
+
     @Column(name = "face_embedding")
     private List<Double> faceEmbedding;
 
@@ -160,6 +163,9 @@ public class Student extends TenantScopedEntity {
     public void setActive(Boolean active) {
         this.active = active;
     }
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
 
     public String getFacePhotoPath() { return facePhotoPath; }
     public void setFacePhotoPath(String facePhotoPath) { this.facePhotoPath = facePhotoPath; }

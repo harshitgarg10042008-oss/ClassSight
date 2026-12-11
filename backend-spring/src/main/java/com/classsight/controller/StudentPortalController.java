@@ -3,6 +3,7 @@ package com.classsight.controller;
 import com.classsight.entity.*;
 import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
+import com.classsight.security.TenantContext;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -29,19 +30,22 @@ public class StudentPortalController {
     private final ClassSessionRepository sessionRepo;
     private final AttendanceDisputeRepository disputeRepo;
     private final StudentLeaveRepository studentLeaveRepo;
+    private final UserRepository userRepo;
 
     public StudentPortalController(StudentRepository studentRepo,
                                    StudentEnrollmentRepository enrollmentRepo,
                                    AttendanceRecordRepository recordRepo,
                                    ClassSessionRepository sessionRepo,
                                    AttendanceDisputeRepository disputeRepo,
-                                   StudentLeaveRepository studentLeaveRepo) {
+                                   StudentLeaveRepository studentLeaveRepo,
+                                   UserRepository userRepo) {
         this.studentRepo = studentRepo;
         this.enrollmentRepo = enrollmentRepo;
         this.recordRepo = recordRepo;
         this.sessionRepo = sessionRepo;
         this.disputeRepo = disputeRepo;
         this.studentLeaveRepo = studentLeaveRepo;
+        this.userRepo = userRepo;
     }
 
     /**
@@ -248,6 +252,10 @@ public class StudentPortalController {
         String reason = body.getOrDefault("reason", "").toString();
         AttendanceRecord record = recordRepo.findById(recordId)
                 .orElseThrow(() -> new ResourceNotFoundException("Record not found: " + recordId));
+        Student ownStudent = resolveStudent(null, userDetails);
+        if (ownStudent == null || !ownStudent.getId().equals(record.getStudent().getId())) {
+            throw new ResourceNotFoundException("Record not found");
+        }
 
         AttendanceDispute dispute = new AttendanceDispute();
         dispute.setStudent(record.getStudent());
@@ -346,6 +354,16 @@ public class StudentPortalController {
     }
 
     private Student resolveStudent(String rollNumber, UserDetails userDetails) {
+        if (userDetails != null) {
+            User account = userRepo.findByUsername(userDetails.getUsername()).orElse(null);
+            if (account != null && account.getRole() == User.Role.STUDENT) {
+                Long tenantId = TenantContext.getCurrentTenantId();
+                if (account.getTenantId() == null || !account.getTenantId().equals(tenantId)) {
+                    return null;
+                }
+                return studentRepo.findByUserIdAndTenantId(account.getId(), tenantId).orElse(null);
+            }
+        }
         if (rollNumber != null && !rollNumber.isBlank()) {
             return studentRepo.findByRollNumber(rollNumber).orElse(null);
         }

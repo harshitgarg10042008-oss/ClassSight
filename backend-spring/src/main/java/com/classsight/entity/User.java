@@ -86,7 +86,8 @@ public class User {
         INSTITUTION_ADMIN,
         HOD,
         TEACHER,
-        STUDENT
+        STUDENT,
+        PARENT
     }
 
     // Getters and Setters

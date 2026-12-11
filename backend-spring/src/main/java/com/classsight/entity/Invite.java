@@ -35,6 +35,12 @@ public class Invite extends TenantScopedEntity {
     @Column(name = "invited_by")
     private Long invitedBy;
 
+    @Column(name = "student_id")
+    private Long studentId;
+
+    @Column(length = 40)
+    private String relation;
+
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
@@ -69,6 +75,12 @@ public class Invite extends TenantScopedEntity {
 
     public Long getInvitedBy() { return invitedBy; }
     public void setInvitedBy(Long invitedBy) { this.invitedBy = invitedBy; }
+
+    public Long getStudentId() { return studentId; }
+    public void setStudentId(Long studentId) { this.studentId = studentId; }
+
+    public String getRelation() { return relation; }
+    public void setRelation(String relation) { this.relation = relation; }
 
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }

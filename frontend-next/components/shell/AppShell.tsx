@@ -342,6 +342,10 @@ export function AppShell({
         { href: '/app/disputes', label: 'Disputes', icon: <DisputesIcon size={18} /> },
       ],
     },
+    ...(['STUDENT', 'PARENT'].includes(user.role) ? [{
+      name: 'Portal',
+      items: [{ href: '/portal', label: 'My portal', icon: <StudentsIcon size={18} /> }],
+    }] : []),
     // B1d: tenant administration — only for roles the backend allows on /admin/**
     ...(['INSTITUTION_ADMIN', 'HOD'].includes(user.role) ? [{
       name: 'Administration',
@@ -353,6 +357,7 @@ export function AppShell({
         ...(user.role === 'INSTITUTION_ADMIN' ? [
           { href: '/app/admin/audit-log', label: 'Audit log', icon: <ReviewIcon size={18} /> },
           { href: '/app/admin/plan', label: 'Plan and usage', icon: <SettingsIcon size={18} /> },
+          { href: '/app/admin/integrations', label: 'Portals & integrations', icon: <StudentsIcon size={18} /> },
         ] : []),
         { href: '/app/admin/users', label: 'Users', icon: <StudentsIcon size={18} /> },
       ],
