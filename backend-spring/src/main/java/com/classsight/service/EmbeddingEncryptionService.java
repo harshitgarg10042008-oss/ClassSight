@@ -6,6 +6,7 @@ import com.classsight.service.crypto.CryptoException;
 import com.classsight.service.crypto.EmbeddingCodec;
 import com.classsight.service.crypto.EncryptionKeyService;
 import com.classsight.service.crypto.EnvelopeCipher;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -30,6 +31,7 @@ public class EmbeddingEncryptionService {
 
     private final EnvelopeCipher cipher;
 
+    @Autowired
     public EmbeddingEncryptionService(EncryptionKeyService keyService) {
         this(new EnvelopeCipher(keyService));
     }
