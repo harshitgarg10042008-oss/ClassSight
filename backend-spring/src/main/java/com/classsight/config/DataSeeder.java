@@ -85,6 +85,7 @@ public class DataSeeder implements CommandLineRunner {
             admin.setRole(User.Role.INSTITUTION_ADMIN);
             admin.setTenantId(tenantId);
             admin.setEnabled(true);
+            admin.setEmailVerified(true);
             User saved = userRepository.save(admin);
             logger.info("✓ Admin user created: username=admin, password=admin123");
             return saved;
@@ -101,6 +102,7 @@ public class DataSeeder implements CommandLineRunner {
             teacher.setRole(User.Role.TEACHER);
             teacher.setTenantId(tenantId);
             teacher.setEnabled(true);
+            teacher.setEmailVerified(true);
             User saved = userRepository.save(teacher);
             logger.info("✓ Teacher user created: username=teacher, password=teacher123");
             return saved;

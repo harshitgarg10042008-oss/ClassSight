@@ -102,6 +102,14 @@ public class AuthService {
             return new LoginOutcome.Failure();
         }
 
+        // B1c: unverified email gets the same generic 401 as a wrong password
+        // (the real BCrypt match above already ran, preserving timing parity).
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
+                    AuthEvent.EventType.LOGIN_FAIL, ip, userAgent);
+            return new LoginOutcome.Failure();
+        }
+
         if (user.getTenantId() != null) {
             Tenant tenant = tenantRepository.findById(user.getTenantId()).orElse(null);
             if (tenant == null || tenant.getStatus() != Tenant.TenantStatus.ACTIVE) {

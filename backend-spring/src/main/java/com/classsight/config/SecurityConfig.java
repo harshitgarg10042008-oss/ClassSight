@@ -57,6 +57,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/login", "/*.html", "/css/**", "/js/**", "/images/**").permitAll()
+                // B1c public self-service auth endpoints (enumeration-safe, rate-limited in controllers)
+                .requestMatchers("/auth/signup", "/auth/verify-email", "/auth/resend-verification",
+                        "/auth/forgot-password", "/auth/reset-password", "/auth/accept-invite",
+                        "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request").permitAll()
                 .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all").authenticated()
                 .requestMatchers("/admin/users/*/unlock", "/admin/auth-events").hasRole("INSTITUTION_ADMIN")
                 .requestMatchers("/admin/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")

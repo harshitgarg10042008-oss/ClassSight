@@ -1,5 +1,6 @@
 package com.classsight.controller;
 
+import com.classsight.exception.ForbiddenException;
 import com.classsight.exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,14 @@ public class GlobalApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                 "status", "error",
                 "message", exception.getMessage() == null ? "Resource not found" : exception.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<Map<String, String>> handleForbidden(ForbiddenException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "status", "error",
+                "code", "FORBIDDEN",
+                "message", exception.getMessage() == null ? "Forbidden" : exception.getMessage()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

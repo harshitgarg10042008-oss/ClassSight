@@ -77,6 +77,10 @@ public class User {
     @Column(name = "locked_until")
     private LocalDateTime lockedUntil;
 
+    @JsonIgnore
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
     public enum Role {
         PLATFORM_OWNER,
         INSTITUTION_ADMIN,
@@ -196,5 +200,13 @@ public class User {
 
     public void setLockedUntil(LocalDateTime lockedUntil) {
         this.lockedUntil = lockedUntil;
+    }
+
+    public Boolean getEmailVerified() {
+        return emailVerified != null ? emailVerified : false;
+    }
+
+    public void setEmailVerified(Boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 }

@@ -16,7 +16,18 @@ public class AuthEvent {
         REFRESH,
         REFRESH_REUSE,
         LOGOUT,
-        LOGOUT_ALL
+        LOGOUT_ALL,
+        SIGNUP,
+        EMAIL_VERIFIED,
+        VERIFICATION_RESENT,
+        PASSWORD_RESET_REQUESTED,
+        PASSWORD_RESET_DONE,
+        INVITE_CREATED,
+        INVITE_REVOKED,
+        INVITE_ACCEPTED,
+        JOIN_REQUESTED,
+        JOIN_REQUEST_APPROVED,
+        JOIN_REQUEST_REJECTED
     }
 
     @Id
