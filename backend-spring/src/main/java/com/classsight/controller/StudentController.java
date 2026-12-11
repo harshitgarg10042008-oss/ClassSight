@@ -70,6 +70,9 @@ public class StudentController {
     @Autowired
     private com.classsight.repository.RoomRepository roomRepository;
 
+    @Autowired
+    private com.classsight.service.EmbeddingEncryptionService embeddingEncryption;
+
     @GetMapping
     public ResponseEntity<List<com.classsight.dto.StudentResponse>> listStudents(
             @RequestParam(required = false) Long classSectionId, Principal principal) {
@@ -299,8 +302,7 @@ public class StudentController {
             }
             Student student = getOrCreateStudent(rollNumber.trim(), name.trim(), classSectionId);
             List<Double> embedding = callFaceServiceEnroll(photo.getBytes(), photo.getOriginalFilename());
-            student.setFaceEmbedding(embedding);
-            student.addFaceEmbedding(embedding);
+            embeddingEncryption.store(student, embedding);
             student.setActive(true);
             student.setConsentGiven(true);
             student.setConsentedAt(java.time.LocalDateTime.now());
@@ -399,8 +401,7 @@ public class StudentController {
                 try {
                     Student student = getOrCreateStudent(roll, name, classSectionId);
                     List<Double> embedding = callFaceServiceEnroll(photoBytes, roll + ".jpg");
-                    student.setFaceEmbedding(embedding);
-                    student.addFaceEmbedding(embedding);
+                    embeddingEncryption.store(student, embedding);
                     student.setConsentGiven(true);
                     student.setConsentedAt(java.time.LocalDateTime.now());
                     student.setConsentedBy(actor);
@@ -578,9 +579,8 @@ public class StudentController {
             List<Double> embedding = (List<Double>) faceResponse.get("embedding");
             String message = (String) faceResponse.get("message");
 
-            // Store embedding in student record
-            student.setFaceEmbedding(embedding);
-            student.addFaceEmbedding(embedding);
+            // Store embedding in student record (encrypted at rest; plaintext column stays NULL)
+            embeddingEncryption.store(student, embedding);
             User actor = userRepository.findByUsername(authentication.getName())
                     .orElseThrow(() -> new IllegalStateException("Authenticated enrolling user not found"));
             student.setConsentGiven(true);
@@ -660,8 +660,7 @@ public class StudentController {
         try {
             imageUploadValidator.validate(photo);
             List<Double> embedding = callFaceServiceEnroll(photo.getBytes(), photo.getOriginalFilename());
-            student.setFaceEmbedding(embedding);
-            student.addFaceEmbedding(embedding);
+            embeddingEncryption.store(student, embedding);
             studentRepository.save(student);
             persistFacePhoto(student, photo);
             linkStudentToClass(student, student.getClassSection().getId(), subjectId);
@@ -727,7 +726,7 @@ public class StudentController {
         if (!canManageStudent(currentUser(principal), student)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "NOT_AUTHORIZED", "message", "You are not assigned to this student's class"));
         deleteFacePhoto(student);
         student.setActive(false);
-        student.setFaceEmbedding(null);
+        embeddingEncryption.clear(student);
         if (student.getFaceEmbeddings() != null) student.getFaceEmbeddings().clear();
         studentEnrollmentRepository.findByStudent_IdAndActiveTrue(id).forEach(enrollment -> enrollment.setActive(false));
         studentEnrollmentRepository.flush();
@@ -751,7 +750,7 @@ public class StudentController {
         Student student = studentOpt.get();
         if (!canManageStudent(currentUser(principal), student)) return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "NOT_AUTHORIZED", "message", "You are not assigned to this student's class"));
         deleteFacePhoto(student);
-        student.setFaceEmbedding(null);
+        embeddingEncryption.clear(student);
         if (student.getFaceEmbeddings() != null) {
             student.getFaceEmbeddings().clear();
         }
@@ -819,9 +818,7 @@ public class StudentController {
         try {
             imageUploadValidator.validate(photo);
             List<Double> embedding = callFaceServiceEnroll(photo.getBytes(), photo.getOriginalFilename());
-            student.addFaceEmbedding(embedding);
-            // Keep the primary embedding field as the most-recently added one
-            student.setFaceEmbedding(embedding);
+            embeddingEncryption.store(student, embedding);
             studentRepository.save(student);
 
             int totalEmbeddings = student.getFaceEmbeddings() != null ? student.getFaceEmbeddings().size() : 1;
@@ -867,7 +864,7 @@ public class StudentController {
         }
         Student student = studentOpt.get();
         int total = student.getFaceEmbeddings() != null ? student.getFaceEmbeddings().size() : 0;
-        boolean hasPrimary = student.getFaceEmbedding() != null && !student.getFaceEmbedding().isEmpty();
+        boolean hasPrimary = embeddingEncryption.hasPrimaryEmbedding(student);
         boolean meetsMinimum = total >= 30;
         return ResponseEntity.ok(Map.of(
                 "studentId", id,

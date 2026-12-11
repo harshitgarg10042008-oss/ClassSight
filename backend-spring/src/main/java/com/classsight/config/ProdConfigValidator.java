@@ -94,6 +94,20 @@ public class ProdConfigValidator implements InitializingBean {
             errors.add("app.mail.token-encryption-key (MAIL_TOKEN_ENCRYPTION_KEY) must be set to a non-default secret in prod");
         }
 
+        // B3: face-embedding envelope encryption must use real master keys in prod —
+        // never blank, never the publicly known dev key id/value.
+        String masterKeys = environment.getProperty("encryption.master-keys", "");
+        if (com.classsight.service.crypto.EncryptionKeyService.isDevKeySpec(masterKeys)) {
+            errors.add("encryption.master-keys (ENCRYPTION_MASTER_KEYS) must be set to real "
+                    + "\"kid:base64key\" AES-256 keys in prod; the dev default key is refused");
+        } else {
+            try {
+                com.classsight.service.crypto.EncryptionKeyService.parseForValidation(masterKeys);
+            } catch (IllegalStateException e) {
+                errors.add("encryption.master-keys (ENCRYPTION_MASTER_KEYS) is invalid: " + e.getMessage());
+            }
+        }
+
         if (!errors.isEmpty()) {
             throw new IllegalStateException("Production configuration validation failed: " + String.join("; ", errors));
         }

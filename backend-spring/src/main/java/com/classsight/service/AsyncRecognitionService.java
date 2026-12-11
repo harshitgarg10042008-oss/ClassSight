@@ -24,17 +24,20 @@ public class AsyncRecognitionService {
     private final AttendanceRecognitionService recognitionService;
     private final double threshold;
     private final boolean edgeCropEnabled;
+    private final EmbeddingEncryptionService embeddingEncryption;
 
     public AsyncRecognitionService(RabbitTemplate rabbitTemplate,
                                    AttendanceSessionRepository sessionRepository,
                                    StudentRepository studentRepository,
                                    AttendanceRecognitionService recognitionService,
+                                   EmbeddingEncryptionService embeddingEncryption,
                                    @Value("${attendance.recognition.threshold:0.6}") double threshold,
                                    @Value("${attendance.recognition.edge-crop-enabled:false}") boolean edgeCropEnabled) {
         this.rabbitTemplate = rabbitTemplate;
         this.sessionRepository = sessionRepository;
         this.studentRepository = studentRepository;
         this.recognitionService = recognitionService;
+        this.embeddingEncryption = embeddingEncryption;
         this.threshold = threshold;
         this.edgeCropEnabled = edgeCropEnabled;
     }
@@ -76,8 +79,10 @@ public class AsyncRecognitionService {
         Map<String, Object> item = new HashMap<>();
         item.put("student_id", student.getId());
         item.put("roll_number", student.getRollNumber());
-        item.put("embedding", student.getFaceEmbedding());
-        item.put("embeddings", student.getFaceEmbeddings() == null ? List.of() : student.getFaceEmbeddings().stream().map(com.classsight.entity.StudentFaceEmbedding::getEmbedding).toList());
+        item.put("embedding", embeddingEncryption.resolvePrimaryEmbedding(student));
+        item.put("embeddings", student.getFaceEmbeddings() == null ? List.of()
+                : student.getFaceEmbeddings().stream()
+                        .map(embeddingEncryption::resolveEmbedding).toList());
         return item;
     }
 }

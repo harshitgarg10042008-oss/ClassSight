@@ -28,3 +28,7 @@ logging:
     com.classsight: INFO
     org.hibernate.SQL: WARN
     org.hibernate.type.descriptor.sql.BasicBinder: WARN
+
+encryption:
+  # No dev fallback in prod: must be supplied via ENCRYPTION_MASTER_KEYS.
+  master-keys: ${ENCRYPTION_MASTER_KEYS:}

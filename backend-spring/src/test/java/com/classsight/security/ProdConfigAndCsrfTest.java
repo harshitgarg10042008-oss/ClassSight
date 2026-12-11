@@ -90,11 +90,51 @@ class ProdConfigAndCsrfTest {
                         "--app.cors.allowed-origins=https://app.classsight.example",
                         "--spring.mail.host=smtp.provider.example.org",
                         "--mail.from=noreply@mail.provider.io",
-                        "--app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!"
+                        "--app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!",
+                        "--encryption.master-keys=prodk1:" + java.util.Base64.getEncoder()
+                                .encodeToString("0123456789abcdef0123456789abcdef".getBytes(java.nio.charset.StandardCharsets.UTF_8))
                 )) {
             assertTrue(ctx.isActive());
             assertNotNull(ctx.getBean(ProdConfigValidator.class));
         }
+    }
+
+    @Test
+    void prodProfileRefusesMissingOrDevEncryptionMasterKeys() {
+        // All other prod values strong; encryption.master-keys left at the
+        // application.yml dev default -> must be refused.
+        Throwable err = rootFailure(
+                "jwt.secret=prod-strong-jwt-secret-key-at-least-32-bytes-long",
+                "spring.datasource.password=strong-prod-db-pass-9876",
+                "attendance.capture.minio.secret-key=strong-prod-minio-key-9876",
+                "spring.rabbitmq.password=strong-prod-rabbit-pass-9876",
+                "auth.cookie.secure=true",
+                "app.cors.allowed-origins=https://app.classsight.example",
+                "spring.mail.host=smtp.provider.example.org",
+                "mail.from=noreply@mail.provider.io",
+                "app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!"
+        );
+        assertInstanceOf(IllegalStateException.class, err);
+        assertTrue(err.getMessage().contains("ENCRYPTION_MASTER_KEYS"), err.getMessage());
+
+        // Explicit dev key id with different material is still refused.
+        String devKid = "--encryption.master-keys=dev:"
+                + java.util.Base64.getEncoder().encodeToString(
+                        "abcdefghijklmnopqrstuvwxyzABCDEF".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Throwable err2 = rootFailure(
+                "jwt.secret=prod-strong-jwt-secret-key-at-least-32-bytes-long",
+                "spring.datasource.password=strong-prod-db-pass-9876",
+                "attendance.capture.minio.secret-key=strong-prod-minio-key-9876",
+                "spring.rabbitmq.password=strong-prod-rabbit-pass-9876",
+                "auth.cookie.secure=true",
+                "app.cors.allowed-origins=https://app.classsight.example",
+                "spring.mail.host=smtp.provider.example.org",
+                "mail.from=noreply@mail.provider.io",
+                "app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!",
+                devKid
+        );
+        assertInstanceOf(IllegalStateException.class, err2);
+        assertTrue(err2.getMessage().contains("ENCRYPTION_MASTER_KEYS"), err2.getMessage());
     }
 
     @Test

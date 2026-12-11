@@ -98,6 +98,17 @@ app:
 face-service:
   url: ${FACE_SERVICE_URL:http://localhost:8000}
 
+encryption:
+  # AES-256-GCM master keys for face-embedding encryption at rest.
+  # Format: "kid1:base64key[,kid2:base64key]" — each key must be 32 bytes.
+  # The LAST entry is the current encryption key; earlier ids decrypt only
+  # (rotation = append a new kid). The dev default below is PUBLICLY KNOWN and
+  # refused by ProdConfigValidator under the prod profile — always set
+  # ENCRYPTION_MASTER_KEYS in real deployments.
+  master-keys: "${ENCRYPTION_MASTER_KEYS:dev:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=}"
+  backfill-enabled: ${ENCRYPTION_BACKFILL_ENABLED:true}
+  backfill-batch-size: ${ENCRYPTION_BACKFILL_BATCH_SIZE:500}
+
 privacy:
   retention-days: ${PRIVACY_RETENTION_DAYS:30}
   retention-cron: ${PRIVACY_RETENTION_CRON:0 0 3 * * *}

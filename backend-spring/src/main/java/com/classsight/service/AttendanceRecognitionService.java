@@ -51,6 +51,7 @@ public class AttendanceRecognitionService {
     private final boolean edgeCropEnabled;
     private final TimetableService timetableService;
     private final StudentEnrollmentRepository studentEnrollmentRepository;
+    private final EmbeddingEncryptionService embeddingEncryption;
 
     public AttendanceRecognitionService(
             AttendanceSessionRepository attendanceSessionRepository,
@@ -61,7 +62,7 @@ public class AttendanceRecognitionService {
             @Value("${attendance.recognition.threshold:0.6}") double distanceThreshold,
             @Value("${attendance.recognition.edge-crop-enabled:false}") boolean edgeCropEnabled) {
         this(attendanceSessionRepository, studentRepository, restTemplate, objectMapper,
-                faceServiceUrl, distanceThreshold, edgeCropEnabled, null, null);
+                faceServiceUrl, distanceThreshold, edgeCropEnabled, null, null, null);
     }
 
     public AttendanceRecognitionService(
@@ -74,7 +75,22 @@ public class AttendanceRecognitionService {
             @Value("${attendance.recognition.edge-crop-enabled:false}") boolean edgeCropEnabled,
             TimetableService timetableService) {
         this(attendanceSessionRepository, studentRepository, restTemplate, objectMapper,
-                faceServiceUrl, distanceThreshold, edgeCropEnabled, timetableService, null);
+                faceServiceUrl, distanceThreshold, edgeCropEnabled, timetableService, null, null);
+    }
+
+    public AttendanceRecognitionService(
+            AttendanceSessionRepository attendanceSessionRepository,
+            StudentRepository studentRepository,
+            RestTemplate restTemplate,
+            ObjectMapper objectMapper,
+            @Value("${face-service.url}") String faceServiceUrl,
+            @Value("${attendance.recognition.threshold:0.6}") double distanceThreshold,
+            @Value("${attendance.recognition.edge-crop-enabled:false}") boolean edgeCropEnabled,
+            TimetableService timetableService,
+            StudentEnrollmentRepository studentEnrollmentRepository) {
+        this(attendanceSessionRepository, studentRepository, restTemplate, objectMapper,
+                faceServiceUrl, distanceThreshold, edgeCropEnabled, timetableService,
+                studentEnrollmentRepository, null);
     }
 
     @Autowired
@@ -87,7 +103,8 @@ public class AttendanceRecognitionService {
             @Value("${attendance.recognition.threshold:0.6}") double distanceThreshold,
             @Value("${attendance.recognition.edge-crop-enabled:false}") boolean edgeCropEnabled,
             TimetableService timetableService,
-            StudentEnrollmentRepository studentEnrollmentRepository) {
+            StudentEnrollmentRepository studentEnrollmentRepository,
+            EmbeddingEncryptionService embeddingEncryption) {
         this.attendanceSessionRepository = attendanceSessionRepository;
         this.studentRepository = studentRepository;
         this.restTemplate = restTemplate;
@@ -97,6 +114,7 @@ public class AttendanceRecognitionService {
         this.edgeCropEnabled = edgeCropEnabled;
         this.timetableService = timetableService;
         this.studentEnrollmentRepository = studentEnrollmentRepository;
+        this.embeddingEncryption = embeddingEncryption;
     }
 
     private List<Student> resolveEnrolledStudents(AttendanceSession session) {
@@ -451,7 +469,7 @@ public class AttendanceRecognitionService {
                 Map<String, Object> item = new HashMap<>();
                 item.put("student_id", student.getId());
                 item.put("roll_number", student.getRollNumber());
-                item.put("embedding", student.getFaceEmbedding());
+                item.put("embedding", primaryEmbeddingFor(student));
                 item.put("embeddings", embeddingsFor(student));
                 return item;
             }).filter(item -> item.get("embedding") != null
@@ -502,13 +520,28 @@ public class AttendanceRecognitionService {
         }
     }
 
+    /** Resolves a stored embedding reference to plaintext (decrypts ciphertext in memory). */
+    private List<Double> resolveReference(com.classsight.entity.StudentFaceEmbedding reference) {
+        if (embeddingEncryption != null) {
+            return embeddingEncryption.resolveEmbedding(reference);
+        }
+        return reference == null ? null : reference.getEmbedding();
+    }
+
+    private List<Double> primaryEmbeddingFor(Student student) {
+        if (embeddingEncryption != null) {
+            return embeddingEncryption.resolvePrimaryEmbedding(student);
+        }
+        return student.getFaceEmbedding();
+    }
+
     private List<List<Double>> embeddingsFor(Student student) {
         List<List<Double>> embeddings = new java.util.ArrayList<>();
         if (student.getFaceEmbeddings() != null) {
             // Prefer new FaceNet (vggface2 128d) embeddings matching Alniemi 2023 paper pipeline
             List<List<Double>> facenetEmbeddings = student.getFaceEmbeddings().stream()
                     .filter(e -> "facenet-vggface2-128d-v1".equalsIgnoreCase(e.getModelVersion()))
-                    .map(com.classsight.entity.StudentFaceEmbedding::getEmbedding)
+                    .map(this::resolveReference)
                     .filter(java.util.Objects::nonNull)
                     .filter(embedding -> embedding.size() == 128)
                     .toList();
@@ -517,13 +550,14 @@ public class AttendanceRecognitionService {
             }
             // Fallback to any 128-d embeddings
             student.getFaceEmbeddings().stream()
-                    .map(com.classsight.entity.StudentFaceEmbedding::getEmbedding)
+                    .map(this::resolveReference)
                     .filter(java.util.Objects::nonNull)
                     .filter(embedding -> embedding.size() == 128)
                     .forEach(embeddings::add);
         }
-        if (embeddings.isEmpty() && student.getFaceEmbedding() != null && student.getFaceEmbedding().size() == 128) {
-            embeddings.add(student.getFaceEmbedding());
+        List<Double> primary = primaryEmbeddingFor(student);
+        if (embeddings.isEmpty() && primary != null && primary.size() == 128) {
+            embeddings.add(primary);
         }
         return embeddings;
     }

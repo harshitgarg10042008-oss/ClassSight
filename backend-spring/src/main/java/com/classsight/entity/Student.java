@@ -36,6 +36,21 @@ public class Student extends TenantScopedEntity {
     @Column(name = "face_embedding")
     private List<Double> faceEmbedding;
 
+    // B3: AES-256-GCM envelope columns for the legacy primary embedding.
+    // Plaintext `face_embedding` is NULL for all new writes and is nulled by
+    // the verified backfill for legacy rows.
+    @Column(name = "face_embedding_ciphertext")
+    private byte[] faceEmbeddingCiphertext;
+
+    @Column(name = "face_embedding_nonce")
+    private byte[] faceEmbeddingNonce;
+
+    @Column(name = "face_embedding_key_id", length = 64)
+    private String faceEmbeddingKeyId;
+
+    @Column(name = "face_embedding_sha256", columnDefinition = "char(64)")
+    private String faceEmbeddingSha256;
+
     @Column(name = "face_photo_path", columnDefinition = "text")
     private String facePhotoPath;
 
@@ -132,6 +147,42 @@ public class Student extends TenantScopedEntity {
 
     public void setFaceEmbedding(List<Double> faceEmbedding) {
         this.faceEmbedding = faceEmbedding;
+    }
+
+    public byte[] getFaceEmbeddingCiphertext() {
+        return faceEmbeddingCiphertext;
+    }
+
+    public void setFaceEmbeddingCiphertext(byte[] faceEmbeddingCiphertext) {
+        this.faceEmbeddingCiphertext = faceEmbeddingCiphertext;
+    }
+
+    public byte[] getFaceEmbeddingNonce() {
+        return faceEmbeddingNonce;
+    }
+
+    public void setFaceEmbeddingNonce(byte[] faceEmbeddingNonce) {
+        this.faceEmbeddingNonce = faceEmbeddingNonce;
+    }
+
+    public String getFaceEmbeddingKeyId() {
+        return faceEmbeddingKeyId;
+    }
+
+    public void setFaceEmbeddingKeyId(String faceEmbeddingKeyId) {
+        this.faceEmbeddingKeyId = faceEmbeddingKeyId;
+    }
+
+    public String getFaceEmbeddingSha256() {
+        return faceEmbeddingSha256;
+    }
+
+    public void setFaceEmbeddingSha256(String faceEmbeddingSha256) {
+        this.faceEmbeddingSha256 = faceEmbeddingSha256;
+    }
+
+    public void setFaceEmbeddings(List<StudentFaceEmbedding> faceEmbeddings) {
+        this.faceEmbeddings = faceEmbeddings;
     }
 
     public List<StudentFaceEmbedding> getFaceEmbeddings() {

@@ -46,8 +46,10 @@ public class StudentResponse {
         this.dateOfBirth = student.getDateOfBirth();
         this.active = student.getActive();
         long validReferences = student.getFaceEmbeddings() == null ? 0 : student.getFaceEmbeddings().stream()
-                .filter(reference -> isValidEmbedding(reference.getEmbedding())).count();
-        if (validReferences == 0 && isValidEmbedding(student.getFaceEmbedding())) validReferences = 1;
+                .filter(StudentResponse::hasStoredEmbedding).count();
+        if (validReferences == 0 && hasStoredEmbedding(student.getFaceEmbedding(),
+                student.getFaceEmbeddingCiphertext(), student.getFaceEmbeddingNonce(),
+                student.getFaceEmbeddingKeyId(), student.getFaceEmbeddingSha256())) validReferences = 1;
         this.hasFaceEmbedding = validReferences > 0;
         this.faceRegistered = this.hasFaceEmbedding;
         this.embeddingCount = Math.toIntExact(validReferences);
@@ -74,6 +76,32 @@ public class StudentResponse {
         classSectionIds = new ArrayList<>(sections.keySet());
         classSectionNames = new ArrayList<>(sections.values());
         subjectIds = subjectIds.stream().distinct().toList();
+    }
+
+    /**
+     * A row "has" an embedding when it carries a valid legacy plaintext vector
+     * OR a complete ciphertext envelope (B3 encryption at rest). Raw embedding
+     * bytes are never exposed through this DTO.
+     */
+    private static boolean hasStoredEmbedding(com.classsight.entity.StudentFaceEmbedding reference) {
+        if (reference == null) {
+            return false;
+        }
+        return isValidEmbedding(reference.getEmbedding())
+                || hasCiphertext(reference.getEmbeddingCiphertext(), reference.getEmbeddingNonce(),
+                        reference.getEmbeddingKeyId(), reference.getEmbeddingSha256());
+    }
+
+    private static boolean hasStoredEmbedding(List<Double> plaintext, byte[] ciphertext, byte[] nonce,
+                                              String keyId, String sha256) {
+        return isValidEmbedding(plaintext)
+                || hasCiphertext(ciphertext, nonce, keyId, sha256);
+    }
+
+    private static boolean hasCiphertext(byte[] ciphertext, byte[] nonce, String keyId, String sha256) {
+        return ciphertext != null && ciphertext.length > 0 && nonce != null && nonce.length > 0
+                && keyId != null && !keyId.isBlank()
+                && sha256 != null && sha256.length() == 64;
     }
 
     private static boolean isValidEmbedding(List<Double> embedding) {
