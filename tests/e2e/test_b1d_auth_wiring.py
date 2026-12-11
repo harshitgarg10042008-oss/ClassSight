@@ -68,6 +68,27 @@ def _cleanup_rtc():
         tid BIGINT;
     BEGIN
         FOR tid IN SELECT id FROM public.tenants WHERE name LIKE 'RTC_%' LOOP
+            DELETE FROM public.attendance_disputes WHERE tenant_id = tid;
+            DELETE FROM public.attendance_override_audit WHERE tenant_id = tid;
+            DELETE FROM public.late_capture_audit WHERE tenant_id = tid;
+            DELETE FROM public.erp_sync_audits WHERE tenant_id = tid;
+            DELETE FROM public.erp_sync_records WHERE tenant_id = tid;
+            DELETE FROM public.attendance_records WHERE tenant_id = tid;
+            DELETE FROM public.attendance_sessions WHERE tenant_id = tid;
+            DELETE FROM public.class_sessions WHERE tenant_id = tid;
+            DELETE FROM public.timetable_slots WHERE tenant_id = tid;
+            DELETE FROM public.student_leaves WHERE tenant_id = tid;
+            DELETE FROM public.teacher_leaves WHERE tenant_id = tid;
+            DELETE FROM public.student_enrollments WHERE tenant_id = tid;
+            DELETE FROM public.student_face_embeddings WHERE tenant_id = tid;
+            DELETE FROM public.students WHERE tenant_id = tid;
+            DELETE FROM public.faculty_subject_assignments WHERE tenant_id = tid;
+            DELETE FROM public.cameras WHERE tenant_id = tid;
+            DELETE FROM public.class_sections WHERE tenant_id = tid;
+            DELETE FROM public.subjects WHERE tenant_id = tid;
+            DELETE FROM public.rooms WHERE tenant_id = tid;
+            DELETE FROM public.holidays WHERE tenant_id = tid;
+            DELETE FROM public.academic_terms WHERE tenant_id = tid;
             DELETE FROM public.email_outbox WHERE tenant_id = tid;
             DELETE FROM public.email_verification_tokens WHERE tenant_id = tid;
             DELETE FROM public.password_reset_tokens WHERE tenant_id = tid;

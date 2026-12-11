@@ -73,9 +73,12 @@ def _cleanup_rtc():
         SELECT array_agg(id) INTO rtc_students FROM public.students
             WHERE roll_number LIKE 'RTC\\_%';
         IF rtc_students IS NOT NULL THEN
+            DELETE FROM public.attendance_disputes WHERE student_id = ANY(rtc_students);
+            DELETE FROM public.attendance_override_audit WHERE student_id = ANY(rtc_students);
             DELETE FROM public.attendance_records WHERE student_id = ANY(rtc_students);
             DELETE FROM public.student_enrollments WHERE student_id = ANY(rtc_students);
             DELETE FROM public.student_face_embeddings WHERE student_id = ANY(rtc_students);
+            DELETE FROM public.student_leaves WHERE student_id = ANY(rtc_students);
             DELETE FROM public.students WHERE id = ANY(rtc_students);
         END IF;
         DELETE FROM public.auth_events

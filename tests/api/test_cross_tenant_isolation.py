@@ -68,7 +68,9 @@ def _cleanup_rtc():
         DELETE FROM public.invites WHERE tenant_id = tid OR email ILIKE 'rtc_%';
         DELETE FROM public.join_requests WHERE tenant_id = tid OR email ILIKE 'rtc_%';
         DELETE FROM public.auth_events WHERE username_attempted ILIKE 'rtc_%' OR (tid IS NOT NULL AND tenant_id = tid);
-        DELETE FROM public.users WHERE username LIKE 'RTC_%' OR (tid IS NOT NULL AND tenant_id = tid);
+        DELETE FROM public.users
+        WHERE username ILIKE 'rtc_%' OR email ILIKE 'rtc_%'
+           OR (tid IS NOT NULL AND tenant_id = tid);
         DELETE FROM public.tenants WHERE name LIKE 'RTC_%' OR slug = 'rtc-tenant-b';
     END $$;
     """)
