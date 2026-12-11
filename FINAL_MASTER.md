@@ -1,0 +1,59 @@
+# FINAL_MASTER.md
+
+## STATUS TABLE
+| stage | status | HEAD | tag | CI run # | key test totals |
+|---|---|---|---|---|---|
+| B1c | DONE | d232949 | v0.5.0-alpha.3 | 48736304562 (5/5 success) | face 17, face-eval 24, Maven 67, api 26x2, e2e 4, FE typecheck+build PASS |
+| B1d | DONE | bf309a8 | v0.5.0-alpha.4 | 48741265963 (5/5 success) | api 26, e2e 9, FE typecheck+build PASS |
+| B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | pending | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
+| B2 | DONE | fb6b4f3 (pushed) | v0.5.0-alpha.6 | 48795384804 (5/5 success) | Maven 96 PASS, API 33x2 PASS, e2e 14x2 PASS, frontend typecheck+build PASS |
+| B4 | NOT STARTED | pending | pending | pending | pending |
+| B5 | NOT STARTED | pending | pending | pending | pending |
+
+## STAGE B3 - privacy and security
+
+1) Built: AES-256-GCM envelope encryption for legacy and multi-reference embeddings; consent lifecycle and withdrawal; tenant retention purge and reports; student export/delete rights; backup compose services; and the wired admin student privacy UI.
+2) Migrations: V27 embedding ciphertext/nonce/key/sha256 columns; V28 consent fields and B3 auth-event types; V29 purge reports and tenant retention settings; V30 SHA-256 column width fix; dev DB PASS; empty DB PASS.
+3) Endpoints/screens: consent withdraw, guardian-consent record, student export, student delete, retention dry-run/run; `/app/admin/students` with active/withdrawn status, withdraw, export, typed-delete, and guardian actions.
+4) Tests before->after: face-service 17->17 PASS; face-eval 24->24 PASS; Maven 67->91 PASS; tests/api 26->32 PASS x2; tests/e2e 9->13 PASS x2; frontend typecheck+build PASS. Existing capture fixtures and encrypted gallery verification preserve recognition behavior.
+5) Live checks: consent withdrawal purges embeddings/photos and writes audit event PASS; gallery excludes non-consented students PASS; export ZIP excludes biometric material PASS; delete and cross-tenant 404 PASS; retention dry-run/real run PASS; RTC cleanup PASS; backup restore proof PASS.
+6) NOT VERIFIED: real-world biometric accuracy and external SMTP delivery (Mailpit remains the dev provider). NOT BUILT: MinIO server-side envelope encryption is outside application scope.
+7) Rollback: dump pre-b3-20261211-1337.sql; git revert 07e323d and 5b0aeb0 in reverse; no force-push.
+8) Commits: dc890af, ee8a2c4, 6434727, 4fa4614, f289d13, 07e323d, 5b0aeb0. Tag: before-b3, v0.5.0-alpha.5 (after CI gate).
+9) Evidence: `.work/logs/b3/`, `.work/b3/DESIGN.md`, and `db-dumps/pre-b3-20261211-1337.sql`.
+
+## STAGE B2 - plans, billing model, notifications, audit and TOTP
+
+1) Built: canonical backend plan catalogue served by `/public/plans`; tenant plan/usage and server-side quotas/features; model-only subscription and owner plan changes; tenant-scoped notification preferences and scheduled email/stub generation; append-only audit log; encrypted TOTP enrollment, challenge, recovery codes, lockout and optional institution-admin enforcement; wired pricing, plan, audit, notifications and 2FA screens.
+2) Migrations: V31 adds plan/subscription, notification, audit and TOTP schema plus student email; V32 aligns TOTP hash column types and safely handles the actor FK during tenant/user deletion. No prior migrations edited. Dev database migrated through V32.
+3) Tests: Maven 96/96 PASS; `tests/api` 33/33 PASS twice; `tests/e2e` 14/14 PASS twice; B2 targeted API and browser tests pass after scoped Mailpit cleanup changes. Frontend typecheck, `test:plans`, `test:owner-config` and production build PASS.
+4) Live checks: plan catalog/default Essential, owner upgrade and owner-only authorization, paymentTaken=false, tenant plan/usage, preferences and stub labels, tenant audit query, encrypted TOTP, required-admin policy, challenge replay rejection and recovery login. Cookie-based owner writes remain CSRF protected; explicit Bearer owner writes work. RTC test tenants, users, DB rows and only RTC-prefixed Mailpit messages are removed by cleanup.
+5) Operational safety: plan-change tenant context remains bound through JPA commit; audit search uses typed criteria rather than nullable native binds; audit trigger remains append-only except nested actor-FK nulling and tenant cascade.
+6) Not built/verified: no real payment gateway, card handling, SMS or WhatsApp delivery; no external SMTP provider test (Mailpit only). Prices remain null placeholders.
+7) Rollback: dump `C:\Users\vishe\OneDrive\Desktop\Goal\db-dumps\pre-b2-20261211-1736.sql`; after commit use normal `git revert` (never edit V31/V32 or force-push shared history).
+8) Commit/push/tag: implementation commit `fb6b4f3` pushed to `main`; CI run 48795384804 passed 5/5; annotated tag `v0.5.0-alpha.6` pushed to the same commit.
+9) Evidence: `.work/logs/b2/` and `.work/b2/DESIGN.md`.
+
+## STAGE B1c - institution signup, email verification, forgot/reset, invites, join requests
+
+1) Built: Mailpit compose service (SMTP 1025 internal, UI :8025); spring-boot-starter-mail + transactional email_outbox (PENDING/SENT/FAILED, retry+backoff, scheduled sender, cleanup job, raw tokens only AES-256-GCM-encrypted in secret_ciphertext, never in payload/logs); signup/verify/resend/forgot/reset/accept-invite/invite-info/join-request public endpoints; admin invites CRUD+resend and join-request approve/reject; unverified login = generic 401; new auth_events types; rate limits per IP+email; ProdConfigValidator mail guards.
+2) Migrations: V23 email_outbox+token tables+users.email_verified+auth_events types | V24 invites | V25 join_requests | V26 token_hash CHAR->VARCHAR fix | dev DB PASS | empty DB PASS (26/26).
+3) Endpoints: POST /auth/signup, /auth/verify-email, /auth/resend-verification, /auth/forgot-password, /auth/reset-password, /auth/accept-invite, GET /auth/invite-info, GET /auth/institutions/lookup, POST /auth/join-request; admin: /admin/invites (POST/GET/DELETE/{id}/resend), /admin/join-requests (GET, /{id}/approve, /{id}/reject). No frontend changes (B1d).
+4) Tests before->after: face-service 17->17, face-eval 24->24, Maven 52->67, tests/api 13->26 (x2 runs both PASS), tests/e2e 4->4, FE typecheck+build PASS (demo on/off, /admin+/owner 404 unset). CI run 48736304562 all 5 jobs success.
+5) Live checks: signup->verify->login new tenant sees no Demo data PASS; unverified 401 identical PASS; duplicate indistinguishable PASS; forgot known/unknown identical PASS; reset revokes refresh+old pw fails PASS; token reuse/garbage/expired generic PASS; invite->accept->login PASS; HOD cannot invite admin PASS; foreign-tenant ids 404 PASS; join approve/reject PASS; 429+Retry-After PASS; SMTP-down signup 201 + outbox drains PASS.
+6) NOT VERIFIED: real SMTP provider delivery (Mailpit only, by design). NOT BUILT: none.
+7) Rollback: dump C:/Users/vishe/OneDrive/Desktop/Goal/db-dumps/pre-b1c-20261211-1205.sql; git revert d232949..6636b8a range; no force-push.
+8) Commits: 6636b8a, aff850f, 2cdc36f, dcdcf0c, d232949. Tags: before-b1c (7b0f7c8), v0.5.0-alpha.3.
+9) Evidence: .work/logs/b1c/ (00_recovery, flyway_empty_v26_*, flyway_migrate/info, 11_* regression logs), .work/b1c/DESIGN.md.
+
+## STAGE B1d - wire the frontend auth pages
+
+1) Built: all B1c auth flows wired in frontend-next (signup wizard->POST /auth/signup, verify-email ?token + resend, resend-verification page, forgot/reset ?token, accept-invite ?token with invite-info, join-institution lookup+request); MailpitHint dev-only; admin live screens /app/admin/{invites,join-requests,auth-events,users}; AppShell "Log out of all devices"; preview banners removed only on wired pages.
+2) Migrations: none (frontend-only stage).
+3) Screens/endpoints: api.ts +20 typed methods; new routes /resend-verification, /join-institution, /app/admin/*; i18n en+hi keys; NEXT_PUBLIC_DEV_HINTS env.
+4) Tests before->after: face 17->17, face-eval 24->24, Maven 67->67, api 26 PASS, e2e 4->9 (new test_b1d_auth_wiring.py 5 tests), FE typecheck+build PASS. CI 48741265963 5/5.
+5) Live checks: signup>Mailpit verify>login>/app admin PASS; UI invite->accept->login PASS; forgot>reset>old pw fails PASS; join request>approve>accept PASS; garbage token generic failure PASS.
+6) NOT VERIFIED: none new. NOT BUILT: admin users list endpoint absent -> unlock-by-ID screen with honest notice; HOD role-limited invite UI mirrors backend 403s.
+7) Rollback: git revert 9fa9507..bf309a8; no DB changes.
+8) Commits: 9fa9507, 5c95e83, bf309a8. Tags: before-b1d (d232949), v0.5.0-alpha.4.
+9) Evidence: .work/logs/b1d/ (12_fe_typecheck, 12_fe_build, 12_e2e, 13_api, 13_manual_flow), .work/b1d/DESIGN.md.
