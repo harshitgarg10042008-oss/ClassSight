@@ -1,7 +1,7 @@
 import type { SectionSpec } from './workspace-admin';
 
 const HONESTY = [
-  'Face embeddings are not yet encrypted at rest.',
+  'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.',
   'Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action.',
   'Demo mode, nothing was sent.',
 ];
@@ -358,14 +358,14 @@ export const portalSections: SectionSpec[] = [
     columns: ['Item', 'Detail', 'State'],
     rows: [
       ['Face reference', 'One enrolment photo per subject', 'Stored'],
-      ['Encryption at rest', 'Face embeddings are not yet encrypted at rest', 'Open gap'],
+      ['Encryption at rest', 'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.', 'Open gap'],
       ['Who can open photos', 'Faculty of record and administrators', 'Recorded'],
       ['Retention', 'End of term (institution setting)', 'Recorded'],
       ['Deletion', 'Request from this portal; processed by the institution', 'Available'],
     ],
     emptyTitle: 'No privacy receipt',
     emptyBody: 'A receipt is created when you acknowledge biometric enrolment.',
-    notes: ['Face embeddings are not yet encrypted at rest.', ...HONESTY],
+    notes: ['Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.', ...HONESTY],
   },
   {
     id: 'timetable',

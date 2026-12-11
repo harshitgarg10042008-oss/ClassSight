@@ -68,7 +68,7 @@
 
 The following phrases are strictly enforced across UI components and documentation:
 
-1. **Face storage:** "Face embeddings are not yet encrypted at rest."
+1. **Face storage:** "Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption."
 2. **Auto-commit:** "Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action."
 3. **Accuracy figures:** "Simulated on LFW, NOT classroom accuracy."
 4. **Consent and legal:** "Designed to support consent workflows; legal text needs lawyer review."

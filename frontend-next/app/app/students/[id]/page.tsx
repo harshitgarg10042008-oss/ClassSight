@@ -110,7 +110,7 @@ export default function StudentDetailPage() {
               <div><strong>Vector Dimension:</strong> 128-d L2 Normalized</div>
               <div><strong>Samples Stored:</strong> {student.embeddingCount} reference angles</div>
               <div style={{ color: 'var(--tier-review-text)', fontWeight: 600, marginTop: 4 }}>
-                Notice: Face embeddings are not yet encrypted at rest.
+                Notice: Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
               </div>
             </div>
           </div>

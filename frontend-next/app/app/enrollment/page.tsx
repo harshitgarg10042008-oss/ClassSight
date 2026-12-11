@@ -368,7 +368,7 @@ export default function EnrollmentPage() {
           <h2 id="enrollment-honesty">Privacy &amp; Biometric Security Notice</h2>
         </div>
         <ul className="honesty-list">
-          <li>Face embeddings are not yet encrypted at rest.</li>
+          <li>Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.</li>
           <li>
             Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action.
           </li>

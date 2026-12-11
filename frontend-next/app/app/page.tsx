@@ -626,7 +626,7 @@ function TeacherPage({ authFetch, getCsrf }: {
                 ))}
               </ul>
               <p className="hint" style={{marginTop:10,fontSize:12}}>
-                Checklist items are UI-PREVIEW only. Face embeddings are not yet encrypted at rest.
+                Checklist items are UI-PREVIEW only. Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
               </p>
             </div>
           )}

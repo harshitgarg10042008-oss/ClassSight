@@ -45,7 +45,7 @@ export const seedNotices: Notice[] = [
   },
   {
     id: 'n6',
-    title: 'Face embeddings are not yet encrypted at rest',
+    title: 'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.',
     body: 'This is a standing disclosure, repeated here so it is never buried. Enrollment data is protected by access control only.',
     about: 'Security',
     received: 'Standing notice',

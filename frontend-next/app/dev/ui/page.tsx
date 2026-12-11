@@ -564,7 +564,7 @@ export default function UiKitchenSink() {
                     {
                       id: 'faq2',
                       title: 'Are biometric templates encrypted at rest?',
-                      content: 'Face embeddings are not yet encrypted at rest. The platform is designed to support consent workflows; legal text needs lawyer review.',
+                      content: 'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption. The platform is designed to support consent workflows; legal text needs lawyer review.',
                     },
                   ]}
                 />

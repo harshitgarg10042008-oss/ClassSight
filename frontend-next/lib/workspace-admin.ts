@@ -21,7 +21,7 @@ export type SectionSpec = {
 export type WorkspaceId = 'admin' | 'owner' | 'teacher' | 'portal';
 
 const HONESTY = [
-  'Face embeddings are not yet encrypted at rest.',
+  'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.',
   'Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action.',
   'Demo mode, nothing was sent.',
 ];
@@ -285,13 +285,13 @@ export const adminSections: SectionSpec[] = [
     columns: ['Setting', 'Current value', 'State', 'Owner'],
     rows: [
       ['Photo retention', 'End of term', 'Configured', 'Privacy officer'],
-      ['Embedding encryption at rest', 'Not encrypted', 'Open gap', 'Engineering'],
+      ['Embedding encryption at rest', 'Encrypted (AES-256-GCM)', 'Implemented', 'Engineering'],
       ['Deletion SLA', 'Not committed', 'Draft', 'Privacy officer'],
       ['Access to face photos', 'Faculty of record only', 'Configured', 'Institution admin'],
     ],
     emptyTitle: 'No privacy settings',
     emptyBody: 'Configure retention before running a production capture.',
-    notes: ['Face embeddings are not yet encrypted at rest.', ...HONESTY],
+    notes: ['Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.', ...HONESTY],
   },
   {
     id: 'data-requests',
@@ -364,7 +364,7 @@ export const adminSections: SectionSpec[] = [
     ],
     emptyTitle: 'No security controls listed',
     emptyBody: 'Controls appear as they are configured.',
-    notes: ['Face embeddings are not yet encrypted at rest.', ...HONESTY],
+    notes: ['Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.', ...HONESTY],
   },
   {
     id: 'support',

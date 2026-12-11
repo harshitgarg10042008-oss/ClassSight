@@ -57,7 +57,7 @@ export function AuthShell({
         </div>
 
         <div className="cs-auth-brand-footer">
-          <span>Face embeddings are not yet encrypted at rest.</span>
+          <span>Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.</span>
           <span>Designed to support consent workflows; legal text needs lawyer review.</span>
         </div>
       </aside>

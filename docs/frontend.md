@@ -120,7 +120,7 @@ The complete application manifest contains **137 routes** (including the public 
 ## Honesty and Honesty Disclosures
 
 The following verbatim phrases are enforced across all interior and public views:
-1. **Face embeddings:** "Face embeddings are not yet encrypted at rest."
+1. **Face embeddings:** "Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption."
 2. **Auto-commit rule:** "Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action."
 3. **Consent workflows:** "Designed to support consent workflows; legal text needs lawyer review."
 4. **Accuracy figures:** "Simulated on LFW, NOT classroom accuracy."

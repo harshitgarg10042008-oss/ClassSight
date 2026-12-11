@@ -434,7 +434,7 @@ npm run typecheck
 ### Environment variables (frontend)
 See `frontend-next/.env.example` for all variables. The `.env.development` file already has `NEXT_PUBLIC_DEMO_DATA=true` for local preview.
 
-> **Face embeddings:** Face embeddings are not yet encrypted at rest.  
+> **Face embeddings:** Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.  
 > **Auto-commit:** Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action.
 
 See `docs/frontend.md` for full design-system, shell, and route documentation.

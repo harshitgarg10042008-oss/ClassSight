@@ -645,7 +645,7 @@ export default function HomePage() {
             </div>
             <div className="cs-trust-card">
               <h4>Security Transparency</h4>
-              <p>Face embeddings are not yet encrypted at rest. We store Manhattan distance feature vectors, not raw high-resolution facial scans.</p>
+              <p>Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption. We store Manhattan distance feature vectors, not raw high-resolution facial scans.</p>
             </div>
             <div className="cs-trust-card">
               <h4>Realistic Accuracy Expectations</h4>
@@ -745,7 +745,7 @@ export default function HomePage() {
                 {
                   id: 'faq-4',
                   title: 'Are biometric templates encrypted at rest?',
-                  content: 'Face embeddings are not yet encrypted at rest. They are stored as normalized numerical embedding vectors in isolated PostgreSQL tables rather than identifiable photographs.',
+                  content: 'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption. They are stored as normalized numerical embedding vectors in isolated PostgreSQL tables rather than identifiable photographs.',
                 },
                 {
                   id: 'faq-5',

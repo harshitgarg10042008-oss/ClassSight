@@ -104,7 +104,7 @@ Review dispute resolution in workspace: app/teacher/disputes`,
 This email confirms that facial feature template enrollment has been completed for your academic attendance profile.
 • Template Type: 128-dimensional numerical feature embedding vector.
 • Raw Photos Stored: None (deleted following embedding extraction).
-• Security Note: Face embeddings are not yet encrypted at rest.
+• Security Note: Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
 • Retention Period: Current academic year + 6 months, after which records are purged.
 • Data Rights: You may request complete erasure or inspect your Privacy Receipt anytime at /portal/privacy-receipt.`,
     },

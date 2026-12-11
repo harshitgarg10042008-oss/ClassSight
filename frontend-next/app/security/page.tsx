@@ -16,7 +16,7 @@ export default function SecurityPage() {
             <strong>Faculty Review Requirement:</strong> Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action.
           </li>
           <li>
-            <strong>Encryption Status:</strong> Face embeddings are not yet encrypted at rest.
+            <strong>Encryption Status:</strong> Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
           </li>
           <li>
             <strong>Consent Workflows:</strong> Designed to support consent workflows; legal text needs lawyer review. Guardian consent is required for minor students.

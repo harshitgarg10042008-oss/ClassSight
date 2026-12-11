@@ -10,7 +10,7 @@ export default function StudentDataNoticePage() {
           <strong>Guardian Consent:</strong> Guardian consent is strictly required for minor students under 18 years of age prior to any facial template enrollment.
         </p>
         <p>
-          Designed to support consent workflows; legal text needs lawyer review. Face embeddings are not yet encrypted at rest.
+          Designed to support consent workflows; legal text needs lawyer review. Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
         </p>
         <p>
           Students or their authorized legal guardians may request an itemized Privacy Receipt (D20) or submit a full data erasure request at any time through their institutional administration.

@@ -37,7 +37,7 @@ export default function OnboardingPage() {
   const [className, setClassName] = useState('CS-101 Data Structures');
   const [teacherEmail, setTeacherEmail] = useState('faculty1@apex.edu');
   const [consentDraft, setConsentDraft] = useState(
-    'Students agree to facial feature matching for class attendance. Guardian consent is required for minors. Designed to support consent workflows; legal text needs lawyer review. Face embeddings are not yet encrypted at rest.'
+    'Students agree to facial feature matching for class attendance. Guardian consent is required for minors. Designed to support consent workflows; legal text needs lawyer review. Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.'
   );
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifyDefaulters, setNotifyDefaulters] = useState(true);

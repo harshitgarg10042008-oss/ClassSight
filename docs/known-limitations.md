@@ -18,5 +18,5 @@
 - Legal pages are draft templates with placeholders and require legal review.
 - Prices and plan limits remain unset; null prices render as "Contact us".
 - Notifications, retention controls, SSO, liveness, and external ERP integrations are not complete product workflows.
-- Face embeddings are currently not encrypted at rest.
+- Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.
 - The frontend does not provide dark mode.
