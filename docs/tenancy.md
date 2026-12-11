@@ -56,3 +56,11 @@ ClassSight isolates every institution ("tenant") at the database, repository, se
    - Return `404` (`ResponseEntity.notFound().build()` or `ResourceNotFoundException`) when an ID lookup or foreign reference is absent in the caller's tenant.
 4. **Tests**:
    - Add unit/controller scoping tests in `backend-spring/src/test` and cross-tenant isolation assertions in `tests/api/test_cross_tenant_isolation.py` using the `RTC_` prefix with full cleanup.
+
+## B1c Additions — Signup Tenants, Invites & Join Requests
+
+- **Self-service signup creates a tenant**: `POST /auth/signup` inserts a new `tenants` row (`ACTIVE`, collision-safe `slug` = slugified institution name + random suffix, retried on unique violation inside a `REQUIRES_NEW` transaction) and the first `INSTITUTION_ADMIN` user bound to it. The new tenant sees none of Demo Institution's data — every tenant-owned table is filtered by `tenant_id` as in B1a.
+- **`email_verification_tokens` / `password_reset_tokens`** carry a nullable `tenant_id` FK copied from the owning user (used for tenant-scoped audit only; lookups are by global unique `token_hash`). They are plain entities — token possession is the capability, so no tenant filter is applied on the public verify/reset paths.
+- **`invites` and `join_requests` are `TenantScopedEntity`s** (`tenant_id NOT NULL`): repository filters + `TenantGuard` make foreign-tenant IDs return 404 on every `/admin/**` endpoint. `email_outbox.tenant_id` is nullable metadata only (the outbox entity is deliberately NOT tenant-scoped so the scheduled sender can drain all tenants' mail without a `TenantContext`).
+- **Invite acceptance** runs without a `TenantContext` (public endpoint): the invite row is located by `token_hash`, and the created `User` is pinned to `invite.tenant_id` explicitly — the user can then only ever see their own tenant's data.
+- **Join requests** are submitted against a public slug lookup (`/auth/institutions/lookup`, ACTIVE tenants only); approval creates a normal tenant-scoped invite, so the accepted user lands inside the requesting tenant.

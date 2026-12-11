@@ -82,3 +82,48 @@ Because `cs_access` (`SameSite=Lax`, `Path=/`) and `cs_refresh` (`SameSite=Stric
 - **Refresh token theft**: mitigated by `HttpOnly` + `SameSite=Strict` + `Path=/auth`, SHA-256 hashing at rest, and family-wide revocation on reuse outside the 10s race window.
 - **Account brute-force & enumeration**: mitigated by per-IP and per-username Bucket4j rate limits, 5-attempt lockout, and constant-time dummy BCrypt matching with identical `401` responses.
 - **Misconfigured production deployment**: mitigated by `ProdConfigValidator`, which refuses to boot under `--spring.profiles.active=prod` if default secrets/passwords, `COOKIE_SECURE=false`, or wildcard CORS (`*`) are present, and `@Profile("!prod")` on `DataSeeder`.
+
+---
+
+# B1c — Signup, Email Verification, Password Reset, Invites, Join Requests
+
+## Self-Service Flows (all public, permitAll, rate-limited, enumeration-safe)
+
+| Endpoint | Behavior | TTL / Limits |
+|---|---|---|
+| `POST /auth/signup` | Creates ACTIVE tenant (slug = slugified name + random suffix, retried on unique violation) + first `INSTITUTION_ADMIN` (`email_verified=false`). **Always `201 {"status":"accepted"}`** for success and duplicates; duplicate email/username queues an `account-exists` email to the *existing* address and creates nothing. Password policy violations return `400`. | Signup tokens: verification 24h. Rate limit: 5/h per IP + 3/h per email. |
+| `POST /auth/verify-email` | Single-use token; sets `email_verified=true`; `EMAIL_VERIFIED` event. Invalid/expired/used → same `400 {"code":"INVALID_TOKEN"}`. | Token 24h. |
+| `POST /auth/resend-verification` | Always `202`; sends only if user exists and is unverified; invalidates older tokens; `VERIFICATION_RESENT` event. | 10/h IP + 3/h email. |
+| `POST /auth/forgot-password` | Always identical `202`; if user exists: 60-min reset token + email + `PASSWORD_RESET_REQUESTED`. | 5/h IP + 3/h email. |
+| `POST /auth/reset-password` | Policy check → new BCrypt (`PasswordUpgradeService.encodeStrong`), token consumed, **all refresh families revoked**, lockout cleared, `PASSWORD_RESET_DONE` + password-changed email. | Token 60min, single-use. |
+| `POST /auth/accept-invite` | Creates user in invite's tenant with invited role, `email_verified=true`; invite → `ACCEPTED`; `INVITE_ACCEPTED` + welcome email. `400 INVALID_TOKEN` generic. | Invite token 7 days, single-use. |
+| `GET /auth/invite-info?token=` | Returns `{tenantName, role, emailMasked}` or generic `400`. | — |
+| `GET /auth/institutions/lookup?slug=` | `{name, slug}` for ACTIVE tenant else `404`. | — |
+| `POST /auth/join-request` | PENDING row (TEACHER/STUDENT only); duplicate PENDING same tenant+email collapses silently (still `202`); emails tenant `INSTITUTION_ADMIN`/`HOD` users; `JOIN_REQUESTED` event. | 10/h IP + 5/h email. |
+
+Unverified users get the **same generic 401** as wrong passwords at login (real BCrypt match runs first, so timing parity holds); a `LOGIN_FAIL` event is recorded.
+
+## Admin Endpoints
+
+- `POST/GET /admin/invites`, `DELETE /admin/invites/{id}` (→ `REVOKED` + `INVITE_REVOKED`), `POST /admin/invites/{id}/resend` (rotates token, extends expiry to now+7d, re-PENDINGs `EXPIRED`). `INSTITUTION_ADMIN` may invite any of `INSTITUTION_ADMIN/HOD/TEACHER/STUDENT`; `HOD` only `TEACHER/STUDENT` (403 otherwise). `PLATFORM_OWNER` can never be invited.
+- `GET /admin/join-requests?status=`, `POST /admin/join-requests/{id}/approve` (creates + emails invite via `join-approved` template, `JOIN_REQUEST_APPROVED`), `POST /admin/join-requests/{id}/reject {note?}` (`JOIN_REQUEST_REJECTED` + rejection email).
+- Cross-tenant IDs return **404** (TenantAware repository + TenantGuard).
+
+## Token & Password Rules
+
+- All tokens: 256-bit `SecureRandom` → Base64URL; only **SHA-256 hex** stored (`token_hash`/`CHAR(64) UNIQUE`); constant-time compare (`MessageDigest.isEqual`); one active token per user+purpose (reissue invalidates older ones); atomic `markUsedIfUnused` claim prevents replay races.
+- Password policy: ≥10 chars, small common-password denylist, never equal to email/local-part/username (case-insensitive, NFKC-normalized).
+
+## Email Outbox & Mailpit
+
+- All mail flows through `email_outbox` (PENDING/SENT/FAILED, attempts, `next_attempt_at` exponential backoff, batch sender every `MAIL_SENDER_INTERVAL_MS`). SMTP failure never fails the request; rows mark `FAILED` after `MAIL_MAX_ATTEMPTS` (default 5).
+- `payload` JSONB holds **no secrets**; the raw token is stored AES-256-GCM-encrypted in `secret_ciphertext` (key `MAIL_TOKEN_ENCRYPTION_KEY`, dev default refused under `prod`) and decrypted only in memory at send time. Bodies/tokens are never logged.
+- Dev mail lands in **Mailpit** (`docker compose up -d mailpit`, UI `http://localhost:8025`, SMTP `mailpit:1025` internal). Live tests read `http://localhost:8025/api/v1/messages`.
+
+## New `auth.rate-limit.*` Keys
+
+`signup-ip/email`, `reset-ip/email` (forgot-password), `resend-ip/email`, `join-ip/email` — each `*-capacity`/`*-window` pair; defaults: signup 5/h IP + 3/h email, reset 5/h IP + 3/h email, resend 10/h IP + 3/h email, join 10/h IP + 5/h email (windows `1h`).
+
+## New `auth_events` Types
+
+`SIGNUP`, `EMAIL_VERIFIED`, `VERIFICATION_RESENT`, `PASSWORD_RESET_REQUESTED`, `PASSWORD_RESET_DONE`, `INVITE_CREATED`, `INVITE_REVOKED`, `INVITE_ACCEPTED`, `JOIN_REQUESTED`, `JOIN_REQUEST_APPROVED`, `JOIN_REQUEST_REJECTED` (V23 extends the CHECK constraint; the original 8 remain).

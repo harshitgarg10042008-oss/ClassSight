@@ -108,6 +108,7 @@ class AuthLockoutRateLimitPasswordTest {
         teacher.setTenantId(1L);
         teacher.setEnabled(true);
         teacher.setPassword(new BCryptPasswordEncoder(10).encode("teacher123"));
+        teacher.setEmailVerified(true);
 
         tenantA = new Tenant();
         tenantA.setId(1L);

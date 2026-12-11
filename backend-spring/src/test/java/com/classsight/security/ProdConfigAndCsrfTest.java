@@ -87,7 +87,10 @@ class ProdConfigAndCsrfTest {
                         "--attendance.capture.minio.secret-key=strong-prod-minio-key-9876",
                         "--spring.rabbitmq.password=strong-prod-rabbit-pass-9876",
                         "--auth.cookie.secure=true",
-                        "--app.cors.allowed-origins=https://app.classsight.example"
+                        "--app.cors.allowed-origins=https://app.classsight.example",
+                        "--spring.mail.host=smtp.provider.example.org",
+                        "--mail.from=noreply@mail.provider.io",
+                        "--app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!"
                 )) {
             assertTrue(ctx.isActive());
             assertNotNull(ctx.getBean(ProdConfigValidator.class));
