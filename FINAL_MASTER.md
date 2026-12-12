@@ -5,7 +5,7 @@
 |---|---|---|---|---|---|
 | B1c | DONE | d232949 | v0.5.0-alpha.3 | 48736304562 (5/5 success) | face 17, face-eval 24, Maven 67, api 26x2, e2e 4, FE typecheck+build PASS |
 | B1d | DONE | bf309a8 | v0.5.0-alpha.4 | 48741265963 (5/5 success) | api 26, e2e 9, FE typecheck+build PASS |
-| B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | pending | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
+| B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | 48778604677 (5/5 success) | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
 | B2 | DONE | fb6b4f3 (pushed) | v0.5.0-alpha.6 | 48795384804 (5/5 success) | Maven 96 PASS, API 33x2 PASS, e2e 14x2 PASS, frontend typecheck+build PASS |
 | B4 | DONE | a2a0acb | v0.5.0-alpha.7 | 48810626045 (5/5 success) | Maven 99, API 34, e2e 15, B4 RTC API x2, frontend checks PASS |
 | B5 | DONE | 24d47b7 | v0.5.0-beta.1 | main 48939713290 (5/5); release 48940134961 (5/5) | face 17, face-eval 24, Maven 100, API 34, E2E 15, frontend typecheck/build demo on/off, Flyway V33, Trivy PASS |
@@ -81,3 +81,53 @@
 7) Rollback: git revert 9fa9507..bf309a8; no DB changes.
 8) Commits: 9fa9507, 5c95e83, bf309a8. Tags: before-b1d (d232949), v0.5.0-alpha.4.
 9) Evidence: .work/logs/b1d/ (12_fe_typecheck, 12_fe_build, 12_e2e, 13_api, 13_manual_flow), .work/b1d/DESIGN.md.
+
+## DECISIONS MADE WITHOUT THE OWNER
+- Safest defaults: least privilege, active tenant isolation, generic authentication responses, no mail failure propagation, and reversible data/backup operations.
+- Null plan prices and the Noop/Sandbox billing providers remain intentional; no real payment or card data is supported.
+- SMS and WhatsApp are stub notification channels only and never report successful delivery.
+- Named ERP/LMS vendor connectors remain NOT BUILT; generic REST and CSV-compatible connector surfaces are not represented as vendor integrations.
+- Public tunnels, cloud hosting, public domain/TLS, real SMTP, hosted backups and external key custody remain disabled.
+- The private face-embedding keyring, consent, purge and retention code use conservative defaults; real legal wording requires independent review.
+
+## CONFIGURATION KEYS AND DEFAULTS
+- Secret keys: `POSTGRES_PASSWORD`, `JWT_SECRET`, `COOKIE_SECURE`, `CORS_ALLOWED_ORIGINS`, `ENCRYPTION_MASTER_KEYS`, `MAIL_TOKEN_ENCRYPTION_KEY`, `MINIO_SECRET_KEY`, `RABBITMQ_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`.
+- Production mail: `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ACTION_BASE_URL`.
+- Privacy: per-tenant capture/photo retention defaults to 30 days; encryption master keys use explicit key IDs and never expose a dev fallback under `prod`.
+- Plans: `essential` is the default for new tenants; Demo Institution uses `advanced`; plan limits and feature flags are backend-controlled.
+- Capture and face recognition thresholds remain unchanged from the frozen pipeline: MTCNN, 128-d projection seed 42, thresholds and tiers are not modified.
+
+## ACCEPTED RISKS
+| CVE/advisory | Reason | Review date |
+|---|---|---|
+| CVE-2026-47884 / CVE-2026-47890 (`spring-webmvc 6.2.19`) | Spring Boot 4 / Spring Framework 7 major migration is required; tracked for the frozen pipeline/backend upgrade. | 2027-01-31 |
+| CVE-2026-112393 (`Pillow 10.2.0`) | `facenet-pytorch 2.6.0` pins Pillow below 10.3; upgrading Pillow to 13 broke MTCNN decoding. | 2027-01-31 |
+
+No other unresolved CRITICAL/HIGH advisories were reported by the final configured Trivy gate.
+
+## KNOWN LIMITATIONS
+- Public trusted TLS, public domain/DNS, hosted deployment and external ingress are NOT VERIFIED.
+- Real SMTP delivery, SMS/WhatsApp providers and real payment gateways are NOT BUILT.
+- Webhooks and external integrations have only local receiver/API-key verification; no external vendor destination was tested.
+- Real-biometric accuracy, real-camera/RTSP validation and representative face-size matrices require authorized real-world testing.
+- MinIO capture photos do not have application-level encryption; host/object-storage encryption remains unverified.
+- Under-18 and guardian consent workflows need qualified legal review before real student data is used.
+- Backups are local/laptop-oriented; encrypted off-host storage and a hosted restore drill remain NOT VERIFIED.
+- Named ERP/LMS vendor integrations are NOT BUILT.
+
+## OWNER MANUAL ACTIONS
+- Choose production domain/TLS and public hosting, if any; no public tunnel or domain was created.
+- Choose pricing and payment timing; the current plan catalog has null prices and no payment provider.
+- Configure a real authenticated SMTP provider, verified sender and delivery monitoring.
+- Provision production database, MinIO, RabbitMQ, JWT, mail, Grafana and encryption secrets in a managed secret store; never reuse generated local throwaway values.
+- Complete encryption-key custody/rotation/recovery and hosted backup/restore exercises.
+- Obtain qualified legal review for consent, guardian consent, retention and biometric processing notices.
+- Create and test real approved faces/cameras before operational use; continue human review and do not use the demo accuracy as a production claim.
+- Review and update accepted security advisories before the 2027-01-31 review date.
+
+## RECOMMENDED NEXT STEPS
+- Perform a Spring Boot 4 / Spring Framework 7 migration in a separate branch and rerun the complete pipeline/face accuracy suite.
+- Migrate the recognition environment and Pillow combination in a controlled recalibration branch.
+- Complete an authorized representative face/retina accuracy study and real webcam/RTSP field test.
+- Add off-host encrypted backup automation and a recurring restore/drill test.
+- Select a real SMTP provider and, only if explicitly funded and approved, implement a real payment provider sandbox/production integration.
