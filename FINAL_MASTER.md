@@ -8,7 +8,7 @@
 | B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | pending | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
 | B2 | DONE | fb6b4f3 (pushed) | v0.5.0-alpha.6 | 48795384804 (5/5 success) | Maven 96 PASS, API 33x2 PASS, e2e 14x2 PASS, frontend typecheck+build PASS |
 | B4 | DONE | a2a0acb | v0.5.0-alpha.7 | 48810626045 (5/5 success) | Maven 99, API 34, e2e 15, B4 RTC API x2, frontend checks PASS |
-| B5 | IN PROGRESS | pending | pending | pending | face 17, face-eval 24, Maven 100, API 34, E2E 15, frontend typecheck/build demo on/off, Flyway V33, Trivy PASS |
+| B5 | DONE | 24d47b7 | v0.5.0-beta.1 | main 48939713290 (5/5); release 48940134961 (5/5) | face 17, face-eval 24, Maven 100, API 34, E2E 15, frontend typecheck/build demo on/off, Flyway V33, Trivy PASS |
 
 ## STAGE B4 - student/parent portals and ERP/LMS connector
 
@@ -31,7 +31,7 @@
 5) Security: final Trivy source/dependency scan reports 0 unresolved CRITICAL/HIGH vulnerabilities at the configured policy; previously accepted advisories remain individually listed in `.trivyignore` and `docs/security.md`.
 6) NOT VERIFIED / go-live blockers: public trusted TLS/domain, real SMTP delivery, public tunnel or hosted deployment, external encrypted backups/restore, legal review for real student/biometric use, and real student-face accuracy. The SMTP smoke host is deliberately non-deliverable; the production-like stack is laptop-only.
 7) B5 fixes: ensured the production script handles Docker's native stderr while restoring dev; added the missing Caddy `/public/*` proxy route and regression assertion for `/public/plans`; pinned the provisioned Grafana datasource UID to the dashboard's expected value and verified it through Grafana's API; preserved the localhost API fallback for empty development env values without reintroducing localhost in production.
-8) Commit/CI/tag: pending local commit and push; tag only after public `main` CI and tagged release workflow pass 5/5.
+8) Commit/CI/tag: implementation commit `24d47b7` pushed to `main`; public CI run `48939713290` passed all five jobs; annotated tag `v0.5.0-beta.1` points to the same commit; tagged release workflow `48940134961` passed all five jobs (backend, face-service, frontend, dependency-scan, build-images).
 9) Evidence: `.work/logs/b5/`, `.work/b5/DESIGN.md`, `docs/deployment.md`, and B5 updates in `docs/operations.md` and `docs/security.md`.
 
 ## STAGE B3 - privacy and security
