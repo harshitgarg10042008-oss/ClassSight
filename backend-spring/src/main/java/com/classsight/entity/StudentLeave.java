@@ -36,6 +36,10 @@ public class StudentLeave extends TenantScopedEntity {
     @Column(nullable = false)
     private LeaveStatus status = LeaveStatus.PENDING;
 
+    /** CLASS_TEACHER → HOD → DONE. Legacy rows default to CLASS_TEACHER. */
+    @Column(name = "approval_stage", nullable = false, length = 24)
+    private String approvalStage = "CLASS_TEACHER";
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "approved_by")
     private User approvedBy;
@@ -92,6 +96,9 @@ public class StudentLeave extends TenantScopedEntity {
 
     public LeaveStatus getStatus() { return status; }
     public void setStatus(LeaveStatus status) { this.status = status; }
+
+    public String getApprovalStage() { return approvalStage; }
+    public void setApprovalStage(String v) { approvalStage = v; }
 
     public User getApprovedBy() { return approvedBy; }
     public void setApprovedBy(User approvedBy) { this.approvedBy = approvedBy; }

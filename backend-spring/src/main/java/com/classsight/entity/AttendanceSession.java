@@ -62,6 +62,9 @@ public class AttendanceSession extends TenantScopedEntity {
     @Column(name = "capture_fingerprint", length = 64)
     private String captureFingerprint;
 
+    @Column(name = "file_sha256", length = 64)
+    private String fileSha256;
+
     @Column(name = "blur_score")
     private Double blurScore;
 
@@ -219,6 +222,9 @@ public class AttendanceSession extends TenantScopedEntity {
     public void setCaptureFingerprint(String captureFingerprint) {
         this.captureFingerprint = captureFingerprint;
     }
+
+    public String getFileSha256() { return fileSha256; }
+    public void setFileSha256(String fileSha256) { this.fileSha256 = fileSha256; }
 
     public String getCapturedPhotoPath() {
         return capturedPhotoPath;

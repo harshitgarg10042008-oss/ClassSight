@@ -24,12 +24,39 @@ public class AdminErpController {
     private final LocalCsvErpProvider provider;
     private final ErpSyncService syncService;
     private final AttendanceSessionRepository sessionRepository;
+    private final com.classsight.service.ErpGridService gridService;
 
     public AdminErpController(LocalCsvErpProvider provider, ErpSyncService syncService,
-                              AttendanceSessionRepository sessionRepository) {
+                              AttendanceSessionRepository sessionRepository,
+                              com.classsight.service.ErpGridService gridService) {
         this.provider = provider;
         this.syncService = syncService;
         this.sessionRepository = sessionRepository;
+        this.gridService = gridService;
+    }
+
+    /**
+     * GET /admin/erp/grid?classSectionId=&subjectId=&from=YYYY-MM-DD&to=YYYY-MM-DD&format=csv|xlsx
+     * One row per student, one column per lecture in timetable order.
+     */
+    @GetMapping("/grid")
+    public org.springframework.http.ResponseEntity<byte[]> grid(
+            @RequestParam Long classSectionId,
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(defaultValue = "csv") String format) {
+        var grid = gridService.build(classSectionId, subjectId, from, to);
+        if ("xlsx".equalsIgnoreCase(format)) {
+            return org.springframework.http.ResponseEntity.ok()
+                    .header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                    .header("Content-Disposition", "attachment; filename=\"attendance-grid.xlsx\"")
+                    .body(grid.xlsx());
+        }
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Type", "text/csv; charset=UTF-8")
+                .header("Content-Disposition", "attachment; filename=\"attendance-grid.csv\"")
+                .body(grid.csv().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     @PostMapping("/validate")

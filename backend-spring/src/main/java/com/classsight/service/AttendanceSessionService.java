@@ -154,6 +154,13 @@ public class AttendanceSessionService {
         return attendanceSessionRepository.save(session);
     }
 
+    public AttendanceSession setFileSha256(Long sessionId, String sha256) {
+        AttendanceSession session = attendanceSessionRepository.findById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));
+        session.setFileSha256(sha256);
+        return attendanceSessionRepository.save(session);
+    }
+
     public AttendanceSession setCapturedPhotoPaths(Long sessionId, List<String> paths) {
         AttendanceSession session = attendanceSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found with id: " + sessionId));

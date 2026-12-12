@@ -37,6 +37,9 @@ public class NotificationGenerationService {
     private final EmailOutboxService outbox;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.repository.InstitutionSettingsRepository institutionSettings;
+
     public NotificationGenerationService(NotificationPreferenceRepository preferences,
                                          NotificationDispatchRepository dispatches,
                                          StudentRepository students, UserRepository users,
@@ -67,13 +70,21 @@ public class NotificationGenerationService {
         });
         BigDecimal threshold = preference.getLowAttendanceThreshold() == null
                 ? new BigDecimal("75.00") : preference.getLowAttendanceThreshold();
+        // Institution-level warning threshold (admin-configurable, default 65%)
+        // takes precedence when the college-flow settings row exists.
+        if (institutionSettings != null) {
+            var settings = institutionSettings.findById(tenantId).orElse(null);
+            if (settings != null && settings.getAttendanceWarningPercent() != null) {
+                threshold = settings.getAttendanceWarningPercent();
+            }
+        }
         for (Student student : students.findAll()) {
             if (!Boolean.TRUE.equals(student.getActive())) continue;
             List<AttendanceRecord> records = attendanceRecords.findFinalizedRecordsForStudent(
                     student.getId(), com.classsight.entity.AttendanceSession.SessionStatus.FINALIZED);
             long total = records.stream().filter(r -> isCountable(r.getStatus())).count();
             if (total == 0) continue;
-            long present = records.stream().filter(r -> r.getStatus() == AttendanceRecord.AttendanceStatus.PRESENT).count();
+            long present = records.stream().filter(r -> isPresent(r.getStatus())).count();
             BigDecimal percentage = BigDecimal.valueOf(present * 100.0 / total).setScale(2, RoundingMode.HALF_UP);
             if (percentage.compareTo(threshold) < 0 && !dispatches.existsByStudentIdAndNotificationTypeAndDeliveryDate(
                     student.getId(), LOW_ATTENDANCE, today)) {
@@ -111,7 +122,18 @@ public class NotificationGenerationService {
     }
 
     private boolean isCountable(AttendanceRecord.AttendanceStatus status) {
-        return status == AttendanceRecord.AttendanceStatus.PRESENT || status == AttendanceRecord.AttendanceStatus.ABSENT;
+        // APPROVED_LEAVE and REVIEW are excluded from the denominator.
+        return status == AttendanceRecord.AttendanceStatus.PRESENT
+                || status == AttendanceRecord.AttendanceStatus.ABSENT
+                || status == AttendanceRecord.AttendanceStatus.LATE
+                || status == AttendanceRecord.AttendanceStatus.ON_DUTY;
+    }
+
+    private boolean isPresent(AttendanceRecord.AttendanceStatus status) {
+        // LATE and ON_DUTY count as attended; APPROVED_LEAVE is excluded upstream.
+        return status == AttendanceRecord.AttendanceStatus.PRESENT
+                || status == AttendanceRecord.AttendanceStatus.LATE
+                || status == AttendanceRecord.AttendanceStatus.ON_DUTY;
     }
 
     private void createParentStub(Long tenantId, NotificationPreference pref, String channel, Map<String, String> vars) {

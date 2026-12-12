@@ -36,4 +36,10 @@ public interface AttendanceSessionRepository extends JpaRepository<AttendanceSes
             AttendanceSession.SessionStatus status,
             LocalDateTime from,
             LocalDateTime to);
+
+    boolean existsByTenantIdAndFileSha256AndIdNot(Long tenantId, String fileSha256, Long id);
+
+    List<AttendanceSession> findByClassSectionIdAndStatusAndStartedAtBetweenOrderByStartedAtAsc(
+            Long classSectionId, AttendanceSession.SessionStatus status,
+            LocalDateTime from, LocalDateTime to);
 }

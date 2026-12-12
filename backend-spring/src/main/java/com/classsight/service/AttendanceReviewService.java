@@ -28,12 +28,18 @@ import java.util.Map;
 @SuppressWarnings("null")
 public class AttendanceReviewService {
 
+    private static final java.util.Set<String> DECISION_STATUSES = java.util.Set.of(
+            "PRESENT", "ABSENT", "LATE", "ON_DUTY", "APPROVED_LEAVE");
+
     private final AttendanceSessionRepository sessionRepository;
     private final StorageService storageService;
     private final ObjectMapper objectMapper;
 
     @Autowired(required = false)
     private WebhookDeliveryService webhookDeliveryService;
+
+    @Autowired(required = false)
+    private CollegeFlowService collegeFlowService;
 
     @Autowired
     public AttendanceReviewService(AttendanceSessionRepository sessionRepository, StorageService storageService,
@@ -144,8 +150,8 @@ public class AttendanceReviewService {
         for (Map<String, Object> decision : decisions) {
             Object studentId = decision.get("studentId");
             String value = String.valueOf(decision.get("decision")).toUpperCase();
-            if (!(studentId instanceof Number) || !(value.equals("PRESENT") || value.equals("ABSENT"))) {
-                throw new IllegalArgumentException("Each decision requires studentId and PRESENT or ABSENT");
+            if (!(studentId instanceof Number) || !DECISION_STATUSES.contains(value)) {
+                throw new IllegalArgumentException("Each decision requires studentId and a valid status " + DECISION_STATUSES);
             }
             Long id = ((Number) studentId).longValue();
             if (session.getAttendanceRecords().stream().noneMatch(record -> record.getStudent().getId().equals(id))) {
@@ -173,6 +179,9 @@ public class AttendanceReviewService {
             session.setFinalizedBy(actor.getId());
             session.setFinalizedAt(finalizedAt);
             session.setEndedAt(finalizedAt);
+        }
+        if (collegeFlowService != null) {
+            collegeFlowService.flagConflicts(session);
         }
         AttendanceSession saved = sessionRepository.save(session);
         if (saved.getStatus() == AttendanceSession.SessionStatus.FINALIZED
@@ -223,6 +232,11 @@ public class AttendanceReviewService {
                     item.put("confidenceScore", record.getConfidenceScore());
                     item.put("recognitionState", record.getRecognitionState());
                     item.put("status", record.getStatus().toString());
+                    item.put("conflictFlag", record.getConflictFlag());
+                    if (collegeFlowService != null) {
+                        item.put("lateEligible", collegeFlowService.isLateEligible(
+                                session, LocalDateTime.now()));
+                    }
                     item.put("qualityWarning", record.getQualityWarning());
                     item.put("faceSizeRatio", record.getFaceSizeRatio());
                     result.add(item);

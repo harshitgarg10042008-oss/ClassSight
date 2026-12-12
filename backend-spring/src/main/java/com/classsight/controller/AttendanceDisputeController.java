@@ -175,7 +175,44 @@ public class AttendanceDisputeController {
             approve = Boolean.parseBoolean(body.get("approved").toString());
         }
 
-        leave.setStatus(approve ? StudentLeave.LeaveStatus.APPROVED : StudentLeave.LeaveStatus.REJECTED);
+        if (!approve) {
+            leave.setStatus(StudentLeave.LeaveStatus.REJECTED);
+            leave.setApprovedBy(approver);
+            leave.setApprovalStage("DONE");
+            studentLeaveRepo.save(leave);
+            return ResponseEntity.ok(leaveToMap(leave));
+        }
+
+        // Two-step approval: class teacher first, then HOD/admin. When the
+        // student's section has no class teacher, HOD/admin approves directly.
+        boolean isHodOrAdmin = approver.getRole() == User.Role.HOD
+                || approver.getRole() == User.Role.INSTITUTION_ADMIN;
+        boolean isTeacher = approver.getRole() == User.Role.TEACHER;
+        User classTeacher = leave.getStudent() != null && leave.getStudent().getClassSection() != null
+                ? leave.getStudent().getClassSection().getClassTeacher() : null;
+        boolean needsClassTeacherStep = classTeacher != null
+                && "CLASS_TEACHER".equals(leave.getApprovalStage());
+
+        if (needsClassTeacherStep && isTeacher) {
+            if (!approver.getId().equals(classTeacher.getId())) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Only the assigned class teacher can approve this leave first");
+            }
+            leave.setApprovalStage("HOD");
+            leave.setApprovedBy(approver);
+            studentLeaveRepo.save(leave);
+            return ResponseEntity.ok(leaveToMap(leave));
+        }
+        if (needsClassTeacherStep && !isHodOrAdmin) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Leave requires class-teacher approval first");
+        }
+        if (!isHodOrAdmin && !isTeacher) {
+            throw new org.springframework.security.access.AccessDeniedException("Cannot approve leave");
+        }
+
+        leave.setStatus(StudentLeave.LeaveStatus.APPROVED);
+        leave.setApprovalStage("DONE");
         leave.setApprovedBy(approver);
         studentLeaveRepo.save(leave);
 
@@ -238,6 +275,7 @@ public class AttendanceDisputeController {
         m.put("reason", l.getReason());
         m.put("documentUrl", l.getDocumentUrl());
         m.put("status", l.getStatus().name());
+        m.put("approvalStage", l.getApprovalStage());
         m.put("approvedBy", l.getApprovedBy() != null ? l.getApprovedBy().getUsername() : null);
         m.put("createdAt", l.getCreatedAt().toString());
         return m;

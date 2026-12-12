@@ -2,6 +2,7 @@ package com.classsight.service;
 
 import com.classsight.entity.AttendanceRecord;
 import com.classsight.entity.AttendanceSession;
+import com.classsight.entity.ClassRosterEntry;
 import com.classsight.entity.Student;
 import com.classsight.repository.AttendanceSessionRepository;
 import com.classsight.repository.StudentEnrollmentRepository;
@@ -52,6 +53,9 @@ public class AttendanceRecognitionService {
     private final TimetableService timetableService;
     private final StudentEnrollmentRepository studentEnrollmentRepository;
     private final EmbeddingEncryptionService embeddingEncryption;
+
+    @Autowired(required = false)
+    private com.classsight.repository.ClassRosterEntryRepository classRosterEntryRepository;
 
     public AttendanceRecognitionService(
             AttendanceSessionRepository attendanceSessionRepository,
@@ -129,7 +133,19 @@ public class AttendanceRecognitionService {
         } else {
             classRoster = studentRepository.findByClassSectionAndActiveTrue(session.getClassSection());
         }
-        return classRoster.stream().filter(student -> Boolean.TRUE.equals(student.getActive())).toList();
+        List<Student> roster = classRoster.stream().filter(student -> Boolean.TRUE.equals(student.getActive())).toList();
+        // When an explicit class roster exists for this section (regular +
+        // visiting + lab batches), recognition is limited to that roster.
+        if (classRosterEntryRepository != null && session.getClassSection() != null) {
+            List<ClassRosterEntry> entries = classRosterEntryRepository
+                    .findByClassSection_IdAndActiveTrue(session.getClassSection().getId());
+            if (!entries.isEmpty()) {
+                java.util.Set<Long> rosterIds = entries.stream()
+                        .map(e -> e.getStudent().getId()).collect(Collectors.toSet());
+                roster = roster.stream().filter(s -> rosterIds.contains(s.getId())).toList();
+            }
+        }
+        return roster;
     }
 
     private boolean hasFaceReference(Student student) {

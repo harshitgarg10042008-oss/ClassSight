@@ -28,6 +28,10 @@ public class ClassSection extends TenantScopedEntity {
     @Column(nullable = false)
     private Boolean active = true;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_teacher_id")
+    private User classTeacher;
+
     @JsonIgnore
     @OneToMany(mappedBy = "classSection", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Student> students = new HashSet<>();
@@ -105,6 +109,9 @@ public class ClassSection extends TenantScopedEntity {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
+
+    public User getClassTeacher() { return classTeacher; }
+    public void setClassTeacher(User classTeacher) { this.classTeacher = classTeacher; }
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;

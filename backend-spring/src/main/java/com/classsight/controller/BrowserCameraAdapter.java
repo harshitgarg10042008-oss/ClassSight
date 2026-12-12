@@ -80,6 +80,9 @@ public class BrowserCameraAdapter {
     @Autowired(required = false)
     private com.classsight.repository.ClassSessionRepository classSessionRepository;
 
+    @Autowired(required = false)
+    private com.classsight.service.CollegeFlowService collegeFlowService;
+
     @PostMapping(consumes = "multipart/form-data")
     public ResponseEntity<Map<String, Object>> uploadCaptureMultipart(
             @RequestParam("image") MultipartFile image,
@@ -89,6 +92,7 @@ public class BrowserCameraAdapter {
             @RequestParam(value = "assignmentId", required = false) Long assignmentId,
             @RequestParam(value = "classSessionId", required = false) Long classSessionId,
             @RequestParam(value = "sessionType", defaultValue = "ATTENDANCE") AttendanceSession.SessionType sessionType,
+            @RequestParam(value = "captureTime", required = false) String captureTime,
             org.springframework.security.core.Authentication authentication) {
         
         logger.info("Received capture via multipart. Size: {} bytes, ContentType: {}, RoomId: {}, CameraId: {}, AssignmentId: {}, ClassSessionId: {}", 
@@ -181,6 +185,23 @@ public class BrowserCameraAdapter {
                 attendanceSessionService.setCapturedPhotoPath(session.getId(), capturedPhotoPath);
                 attendanceSessionService.setCapturedPhotoPaths(session.getId(), capturedPhotoPaths);
 
+                // Phase 3: record photo-provenance warnings (old/missing capture
+                // time, reused file hash). Warnings never block the capture.
+                List<String> photoWarnings = List.of();
+                if (collegeFlowService != null) {
+                    String sha = com.classsight.service.CollegeFlowService.sha256Hex(imageBytes);
+                    attendanceSessionService.setFileSha256(session.getId(), sha);
+                    java.time.LocalDateTime captureTs = null;
+                    if (captureTime != null && !captureTime.isBlank()) {
+                        try {
+                            captureTs = java.time.LocalDateTime.parse(captureTime);
+                        } catch (Exception ignored) {
+                            captureTs = null;
+                        }
+                    }
+                    photoWarnings = collegeFlowService.recordPhotoWarnings(session, sha, captureTs, faculty.getId());
+                }
+
                 attendanceSessionService.transitionToCaptured(session.getId());
                 logger.info("Transitioned session {} to CAPTURED; photo stored at {}", session.getId(), capturedPhotoPath);
                 
@@ -205,6 +226,7 @@ public class BrowserCameraAdapter {
                 response.put("capturedPhotoPath", processedSession.getCapturedPhotoPath());
                 response.put("reviewUrl", "/api/attendance-sessions/" + processedSession.getId() + "/review");
                 response.put("captureCount", images.size());
+                if (!photoWarnings.isEmpty()) response.put("photoWarnings", photoWarnings);
                 response.put("size", image.getSize());
                 response.put("contentType", image.getContentType());
                 

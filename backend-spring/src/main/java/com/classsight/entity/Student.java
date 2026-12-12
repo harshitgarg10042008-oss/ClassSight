@@ -30,6 +30,21 @@ public class Student extends TenantScopedEntity {
     @Column(length = 320)
     private String email;
 
+    @Column(length = 64)
+    private String branch;
+
+    @Column(name = "year_of_study", length = 16)
+    private String yearOfStudy;
+
+    @Column(name = "student_phone", length = 32)
+    private String studentPhone;
+
+    @Column(name = "parent_name", length = 160)
+    private String parentName;
+
+    @Column(name = "parent_phone", length = 32)
+    private String parentPhone;
+
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
@@ -147,6 +162,17 @@ public class Student extends TenantScopedEntity {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+
+    public String getBranch() { return branch; }
+    public void setBranch(String v) { branch = v; }
+    public String getYearOfStudy() { return yearOfStudy; }
+    public void setYearOfStudy(String v) { yearOfStudy = v; }
+    public String getStudentPhone() { return studentPhone; }
+    public void setStudentPhone(String v) { studentPhone = v; }
+    public String getParentName() { return parentName; }
+    public void setParentName(String v) { parentName = v; }
+    public String getParentPhone() { return parentPhone; }
+    public void setParentPhone(String v) { parentPhone = v; }
 
     public LocalDate getDateOfBirth() {
         return dateOfBirth;

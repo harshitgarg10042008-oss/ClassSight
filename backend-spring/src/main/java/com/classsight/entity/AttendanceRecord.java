@@ -47,6 +47,9 @@ public class AttendanceRecord extends TenantScopedEntity {
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
+    @Column(name = "conflict_flag", length = 50)
+    private String conflictFlag;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -67,7 +70,10 @@ public class AttendanceRecord extends TenantScopedEntity {
     public enum AttendanceStatus {
         PRESENT,
         ABSENT,
-        REVIEW
+        REVIEW,
+        LATE,
+        ON_DUTY,
+        APPROVED_LEAVE
     }
 
     public enum ReviewStatus {
@@ -164,6 +170,9 @@ public class AttendanceRecord extends TenantScopedEntity {
     public void setReviewedAt(LocalDateTime reviewedAt) {
         this.reviewedAt = reviewedAt;
     }
+
+    public String getConflictFlag() { return conflictFlag; }
+    public void setConflictFlag(String conflictFlag) { this.conflictFlag = conflictFlag; }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
