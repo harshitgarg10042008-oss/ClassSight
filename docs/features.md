@@ -74,3 +74,24 @@ The following phrases are strictly enforced across UI components and documentati
 4. **Consent and legal:** "Designed to support consent workflows; legal text needs lawyer review."
 5. **Minor students:** "Guardian consent is required for minors."
 6. **Preview forms:** "Demo mode, nothing was sent."
+
+---
+
+## v0.6.0-beta college flow and billing (real, wired)
+
+| ID | Feature | Plan | State | Evidence |
+|---|---|---|---|---|
+| C01 | Class roster editing (visiting students, lab batches, class teacher) | All | WIRED | `/api/classes/{id}/roster`, `/app/college` roster panel |
+| C02 | Bulk student import CSV/XLSX with preview, row errors, duplicates, undo | All | WIRED | `/api/students/import/*`, import panel |
+| C03 | Capture photo warnings (old/missing/reused hash) + HOD list | All | WIRED | `/api/capture-warnings`, warnings panel |
+| C04 | On-duty events with per-teacher quotas, no double-pick, conflict checks | Pro+ | WIRED | `/api/on-duty/*`, FT21 gate |
+| C05 | Post-finalise Absent→On-duty override with audit | Pro+ | WIRED | `PUT /api/attendance-records/{id}/on-duty` |
+| C06 | Late (>10 min) status, two-step leave approval, disputes | Pro+ | WIRED | AttendanceRecord statuses, leave workflow |
+| C07 | Institution settings (lectures/day, warning %, on-duty-as-present) | All | WIRED | `/api/institution/settings` |
+| C08 | ERP export grid (P/A/L per lecture, CSV+XLSX, formula-injection safe) | All | WIRED | `GET /admin/erp/grid` |
+| C09 | Billing lifecycle: manual invoices, pause-a-month, 7-day grace → read-only, renewal + 80% usage emails via outbox | All | WIRED | `/api/billing/*`, `/owner/*`, V36 |
+| C10 | Owner "mark as paid" screen | Owner | WIRED | Owner billing panel on `/owner/subscriptions-invoices` |
+| C11 | Public price bands, per-student cost, calculator, pilot and discount terms | — | WIRED | `/pricing`, `/public/plans`, `/public/plans/calculate` |
+| C12 | Compare page (manual roll call / RFID / fingerprint) | — | WIRED | `/compare` |
+
+Coming soon / NOT BUILT: substitutes, bulk lecture correction UI, ERP grid download button in the UI, per-feature gating for most Pro/Advanced capabilities (only on-duty FT21 and billing read-only are enforced server-side today), real phone-on-Wi-Fi test.

@@ -2,11 +2,13 @@ package com.classsight.entity;
 
 import jakarta.persistence.*;
 
+/** One settings row per tenant; tenant_id is the primary key (V34). */
 @Entity
 @Table(name = "institution_settings")
-public class InstitutionSettings extends TenantScopedEntity {
+public class InstitutionSettings {
 
     @Id
+    @Column(name = "tenant_id", nullable = false, updatable = false)
     private Long tenantId;
 
     @Column(name = "lectures_per_day", nullable = false)
