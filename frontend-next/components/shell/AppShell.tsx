@@ -351,6 +351,7 @@ export function AppShell({
       name: 'Administration',
       items: [
         { href: '/app/admin', label: 'Admin home', icon: <SettingsIcon size={18} /> },
+        { href: '/app/college', label: 'College operations', icon: <StudentsIcon size={18} /> },
         { href: '/app/admin/invites', label: 'Invites', icon: <UserIcon size={18} /> },
         { href: '/app/admin/join-requests', label: 'Join requests', icon: <ReviewIcon size={18} /> },
         { href: '/app/admin/auth-events', label: 'Auth events', icon: <BellIcon size={18} /> },
