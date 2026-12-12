@@ -180,6 +180,62 @@ export default function PricingPage() {
           </div>
         </section>
 
+        {/* ── PRICE BANDS ─────────────────────────────────────────── */}
+        {catalog?.billing && (
+          <section style={{ marginBottom: '64px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+              <span className="cs-eyebrow">Monthly bundle prices (INR, before GST)</span>
+              <h2 style={{ fontSize: '24px', fontWeight: '800', margin: '4px 0 0' }}>Student bands</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '640px', margin: '8px auto 0' }}>
+                "Up to N students" monthly bundle. GST {catalog.billing.gstPercent}% extra, rounded to the rupee.
+                Above 50,000 students or for many campuses we give a custom quote.
+              </p>
+            </div>
+            <div className="cs-datatable-container">
+              <div className="cs-datatable-scroll">
+                <table className="cs-datatable">
+                  <thead>
+                    <tr>
+                      <th>Up to students</th>
+                      <th>Essential</th>
+                      <th>Pro</th>
+                      <th>Advanced</th>
+                      <th>Per student (Essential)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {catalog.billing.bundles.map((band) => {
+                      const size = Number(band.bandStudents);
+                      const ess = Number(band.essential);
+                      return (
+                        <tr key={size}>
+                          <td><strong>{size.toLocaleString('en-IN')}</strong></td>
+                          <td>₹{ess.toLocaleString('en-IN')}</td>
+                          <td>₹{Number(band.pro).toLocaleString('en-IN')}</td>
+                          <td>₹{Number(band.advanced).toLocaleString('en-IN')}</td>
+                          <td>₹{(ess / size).toFixed(2)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div className="section-card" style={{ marginTop: '20px', maxWidth: '800px', marginLeft: 'auto', marginRight: 'auto' }}>
+              <h3 style={{ marginTop: 0 }}>Ways to pay and discounts</h3>
+              <ul style={{ fontSize: '14px', color: 'var(--text-muted)', paddingLeft: '20px' }}>
+                <li>Flexible monthly billing: peak students × band per-student rate × 1.25.</li>
+                <li>Quarterly −{catalog.billing.terms.quarterlyDiscountPercent}%, semester −{catalog.billing.terms.semesterDiscountPercent}%, yearly −{catalog.billing.terms.yearlyDiscountPercent}%.</li>
+                <li>Extra students over a bundle: 1.25 × band per-student rate, never more than the next band price.</li>
+                <li>Free pilot: {catalog.billing.pilot.freeDays} days, {catalog.billing.pilot.freeClassLimit} class, up to {catalog.billing.pilot.freeStudentLimit} students. Then a Discovery month at the normal bundle rate with no surcharge.</li>
+                <li>Founding discount {catalog.billing.discounts.foundingPercent}% for {catalog.billing.discounts.foundingMonths} months (first {catalog.billing.discounts.foundingCollegeLimit} colleges, price locked). Public/rural {catalog.billing.discounts.publicRuralPercent}% — combined never above {catalog.billing.discounts.publicRuralMaxPercent}%. Referral: {catalog.billing.discounts.referralPercent}% off one month.</li>
+                <li>Setup help ₹{catalog.billing.services.setupHelp?.toLocaleString('en-IN')}, training ₹{catalog.billing.services.trainingPerSession?.toLocaleString('en-IN')} per session; bigger rollouts are custom quotes.</li>
+                <li>Pause a month any time. After a missed renewal there is a 7-day grace period, then read-only access — exports always work. Invoices are manual; there is no payment gateway.</li>
+              </ul>
+            </div>
+          </section>
+        )}
+
         <section style={{ marginBottom: '64px' }}>
           <div className="cs-datatable-container" style={{ maxWidth: '800px', margin: '0 auto', padding: '24px' }}>
             <span className="cs-eyebrow">Monthly estimate / मासिक अनुमान</span>

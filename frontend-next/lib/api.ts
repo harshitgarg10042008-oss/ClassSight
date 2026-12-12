@@ -110,8 +110,17 @@ export type PlanDefinition = {
 export type PublicPlanCatalog = {
   version: number;
   currency: string;
+  contactEmail?: string;
   featureCatalog: Record<string, string>;
   plans: Record<PlanId, PlanDefinition>;
+  billing?: {
+    gstPercent: number;
+    bundles: Record<string, number | string>[];
+    terms: Record<string, number>;
+    discounts: Record<string, number>;
+    pilot: Record<string, number | boolean>;
+    services: Record<string, number>;
+  };
 };
 export type TenantPlan = {
   plan: PlanDefinition;

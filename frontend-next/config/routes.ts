@@ -43,6 +43,7 @@ export const routes: Route[] = [
   { path: '/solutions/schools', purpose: 'School solution', kind: 'STATIC' },
   { path: '/solutions/coaching', purpose: 'Coaching solution', kind: 'STATIC' },
   { path: '/pricing', purpose: 'Plans and pricing', kind: 'STATIC' },
+  { path: '/compare', purpose: 'Comparison page', kind: 'STATIC' },
   { path: '/security', purpose: 'Trust centre', kind: 'STATIC' },
   { path: '/trust', purpose: 'Trust centre alias', kind: 'STATIC' },
   { path: '/integrations', purpose: 'Integration preview', kind: 'STATIC' },

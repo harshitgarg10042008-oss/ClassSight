@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test:plans": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-plans.mjs",
     "test:owner-config": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-owner-config.mjs",
-    "ui-route-sweep": "node scripts/ui-route-sweep.mjs"
+    "ui-route-sweep": "node scripts/ui-route-sweep.mjs",
+    "test:contrast": "node scripts/test-contrast.mjs"
   },
   "dependencies": {
     "next": "14.2.35",
