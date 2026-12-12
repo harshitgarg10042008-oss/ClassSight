@@ -30,6 +30,15 @@ public class Subscription extends TenantScopedEntity {
     @Column(name = "period_end")
     private LocalDateTime periodEnd;
 
+    @Column(name = "paused_until")
+    private java.time.LocalDate pausedUntil;
+
+    @Column(name = "last_usage_warn_month", length = 7)
+    private String lastUsageWarnMonth;
+
+    @Column(name = "last_renewal_reminder_day")
+    private Integer lastRenewalReminderDay;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -57,6 +66,12 @@ public class Subscription extends TenantScopedEntity {
     public void setPeriodStart(LocalDateTime periodStart) { this.periodStart = periodStart; }
     public LocalDateTime getPeriodEnd() { return periodEnd; }
     public void setPeriodEnd(LocalDateTime periodEnd) { this.periodEnd = periodEnd; }
+    public java.time.LocalDate getPausedUntil() { return pausedUntil; }
+    public void setPausedUntil(java.time.LocalDate v) { pausedUntil = v; }
+    public String getLastUsageWarnMonth() { return lastUsageWarnMonth; }
+    public void setLastUsageWarnMonth(String v) { lastUsageWarnMonth = v; }
+    public Integer getLastRenewalReminderDay() { return lastRenewalReminderDay; }
+    public void setLastRenewalReminderDay(Integer v) { lastRenewalReminderDay = v; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

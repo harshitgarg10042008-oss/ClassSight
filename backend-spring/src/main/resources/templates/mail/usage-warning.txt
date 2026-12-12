@@ -1,0 +1,1 @@
+Your institution is using {{usagePercent}}% of the {{studentLimit}}-student limit on the {{planKey}} plan. Consider moving to the next band before you hit the cap.

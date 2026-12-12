@@ -88,6 +88,14 @@ featureCatalog:
   FT18: Leave workflows
   FT19: ERP/CSV connectors
   FT20: Advanced security and controls
+  FT21: On-duty events and quotas
+  FT22: Parent portal
+  FT23: Multi-campus management
+  FT24: College branding on reports
+  FT25: API keys and webhooks
+  FT26: Enforced two-factor authentication
+  FT27: Audit export
+  FT28: Priority support
 plans:
   essential:
     name: Essential
@@ -95,7 +103,12 @@ plans:
     prices:
       monthly: null
       yearly: null
-    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT12, FT14, FT15, FT16, FT17, FT18]
+    # All plans: consent, encryption, audit trail, data rights, roster, import,
+    # basic student view. Essential adds capture/review/finalise, manual roll
+    # call, ERP export and basic reports. Timetable, analytics, disputes,
+    # leave, multi-shot and alerts are Pro; campus/branding/API/2FA/audit-export
+    # are Advanced.
+    features: [FT01, FT02, FT03, FT04, FT05, FT08, FT09, FT12, FT13, FT14, FT15, FT16, FT19]
     limits:
       students: 500
       teachers: 25
@@ -109,7 +122,7 @@ plans:
     prices:
       monthly: null
       yearly: null
-    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19]
+    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT21, FT22]
     limits:
       students: 3000
       teachers: 100
@@ -123,7 +136,7 @@ plans:
     prices:
       monthly: null
       yearly: null
-    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT20]
+    features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT20, FT21, FT22, FT23, FT24, FT25, FT26, FT27, FT28]
     limits:
       students: null
       teachers: null

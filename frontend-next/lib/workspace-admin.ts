@@ -15,7 +15,7 @@ export type SectionSpec = {
   emptyTitle: string;
   emptyBody: string;
   notes: string[];
-  extra?: 'roles-matrix' | 'entitlement-matrix' | 'feature-flags' | 'eligibility';
+  extra?: 'roles-matrix' | 'entitlement-matrix' | 'feature-flags' | 'eligibility' | 'owner-billing' | 'billing-panel';
 };
 
 export type WorkspaceId = 'admin' | 'owner' | 'teacher' | 'portal';
@@ -217,6 +217,7 @@ export const adminSections: SectionSpec[] = [
     emptyTitle: 'No invoices',
     emptyBody: 'Invoices appear once a plan is activated by the sales team.',
     notes: ['No currency amount is shown because ClassSight pricing is "Contact us".', ...HONESTY],
+    extra: 'billing-panel',
   },
   {
     id: 'integrations',
@@ -513,6 +514,7 @@ export const ownerSections: SectionSpec[] = [
     emptyTitle: 'No subscriptions',
     emptyBody: 'Subscriptions appear when a plan is activated.',
     notes: ['Currency amounts are deliberately omitted; pricing is "Contact us".', ...HONESTY],
+    extra: 'owner-billing',
   },
   {
     id: 'revenue',

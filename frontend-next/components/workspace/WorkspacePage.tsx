@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { adminSections, ownerSections, tenantDetailSection, tenants, type SectionSpec } from '@/lib/workspace-admin';
 import { portalSections, teacherSections } from '@/lib/workspace-teacher';
 import { EligibilityCalculator } from './EligibilityCalculator';
+import { OwnerBillingPanel } from '@/components/owner/OwnerBillingPanel';
+import { BillingPanel } from '@/components/billing/BillingPanel';
 import { EntitlementMatrix, FeatureFlags, RolesMatrix } from './Matrices';
 import { WorkspaceTable } from './WorkspaceTable';
 import { WorkspaceChrome } from '@/components/shell/WorkspaceChrome';
@@ -87,6 +89,8 @@ export function WorkspacePage({ area, sectionId }: { area: WorkspaceId; sectionI
       {spec.extra === 'entitlement-matrix' && <EntitlementMatrix interactive={area === 'owner'} />}
       {spec.extra === 'feature-flags' && <FeatureFlags />}
       {spec.extra === 'eligibility' && <EligibilityCalculator />}
+      {spec.extra === 'owner-billing' && area === 'owner' && <OwnerBillingPanel />}
+      {spec.extra === 'billing-panel' && area === 'admin' && <BillingPanel />}
 
       <WorkspaceTable spec={spec} hideRows={isMatrixOnly || spec.extra === 'feature-flags' || spec.extra === 'eligibility'} />
 

@@ -1,0 +1,2 @@
+Your ClassSight subscription for plan {{planKey}} renews in {{daysRemaining}} day(s) on {{periodEnd}}.
+This is a manual-billing reminder: no payment was taken automatically. Contact the ClassSight team to pay by invoice.

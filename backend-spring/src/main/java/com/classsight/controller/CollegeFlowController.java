@@ -21,9 +21,16 @@ public class CollegeFlowController {
     private final CollegeFlowService flow;
     private final UserRepository userRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
     public CollegeFlowController(CollegeFlowService flow, UserRepository userRepo) {
         this.flow = flow;
         this.userRepo = userRepo;
+    }
+
+    private void requireOnDutyFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT21");
     }
 
     private User actor(UserDetails details) {
@@ -89,6 +96,7 @@ public class CollegeFlowController {
     @GetMapping("/on-duty/events")
     public ResponseEntity<List<OnDutyEvent>> listEvents(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        requireOnDutyFeature();
         return ResponseEntity.ok(flow.listEvents(date));
     }
 
@@ -96,6 +104,7 @@ public class CollegeFlowController {
     public ResponseEntity<OnDutyEvent> createEvent(
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         LocalDate date = LocalDate.parse(body.get("eventDate").toString());
         Boolean wholeDay = body.get("wholeDay") != null && Boolean.parseBoolean(body.get("wholeDay").toString());
         List<Long> sessionIds = new ArrayList<>();
@@ -114,12 +123,14 @@ public class CollegeFlowController {
 
     @GetMapping("/on-duty/events/{eventId}")
     public ResponseEntity<Map<String, Object>> eventDetail(@PathVariable Long eventId) {
+        requireOnDutyFeature();
         return ResponseEntity.ok(flow.eventDetail(eventId));
     }
 
     @DeleteMapping("/on-duty/events/{eventId}")
     public ResponseEntity<Void> removeEvent(@PathVariable Long eventId,
                                             @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         flow.removeEvent(actor(details), eventId);
         return ResponseEntity.noContent().build();
     }
@@ -128,6 +139,7 @@ public class CollegeFlowController {
     public ResponseEntity<Void> setQuota(@PathVariable Long eventId, @PathVariable Long teacherId,
                                          @RequestBody Map<String, Object> body,
                                          @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         flow.setQuota(actor(details), eventId, teacherId, Integer.valueOf(body.get("quota").toString()));
         return ResponseEntity.noContent().build();
     }
@@ -137,6 +149,7 @@ public class CollegeFlowController {
             @PathVariable Long eventId,
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         Long studentId = Long.valueOf(body.get("studentId").toString());
         Long teacherId = body.get("teacherId") != null ? Long.valueOf(body.get("teacherId").toString()) : null;
         return ResponseEntity.ok(flow.addSelection(actor(details), eventId, studentId, teacherId));
@@ -145,6 +158,7 @@ public class CollegeFlowController {
     @DeleteMapping("/on-duty/selections/{selectionId}")
     public ResponseEntity<Void> removeSelection(@PathVariable Long selectionId,
                                                 @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         flow.removeSelection(actor(details), selectionId);
         return ResponseEntity.noContent().build();
     }
@@ -156,6 +170,7 @@ public class CollegeFlowController {
             @PathVariable Long recordId,
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails details) {
+        requireOnDutyFeature();
         boolean onDuty = body.get("onDuty") == null || Boolean.parseBoolean(body.get("onDuty").toString());
         return ResponseEntity.ok(flow.setOnDuty(actor(details), recordId, onDuty,
                 (String) body.get("reason")));
