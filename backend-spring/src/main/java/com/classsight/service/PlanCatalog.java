@@ -1,6 +1,8 @@
 package com.classsight.service;
 
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,4 +77,76 @@ public class PlanCatalog {
     public Map<String, String> featureCatalog() { return featureCatalog; }
     public Map<String, PlanDefinition> plans() { return plans; }
     public Map<String, Object> publicDocument() { return publicDocument; }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> calculate(Map<String, Object> request) {
+        String plan = String.valueOf(request.getOrDefault("plan", "essential")).toLowerCase();
+        int students = Math.max(0, ((Number) request.getOrDefault("students", 100)).intValue());
+        String mode = String.valueOf(request.getOrDefault("mode", "bundle")).toLowerCase();
+        String term = String.valueOf(request.getOrDefault("term", "monthly")).toLowerCase();
+        boolean founding = Boolean.parseBoolean(String.valueOf(request.getOrDefault("founding", false)));
+        boolean publicRural = Boolean.parseBoolean(String.valueOf(request.getOrDefault("publicRural", false)));
+        boolean referral = Boolean.parseBoolean(String.valueOf(request.getOrDefault("referral", false)));
+
+        Map<String, Object> billing = (Map<String, Object>) publicDocument.get("billing");
+        List<Map<String, Object>> bundles = (List<Map<String, Object>>) billing.get("bundles");
+        Map<String, Object> selected = null;
+        for (Map<String, Object> band : bundles) {
+            int bandSize = ((Number) band.get("bandStudents")).intValue();
+            if (students <= bandSize) {
+                selected = band;
+                break;
+            }
+        }
+        if (selected == null) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("customQuote", true);
+            result.put("gstPercent", billing.get("gstPercent"));
+            result.put("message", "Custom quote required above 50000 students or for many campuses.");
+            return result;
+        }
+
+        int bandSize = ((Number) selected.get("bandStudents")).intValue();
+        BigDecimal subtotal = BigDecimal.valueOf(((Number) selected.get(plan)).longValue());
+        if ("flexible".equals(mode)) {
+            BigDecimal perStudent = subtotal.divide(BigDecimal.valueOf(bandSize), 6, RoundingMode.HALF_UP);
+            subtotal = perStudent.multiply(BigDecimal.valueOf(students)).multiply(new BigDecimal("1.25"));
+        }
+
+        Map<String, Object> terms = (Map<String, Object>) billing.get("terms");
+        double termDiscount = switch (term) {
+            case "quarterly" -> ((Number) terms.get("quarterlyDiscountPercent")).doubleValue();
+            case "semester" -> ((Number) terms.get("semesterDiscountPercent")).doubleValue();
+            case "yearly" -> ((Number) terms.get("yearlyDiscountPercent")).doubleValue();
+            default -> 0d;
+        };
+        subtotal = subtotal.multiply(BigDecimal.valueOf(100d - termDiscount).divide(BigDecimal.valueOf(100d)));
+
+        Map<String, Object> discounts = (Map<String, Object>) billing.get("discounts");
+        double institutionalDiscount = 0d;
+        if (founding) institutionalDiscount = ((Number) discounts.get("foundingPercent")).doubleValue();
+        if (publicRural) institutionalDiscount = Math.max(institutionalDiscount,
+                ((Number) discounts.get("publicRuralPercent")).doubleValue());
+        institutionalDiscount = Math.min(institutionalDiscount,
+                ((Number) discounts.get("publicRuralMaxPercent")).doubleValue());
+        subtotal = subtotal.multiply(BigDecimal.valueOf(100d - institutionalDiscount).divide(BigDecimal.valueOf(100d)));
+        if (referral) {
+            subtotal = subtotal.multiply(new BigDecimal("0.50"));
+        }
+
+        BigDecimal monthly = subtotal.setScale(0, RoundingMode.HALF_UP);
+        BigDecimal gst = monthly.multiply(BigDecimal.valueOf(((Number) billing.get("gstPercent")).longValue()))
+                .divide(BigDecimal.valueOf(100d), 0, RoundingMode.HALF_UP);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("customQuote", false);
+        result.put("plan", plan);
+        result.put("students", students);
+        result.put("mode", mode);
+        result.put("term", term);
+        result.put("subtotalRupees", monthly);
+        result.put("gstRupees", gst);
+        result.put("totalRupees", monthly.add(gst));
+        result.put("gstPercent", billing.get("gstPercent"));
+        return result;
+    }
 }

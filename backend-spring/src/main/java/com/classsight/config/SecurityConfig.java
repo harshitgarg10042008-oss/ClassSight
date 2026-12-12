@@ -50,7 +50,7 @@ public class SecurityConfig {
                 .ignoringRequestMatchers("/auth/**",
                     "/api/**", "/capture", "/capture/**",
                     "/students/**", "/student/**", "/admin/**", "/teacher/**",
-                    "/api/v1/external/**")
+                    "/api/v1/external/**", "/public/plans/**")
                 .ignoringRequestMatchers(SecurityConfig::isBearerOwnerRequest, SecurityConfig::isBearerPortalRequest))
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
@@ -58,7 +58,7 @@ public class SecurityConfig {
                 .accessDeniedHandler(accessDeniedHandler()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/auth/2fa/verify", "/login", "/*.html", "/css/**", "/js/**", "/images/**", "/public/plans").permitAll()
+                .requestMatchers("/health", "/actuator/**", "/error", "/csrf", "/auth/login", "/auth/refresh", "/auth/logout", "/auth/2fa/verify", "/login", "/*.html", "/css/**", "/js/**", "/images/**", "/public/plans", "/public/plans/**").permitAll()
                 // B1c public self-service auth endpoints (enumeration-safe, rate-limited in controllers)
                 .requestMatchers("/auth/signup", "/auth/verify-email", "/auth/resend-verification",
                         "/auth/forgot-password", "/auth/reset-password", "/auth/accept-invite",

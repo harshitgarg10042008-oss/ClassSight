@@ -7,7 +7,7 @@ html, body {
 
 /* ── Design Tokens ─────────────────────────────────────────── */
 :root {
-  --ink: #0f1c1a;
+  --ink: #171A1F;
   --ink-2: #243b35;
   --muted: #6b7c76;
   --paper: #f4f7f4;
@@ -36,21 +36,21 @@ html, body {
 }
 
 :root {
-  --ink-950: #0a1020;
-  --ink-900: #0f1830;
-  --lagoon-400: #2dd4bf;
-  --lagoon-500: #0e9f9a;
-  --lagoon-600: #0b7f7b;
-  --coral-500: #ff6b4a;
-  --paper: #fbfaf7;
-  --surface: #ffffff;
-  --text: #0f1830;
+  --ink-950: #171A1F;
+  --ink-900: #121417;
+  --lagoon-400: #34D399;
+  --lagoon-500: #047857;
+  --lagoon-600: #047857;
+  --coral-500: #047857;
+  --paper: #F5F7FA;
+  --surface: #FFFFFF;
+  --text: #171A1F;
   --muted: #526174;
   --line: #dce4ec;
   --focus: #0e9f9a;
   --link: #0b7f7b;
 }
-:root.dark { --paper: #0a1020; --surface: #101b32; --text: #f5f8fc; --muted: #b4c0d0; --line: #2a3851; --card: #101b32; --card-2: #16233d; --ink: #f5f8fc; --link: #7fd3ce; }
+:root.dark { --paper: #121417; --surface: #1C1F24; --text: #F2F5F8; --muted: #BBC4CD; --line: #30363D; --card: #1C1F24; --card-2: #252A31; --ink: #F2F5F8; --link: #34D399; }
 
 /* ── Reset & Base ──────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -76,8 +76,10 @@ a { color: var(--link); }
 .marketing-nav a:not(.button) { color: var(--muted); }
 .marketing-nav a:not(.button):hover { color: var(--lagoon-600); }
 .marketing-brand { color: var(--text); }
-.button-primary { background: var(--lagoon-600); border-color: var(--lagoon-600); color: white; }
-.button-primary:hover { background: var(--ink-900); border-color: var(--ink-900); }
+.button-primary { background: var(--lagoon-600); border-color: var(--lagoon-600); color: #FFFFFF; }
+:root.dark .button-primary { background: #34D399; border-color: #34D399; color: #121417; }
+.button-primary:hover { background: #065F46; border-color: #065F46; }
+:root.dark .button-primary:hover { background: #6EE7B7; border-color: #6EE7B7; }
 .hero { background: linear-gradient(135deg, var(--ink-950), var(--ink-900)); color: #f7fbff; border-radius: 24px; padding: clamp(32px, 7vw, 88px); position: relative; overflow: hidden; }
 .hero::after { content: ""; position: absolute; width: 360px; height: 360px; right: 6%; top: -150px; background: radial-gradient(circle, rgba(45,212,191,.35), transparent 68%); }
 .hero h1 { max-width: 720px; font-size: clamp(2.6rem, 6vw, 5.2rem); line-height: .98; letter-spacing: -.06em; }

@@ -710,6 +710,15 @@ export class ApiClient {
     return this.fetch('/public/plans').then((r) => r.json());
   }
 
+  async calculatePublicPlan(request: Record<string, unknown>): Promise<any> {
+    const res = await this.fetch('/public/plans/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+    return res.json();
+  }
+
   async getAdminPlan(): Promise<TenantPlan> {
     return this.fetch('/admin/plan').then((r) => r.json());
   }

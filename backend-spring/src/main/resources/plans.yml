@@ -1,5 +1,72 @@
 version: 1
 currency: INR
+contactEmail: harshit77.edu@gmail.com
+billing:
+  gstPercent: 18
+  rounding: RUPEE
+  bundles:
+    - bandStudents: 100
+      essential: 1025
+      pro: 1640
+      advanced: 2460
+    - bandStudents: 300
+      essential: 2768
+      pro: 4428
+      advanced: 6642
+    - bandStudents: 600
+      essential: 4920
+      pro: 7872
+      advanced: 11808
+    - bandStudents: 1000
+      essential: 7175
+      pro: 11480
+      advanced: 17220
+    - bandStudents: 2000
+      essential: 13325
+      pro: 21320
+      advanced: 31980
+    - bandStudents: 3000
+      essential: 18450
+      pro: 29520
+      advanced: 44280
+    - bandStudents: 5000
+      essential: 25625
+      pro: 41000
+      advanced: 61500
+    - bandStudents: 10000
+      essential: 46125
+      pro: 73800
+      advanced: 110700
+    - bandStudents: 20000
+      essential: 82000
+      pro: 131200
+      advanced: 196800
+    - bandStudents: 50000
+      essential: 179375
+      pro: 287000
+      advanced: 430500
+  terms:
+    quarterlyDiscountPercent: 10
+    semesterDiscountPercent: 15
+    yearlyDiscountPercent: 20
+    flexibleMultiplier: 1.25
+    extraStudentMultiplier: 1.25
+  discounts:
+    foundingPercent: 7.5
+    foundingMonths: 12
+    foundingCollegeLimit: 10
+    publicRuralPercent: 5
+    publicRuralMaxPercent: 7.5
+    referralPercent: 50
+  pilot:
+    freeDays: 14
+    freeClassLimit: 1
+    freeStudentLimit: 60
+    discoveryAnyStudents: true
+    discoverySurcharge: false
+  services:
+    setupHelp: 5000
+    trainingPerSession: 2000
 featureCatalog:
   FT01: Attendance capture
   FT02: Review and finalisation

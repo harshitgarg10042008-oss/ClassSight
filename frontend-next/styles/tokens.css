@@ -1,36 +1,30 @@
-/* ── ClassSight Design System Tokens ─────────────────────────
-   Brand: "Lagoon + Coral on Ink"
-   System font stack, tabular nums for stats, 12-16px radii, layered shadows.
-   WCAG 2.1 AA compliant text contrast in both themes.
-───────────────────────────────────────────────────────────── */
-
+/* ClassSight central design tokens */
 :root {
-  /* Ink */
-  --ink-950: #0a1020;
-  --ink-900: #0f1830;
+  --ink-950: #171A1F;
+  --ink-900: #121417;
   --ink-800: #16233d;
   --ink-700: #1f3052;
   --ink-600: #2a3d66;
 
   /* Lagoon */
-  --lagoon-400: #2dd4bf;
-  --lagoon-500: #0e9f9a;
-  --lagoon-600: #0b7f7b;
-  --lagoon-700: #08615e;
+  --lagoon-400: #34D399;
+  --lagoon-500: #047857;
+  --lagoon-600: #047857;
+  --lagoon-700: #065F46;
 
   /* Coral */
   --coral-500: #ff6b4a;
   --coral-600: #e05335;
 
   /* Paper & Surfaces */
-  --paper: #fbfaf7;
+  --paper: #F5F7FA;
   --surface: #ffffff;
-  --surface-raised: #f4f7f4;
-  --surface-subtle: #f9fbf9;
-  --surface-hover: #eef2f0;
+  --surface-raised: #FFFFFF;
+  --surface-subtle: #F5F7FA;
+  --surface-hover: #E7EDF2;
 
   /* Text & Lines */
-  --text: #0f1830;
+  --text: #171A1F;
   --text-muted: #526174;
   --text-slate: #64748b;
   --line: #dce4ec;
@@ -38,9 +32,9 @@
   --line-strong: #cbd5e1;
 
   /* Interactions */
-  --link: #0b7f7b;
-  --link-hover: #08615e;
-  --focus: #0e9f9a;
+  --link: #047857;
+  --link-hover: #065F46;
+  --focus: #047857;
   --focus-ring: #ff6b4a;
 
   /* Tier Status System (Fills, Borders, Dark text variants >= 4.5:1) */
@@ -59,10 +53,13 @@
   --tier-unknown-border: #cbd2e0;
   --tier-unknown-text: #1e293b;
 
-  --tier-absent: #e5484d;
-  --tier-absent-bg: #fee2e2;
-  --tier-absent-border: #fca5a5;
-  --tier-absent-text: #7f1d1d;
+  --tier-absent: #B91C1C;
+  --tier-absent-bg: #FEE2E2;
+  --tier-absent-border: #FCA5A5;
+  --tier-absent-text: #7F1D1D;
+
+  --danger: #B91C1C;
+  --warning: #B45309;
 
   /* UI Accents */
   --accent-blue: #2563eb;
@@ -92,8 +89,8 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Logo CSS variables (auto tone — no flash, no JS) */
-  --logo-ring: #0B7F7B;    /* lagoon-600 on light */
-  --logo-dot:  #C94A2A;    /* darker coral on light — 3:1 on paper */
+  --logo-ring: #047857;
+  --logo-dot: #047857;
 
   /* Legacy mappings */
   --ink: var(--text);
@@ -102,22 +99,22 @@
 }
 
 :root.dark {
-  --paper: #0a1020;
-  --surface: #101b32;
-  --surface-raised: #16233d;
-  --surface-subtle: #131f38;
-  --surface-hover: #1c2b4d;
+  --paper: #121417;
+  --surface: #1C1F24;
+  --surface-raised: #1C1F24;
+  --surface-subtle: #171A1F;
+  --surface-hover: #252A31;
 
-  --text: #f5f8fc;
-  --text-muted: #b4c0d0;
+  --text: #F2F5F8;
+  --text-muted: #BBC4CD;
   --text-slate: #94a3b8;
   --line: #2a3851;
   --line-subtle: #1e2c45;
   --line-strong: #3b4d6e;
 
-  --link: #7fd3ce;
-  --link-hover: #a5e7e3;
-  --focus: #2dd4bf;
+  --link: #34D399;
+  --link-hover: #6EE7B7;
+  --focus: #34D399;
   --focus-ring: #ff6b4a;
 
   /* Dark Tier Status System (Fills, Borders, Light text variants >= 4.5:1) */
@@ -136,10 +133,13 @@
   --tier-unknown-border: #334155;
   --tier-unknown-text: #f1f5f9;
 
-  --tier-absent: #e5484d;
-  --tier-absent-bg: #7f1d1d;
-  --tier-absent-border: #991b1b;
-  --tier-absent-text: #fee2e2;
+  --tier-absent: #F87171;
+  --tier-absent-bg: #7F1D1D;
+  --tier-absent-border: #991B1B;
+  --tier-absent-text: #FEE2E2;
+
+  --danger: #F87171;
+  --warning: #FBBF24;
 
   --accent-blue-bg: #1e3a8a;
   --accent-blue-text: #bfdbfe;
@@ -153,8 +153,8 @@
   --shadow-layered: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.45);
 
   /* Logo CSS variables — dark theme */
-  --logo-ring: #2DD4BF;    /* lagoon-400 on dark */
-  --logo-dot:  #FF6B4A;    /* coral on dark */
+  --logo-ring: #34D399;
+  --logo-dot: #34D399;
 
   --ink: var(--text);
   --card: var(--surface);

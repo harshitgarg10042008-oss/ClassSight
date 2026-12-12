@@ -9,10 +9,23 @@ import { api, type PublicPlanCatalog } from '@/lib/api';
 export default function PricingPage() {
   const [filterCategory, setFilterCategory] = useState<'ALL' | 'CORE'>('ALL');
   const [catalog, setCatalog] = useState<PublicPlanCatalog | null>(null);
+  const [students, setStudents] = useState(300);
+  const [plan, setPlan] = useState('essential');
+  const [term, setTerm] = useState('monthly');
+  const [founding, setFounding] = useState(false);
+  const [publicRural, setPublicRural] = useState(false);
+  const [calculation, setCalculation] = useState<any>(null);
 
   useEffect(() => {
     api.getPublicPlans().then(setCatalog).catch(() => setCatalog(null));
   }, []);
+  async function calculateQuote() {
+    try {
+      setCalculation(await api.calculatePublicPlan({ plan, students, term, founding, publicRural, mode: 'bundle' }));
+    } catch {
+      setCalculation(null);
+    }
+  }
   const planEntries = Object.entries(catalog?.plans || {});
   const filteredFeatures = Object.entries(catalog?.featureCatalog || {}).filter(([id]) =>
     filterCategory !== 'CORE' || id.startsWith('FT'));
@@ -164,6 +177,51 @@ export default function PricingPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </section>
+
+        <section style={{ marginBottom: '64px' }}>
+          <div className="cs-datatable-container" style={{ maxWidth: '800px', margin: '0 auto', padding: '24px' }}>
+            <span className="cs-eyebrow">Monthly estimate / मासिक अनुमान</span>
+            <h2 style={{ margin: '6px 0 20px' }}>Plan calculator</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '12px' }}>
+              <label>Peak students
+                <input type="number" min={1} value={students} onChange={(e) => setStudents(Number(e.target.value))} />
+              </label>
+              <label>Plan
+                <select value={plan} onChange={(e) => setPlan(e.target.value)}>
+                  <option value="essential">Essential</option>
+                  <option value="pro">Pro</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </label>
+              <label>Billing term
+                <select value={term} onChange={(e) => setTerm(e.target.value)}>
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly (-10%)</option>
+                  <option value="semester">Semester (-15%)</option>
+                  <option value="yearly">Yearly (-20%)</option>
+                </select>
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: '18px', flexWrap: 'wrap', marginTop: '14px' }}>
+              <label><input type="checkbox" checked={founding} onChange={(e) => setFounding(e.target.checked)} /> Founding college</label>
+              <label><input type="checkbox" checked={publicRural} onChange={(e) => setPublicRural(e.target.checked)} /> Public / rural</label>
+            </div>
+            <button type="button" className="cs-button button-primary" style={{ marginTop: '16px' }} onClick={calculateQuote}>
+              Calculate
+            </button>
+            {calculation && (
+              <div role="status" style={{ marginTop: '16px', padding: '14px', background: 'var(--surface-raised)', borderRadius: 'var(--radius)' }}>
+                {calculation.customQuote ? calculation.message : (
+                  <>
+                    <strong>Subtotal: ₹{Number(calculation.subtotalRupees).toLocaleString('en-IN')}</strong>
+                    <span style={{ display: 'block' }}>GST 18%: ₹{Number(calculation.gstRupees).toLocaleString('en-IN')}</span>
+                    <strong>Total: ₹{Number(calculation.totalRupees).toLocaleString('en-IN')}</strong>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
