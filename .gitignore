@@ -4,6 +4,10 @@
 !.env.development
 !frontend-next/.env.development
 !frontend-next/.env.example
+.env.prod
+.env.prod.local
+.env.prod.throwaway
+!.env.prod.example
 
 # Python caches and test output
 __pycache__/

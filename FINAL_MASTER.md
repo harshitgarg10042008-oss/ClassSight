@@ -8,7 +8,7 @@
 | B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 | pending | face 17, face-eval 24, Maven 91, api 32x2, e2e 13x2, FE typecheck+build PASS |
 | B2 | DONE | fb6b4f3 (pushed) | v0.5.0-alpha.6 | 48795384804 (5/5 success) | Maven 96 PASS, API 33x2 PASS, e2e 14x2 PASS, frontend typecheck+build PASS |
 | B4 | DONE | a2a0acb | v0.5.0-alpha.7 | 48810626045 (5/5 success) | Maven 99, API 34, e2e 15, B4 RTC API x2, frontend checks PASS |
-| B5 | NOT STARTED | pending | pending | pending | pending |
+| B5 | IN PROGRESS | pending | pending | pending | face 17, face-eval 24, Maven 100, API 34, E2E 15, frontend typecheck/build demo on/off, Flyway V33, Trivy PASS |
 
 ## STAGE B4 - student/parent portals and ERP/LMS connector
 
@@ -21,6 +21,18 @@
 7) Rollback: pre-stage database dump `C:\Users\vishe\OneDrive\Desktop\Goal\db-dumps\pre-b4-20261211-1925.sql`; after push use normal git revert (never edit V33 or force-push shared history).
 8) Commit/CI/tag: `a2a0acb` pushed to `main`; CI run 48810626045 passed all five jobs (frontend, dependency-scan, face-service, backend, containers); annotated tag `v0.5.0-alpha.7` pushed to the same commit.
 9) Evidence: `.work/b4/DESIGN.md`, `docs/portal.md`, `docs/integrations.md`, `docs/security.md`.
+
+## STAGE B5 - local production readiness
+
+1) Built: local production Compose overlay with Caddy internal HTTPS on one origin, private service networking, non-root runtime containers, resource/log/health policies, external throwaway secret generation, Actuator/Prometheus metrics and an optional provisioned Grafana dashboard; tag-only CI builds all three images without pushing them.
+2) Caddy routes frontend requests to the SPA and backend paths through one origin, including the public `/public/plans` catalog. Actuator remains unrouted. `scripts/Test-ProdStack.ps1` runs an isolated project and removes only its dedicated volumes; dev services are restored and healthy after smoke.
+3) Tests: Docker `ProdConfigAndCsrfTest` 7/7 PASS; face-service 17/17 PASS; face-eval 24/24 PASS; Maven 100/100 PASS; `tests/api` 34/34 PASS; `tests/e2e` 15/15 PASS; frontend typecheck and production builds with demo enabled/disabled PASS. E2E passed after a dev backend restart cleared its in-memory rate-limit buckets.
+4) Live checks: throwaway env generated outside the repo; production compose config PASS; Caddy HTTPS login with Secure auth cookies, synthetic capture/review/finalize and public plans routing PASS; Prometheus outbox metric and provisioned Grafana dashboard PASS; development stack restored. Disposable empty PostgreSQL applied all 33 migrations through V33.
+5) Security: final Trivy source/dependency scan reports 0 unresolved CRITICAL/HIGH vulnerabilities at the configured policy; previously accepted advisories remain individually listed in `.trivyignore` and `docs/security.md`.
+6) NOT VERIFIED / go-live blockers: public trusted TLS/domain, real SMTP delivery, public tunnel or hosted deployment, external encrypted backups/restore, legal review for real student/biometric use, and real student-face accuracy. The SMTP smoke host is deliberately non-deliverable; the production-like stack is laptop-only.
+7) B5 fixes: ensured the production script handles Docker's native stderr while restoring dev; added the missing Caddy `/public/*` proxy route and regression assertion for `/public/plans`; pinned the provisioned Grafana datasource UID to the dashboard's expected value and verified it through Grafana's API; preserved the localhost API fallback for empty development env values without reintroducing localhost in production.
+8) Commit/CI/tag: pending local commit and push; tag only after public `main` CI and tagged release workflow pass 5/5.
+9) Evidence: `.work/logs/b5/`, `.work/b5/DESIGN.md`, `docs/deployment.md`, and B5 updates in `docs/operations.md` and `docs/security.md`.
 
 ## STAGE B3 - privacy and security
 

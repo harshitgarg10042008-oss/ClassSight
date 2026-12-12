@@ -35,5 +35,12 @@ print('FaceNet pretrained weights downloaded OK')"
 
 COPY models ./models
 COPY main.py .
+RUN addgroup --system --gid 10001 app \
+ && adduser --system --uid 10001 --ingroup app --home /home/app app \
+ && mkdir -p /home/app/.cache \
+ && if [ -d /root/.cache/torch ]; then cp -a /root/.cache/torch /home/app/.cache/; fi \
+ && chown -R app:app /app /home/app
+ENV HOME=/home/app
+USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

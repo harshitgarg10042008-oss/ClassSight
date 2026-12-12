@@ -141,3 +141,28 @@ Every entry below corresponds to a single-advisory entry in `.trivyignore` with 
 - Backups run only while the `backup` profile containers are up; they are not a substitute for off-site/managed backups.
 - Withdrawal deletes current biometric material; historical `auth_events`/attendance metadata are retained per the audit/attendance model.
 - Consent versioning is a single `v1` string today; real consent-text versioning and guardian workflows need legal review (see above).
+
+## Local production readiness (B5)
+
+- `docker-compose.prod.yml` is a laptop-only overlay. Caddy uses `tls internal` and publishes HTTP/HTTPS only on `127.0.0.1`; Postgres, MinIO, RabbitMQ, Mailpit, Spring, face-service and Prometheus have no host port mappings. The frontend and backend share one origin through explicit Caddy routes; Actuator is never routed by Caddy.
+- The internal app network has no direct external route. Caddy and Grafana additionally join a loopback-published ingress network; only Spring joins a separate egress network for SMTP and webhooks. Actuator health/metrics/Prometheus is exposed only on the private Compose network; `SecurityConfig` permits those endpoints, so do not publish or proxy them.
+- Prod services have restart policies, JSON log rotation, health checks and memory/CPU caps. The backend and face service run as UID 10001, frontend as its existing unprivileged user, and Caddy/Prometheus/Grafana plus data services use non-root runtime accounts. Short-lived permission initializers prepare MinIO/Caddy volumes; the services themselves are non-root.
+- `.env.prod.example` contains placeholders only. `scripts/New-ProdSecrets.ps1` writes per-run random secrets outside the repository with a user-only Windows ACL. `scripts/Test-ProdStack.ps1` uses a separate `classsight-b5` Compose project and separate data volumes; teardown cannot affect the development database/objects. It tests Secure cookies and the Caddy login/capture/review/finalize path using a generated blank frame, then restores/verifies the dev stack.
+- Spring Actuator exposes health, info, metrics and Prometheus only. The optional `observability` profile provisions Prometheus and Grafana with a dashboard for request rate, HTTP 5xx rate, 401 login failures, outbox backlog and p95 capture latency. Grafana is bound to loopback; Prometheus has no published port.
+- **Local TLS is not public TLS:** Caddy's local CA is not publicly trusted. Its test client disables validation only for `https://localhost`; no public tunnel or hosted deployment was performed.
+- **Mail is not verified:** the generated smoke environment uses `smtp.invalid` (non-deliverable) solely to satisfy the existing prod host guard. Real SMTP TLS/auth, sender-domain and delivery remain go-live blockers.
+
+### Final B5 accepted operational risks and blockers
+
+These are not blanket vulnerability suppressions; CVEs remain listed individually in the table above and in `.trivyignore`.
+
+| Risk | Status | Mitigation / go-live gate |
+|---|---|---|
+| Caddy's `tls internal` certificate is local-only and untrusted by default | Accepted for loopback smoke only | Replace with publicly trusted TLS and a real hostname before hosting; do not treat it as public TLS |
+| No SMTP provider has been tested; `smtp.invalid` cannot deliver mail | NOT VERIFIED; go-live blocker | Configure provider TLS/auth, verified sender and prove delivery |
+| MinIO capture photos are not application-encrypted at rest | Accepted limitation; risk review required | Enable and verify host/storage encryption or accept residual exposure through a documented owner decision |
+| Guardian/under-18 consent, notices and biometric practices lack legal review | NOT VERIFIED; go-live blocker | Qualified legal review before real student data |
+| No external tunnel, cloud hosting, off-host encrypted backup or hosted restore was run | NOT VERIFIED; go-live blocker | Complete hosting and restore checklist in [docs/deployment.md](deployment.md) |
+| Spring Framework, Next.js and Pillow advisories remain accepted | Temporarily accepted for local B5; production approval pending | Per-advisory decisions/review dates are in `.trivyignore` and the table above; revisit by `2027-01-31` and run the complete regression after upgrades |
+
+The B5 runbook lists every remaining NOT VERIFIED item and exact required evidence in [docs/deployment.md](deployment.md).

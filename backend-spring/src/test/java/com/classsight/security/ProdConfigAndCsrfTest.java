@@ -13,6 +13,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -32,7 +36,8 @@ class ProdConfigAndCsrfTest {
                 .web(WebApplicationType.NONE)
                 .profiles("prod")
                 .run(fullArgs)) {
-            fail("Expected prod startup validation failure, but context started");
+            fail("Expected prod startup validation failure, but context started with "
+                    + String.join(", ", args));
             return null;
         } catch (Exception ex) {
             Throwable cur = ex;
@@ -74,6 +79,45 @@ class ProdConfigAndCsrfTest {
         assertTrue(msg.contains("COOKIE_SECURE"), msg);
         assertTrue(msg.contains("CORS_ALLOWED_ORIGINS"), msg);
     }
+
+    @Test
+    void prodGuardMatrixRejectsEachRequiredViolationIndependently() {
+        List<String> baseline = new ArrayList<>(List.of(
+                "jwt.secret=prod-strong-jwt-secret-key-at-least-32-bytes-long",
+                "spring.datasource.password=strong-prod-db-pass-9876",
+                "attendance.capture.minio.secret-key=strong-prod-minio-key-9876",
+                "spring.rabbitmq.password=strong-prod-rabbit-pass-9876",
+                "auth.cookie.secure=true",
+                "app.cors.allowed-origins=https://localhost",
+                "spring.mail.host=smtp.provider.invalid",
+                "mail.from=noreply@mail.provider.invalid",
+                "app.mail.token-encryption-key=prod-strong-mail-token-key-32bytes!!",
+                "encryption.master-keys=prodk1:" + java.util.Base64.getEncoder()
+                        .encodeToString("0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8))
+        ));
+        List<GuardCase> cases = List.of(
+                new GuardCase("jwt.secret=short", "JWT_SECRET"),
+                new GuardCase("spring.datasource.password=classsight_password", "POSTGRES_PASSWORD"),
+                new GuardCase("auth.cookie.secure=false", "COOKIE_SECURE"),
+                new GuardCase("app.cors.allowed-origins=*", "CORS_ALLOWED_ORIGINS"),
+                new GuardCase("encryption.master-keys=dev:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "ENCRYPTION_MASTER_KEYS"),
+                new GuardCase("spring.mail.host=mailpit", "MAIL_HOST")
+        );
+
+        for (GuardCase guardCase : cases) {
+            List<String> args = new ArrayList<>(baseline);
+            String propertyName = guardCase.invalidProperty().substring(
+                    0, guardCase.invalidProperty().indexOf('='));
+            args.removeIf(arg -> arg.startsWith(propertyName + "="));
+            args.add(guardCase.invalidProperty());
+            Throwable err = rootFailure(args.toArray(String[]::new));
+            assertInstanceOf(IllegalStateException.class, err, guardCase.invalidProperty());
+            assertTrue(err.getMessage().contains(guardCase.expectedMessage()),
+                    guardCase.invalidProperty() + " did not report " + guardCase.expectedMessage() + ": " + err.getMessage());
+        }
+    }
+
+    private record GuardCase(String invalidProperty, String expectedMessage) {}
 
     @Test
     void prodProfileWithStrongValuesStartsCleanly() {

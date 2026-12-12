@@ -109,3 +109,16 @@ The mirror is a plain directory tree (`auto/minio/<bucket>/<key>`). To restore o
 - **Rollback:** stop `backend-spring`, restore the pre-B2 dump, verify Flyway returns to V30, then check out/revert the matching code using normal `git revert` (never reset/force-push shared history) and rebuild. Do not try to reverse V31/V32 by editing migrations or manually deleting audit rows.
 
 Detailed plan semantics and verification commands: [docs/plans.md](plans.md).
+
+## Local production-like stack and metrics (B5)
+
+The local overlay and go-live limitations are documented in [docs/deployment.md](deployment.md). `.env.prod.example` is placeholders only; generate a throwaway file outside the repository with `scripts/New-ProdSecrets.ps1`.
+
+```powershell
+$prodEnv = .\scripts\New-ProdSecrets.ps1
+docker compose -p classsight-prod -f docker-compose.yml -f docker-compose.prod.yml --env-file $prodEnv up -d --build --wait
+```
+
+Only loopback Caddy HTTP/HTTPS ports are published; databases, MinIO, RabbitMQ, Mailpit, backend, face service and Prometheus remain un-published. Caddy's `tls internal` certificate is only for local development. Do not expose the generated local keys or treat the `.invalid` SMTP settings as usable delivery configuration. Stop the overlay without removing persistent volumes using `down`; for the automated disposable verification see `scripts/Test-ProdStack.ps1`, which uses a separate project and removes only its own throwaway volumes.
+
+Actuator health, metrics and Prometheus endpoints are internal-network-only. Enable the optional dashboard with `--profile observability`; Grafana is available at `http://localhost:3001` (admin password from the external env file), while Prometheus has no host port. The provisioned dashboard reports standard HTTP rates/errors, 401 login failures, pending email outbox rows and capture-latency percentiles. Do not publish Actuator or Prometheus directly.

@@ -7,7 +7,7 @@
 | B3 | IN PROGRESS | S4 | f289d13 | before-b3 pushed | .work/logs/b3/ |
 | B2 | DONE | - | fb6b4f3 | v0.5.0-alpha.6 pushed, CI 48795384804 5/5 | .work/logs/b2/ |
 | B4 | DONE | - | a2a0acb | v0.5.0-alpha.7 pushed; CI 48810626045 5/5 | `.work/b4/DESIGN.md`; docs/portal.md; docs/integrations.md |
-| B5 | TODO | - | - | v0.5.0-beta.1 | - |
+| B5 | IN PROGRESS | local gates PASS; public CI pending | pending | v0.5.0-beta.1 pending | `.work/logs/b5/`; `.work/b5/DESIGN.md` |
 
 - before-b1c tag pushed at 7b0f7c8; dump pre-b1c-20261211-1205.sql; DESIGN at .work/b1c/DESIGN.md
 - B1c commits: 6636b8a mail+V23, aff850f auth flows V24-V25, 2cdc36f tests+docs, dcdcf0c V26 varchar fix, d232949 api tests
@@ -28,6 +28,7 @@
 - B2 gate fixes: owner Bearer CSRF exemption remains conditional (cookie writes retain CSRF); owner plan context spans transaction commit; audit filters use Criteria to avoid nullable PostgreSQL bind ambiguity; RTC mail cleanup removes selected RTC messages only.
 - B2 DONE: `fb6b4f3` pushed to `main`; public CI run 48795384804 passed 5/5 (frontend, dependency-scan, face-service, backend, containers); annotated tag `v0.5.0-alpha.6` pushed to `fb6b4f3`.
 - B4 DONE: `a2a0acb` pushed to `main`; V33 applied over V32; backend Maven 99 PASS; `tests/api` 34 PASS; `tests/e2e` 15 PASS (includes portal/admin UI); dedicated B4 live portal/integrations API test passed twice; frontend typecheck/build, plan contract, and owner-config checks PASS. CI run 48810626045 passed 5/5 (frontend, dependency-scan, face-service, backend, containers); annotated tag `v0.5.0-alpha.7` pushed to `a2a0acb`.
+- B5 local gates PASS: Docker ProdConfigAndCsrfTest 7/7; isolated Caddy stack smoke (HTTPS Secure cookies, login/capture/review/finalize, `/public/plans`, Prometheus metric, Grafana dashboard/datasource) and dev restoration; face 17, face-eval 24, Maven 100, API 34, E2E 15; frontend typecheck/build with demo on and off; empty PostgreSQL Flyway 33/33; Trivy 0 unresolved CRITICAL/HIGH. E2E was rerun after restarting the dev backend to clear in-memory rate-limit buckets. Public `main` CI, release CI, commit and tag are pending.
 
 ## DECISIONS
 - Safest defaults: least privilege, active tenant isolation, generic auth responses, no mail failure propagation.

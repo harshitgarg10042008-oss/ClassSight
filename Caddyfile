@@ -1,0 +1,24 @@
+{
+	admin off
+}
+
+:8080 {
+	redir https://localhost{uri} permanent
+}
+
+localhost:8443 {
+	tls internal
+	encode zstd gzip
+
+	@management path /actuator /actuator/*
+	respond @management 404
+
+	@backend path /auth/* /api/* /admin/* /owner/* /portal/* /student/* /teacher/* /students /students/* /capture /capture/* /csrf /health /public/* /attendance-sessions/*
+	handle @backend {
+		reverse_proxy backend-spring:8080
+	}
+
+	handle {
+		reverse_proxy frontend-next:3000
+	}
+}

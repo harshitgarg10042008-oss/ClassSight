@@ -1,0 +1,380 @@
+# Local hardened overlay. Invoke with:
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file <external-env> up -d
+services:
+  frontend-next:
+    build:
+      args:
+        NEXT_PUBLIC_DEMO_DATA: "false"
+        NEXT_PUBLIC_DEMO_PLAN: essential
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://localhost}
+        NEXT_PUBLIC_DEV_HINTS: "false"
+    ports: !reset []
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://localhost}
+      NEXT_PUBLIC_DEMO_DATA: "false"
+      NEXT_PUBLIC_DEMO_PLAN: essential
+      NEXT_PUBLIC_DEV_HINTS: "false"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+
+  minio:
+    ports: !reset []
+    user: "1000:1000"
+    volumes: !override
+      - prod-minio-data:/data
+    depends_on:
+      minio-volume-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+
+  minio-volume-init:
+    image: alpine:3.21
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown -R 1000:1000 /data"]
+    volumes:
+      - prod-minio-data:/data
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 32M
+
+  minio-init:
+    user: "1000:1000"
+    environment:
+      HOME: /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  rabbitmq:
+    ports: !reset []
+    user: rabbitmq
+    volumes: !override
+      - prod-rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+
+  postgres:
+    ports: !reset []
+    user: postgres
+    volumes: !override
+      - prod-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+
+  face-service-fastapi:
+    ports: !reset []
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.00"
+          memory: 3G
+
+  mailpit:
+    ports: !reset []
+    user: "1000:1000"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+
+  backend-spring:
+    ports: !reset []
+    user: "10001:10001"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-classsight}
+      POSTGRES_USER: ${POSTGRES_USER:-classsight}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the external production env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the external production env file}
+      COOKIE_SECURE: ${COOKIE_SECURE:?Set COOKIE_SECURE=true in the external production env file}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Set CORS_ALLOWED_ORIGINS in the external production env file}
+      ENCRYPTION_MASTER_KEYS: ${ENCRYPTION_MASTER_KEYS:?Set ENCRYPTION_MASTER_KEYS in the external production env file}
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST in the external production env file}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM in the external production env file}
+      MAIL_TOKEN_ENCRYPTION_KEY: ${MAIL_TOKEN_ENCRYPTION_KEY:?Set MAIL_TOKEN_ENCRYPTION_KEY in the external production env file}
+      MAIL_ACTION_BASE_URL: ${MAIL_ACTION_BASE_URL:-https://localhost}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in the external production env file}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in the external production env file}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_BUCKET: ${MINIO_BUCKET:-classsight-captures}
+      MINIO_REGION: ${MINIO_REGION:-us-east-1}
+      ATTENDANCE_CAPTURE_STORAGE_BACKEND: minio
+      ATTENDANCE_CAPTURE_STORAGE_PATH: /app/data/captures
+      FACE_SERVICE_URL: http://face-service-fastapi:8000
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-classsight}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the external production env file}
+      CLASSSIGHT_ERP_EXPORT_DIR: /app/exports
+    volumes: !override
+      - prod-exports:/app/exports
+    networks:
+      - classsight-net
+      - prod-egress
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.00"
+          memory: 2G
+
+  caddy-volume-init:
+    image: alpine:3.21
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown -R 10001:10001 /data /config"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.10"
+          memory: 32M
+
+  caddy:
+    image: caddy:2-alpine
+    user: "10001:10001"
+    depends_on:
+      caddy-volume-init:
+        condition: service_completed_successfully
+      frontend-next:
+        condition: service_healthy
+      backend-spring:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:80:8080"
+      - "127.0.0.1:443:8443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - classsight-net
+      - prod-ingress
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-check-certificate -q -O /dev/null https://localhost:8443/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    profiles: ["observability"]
+    user: "nobody"
+    ports: !reset []
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - classsight-net
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "/bin/prometheus", "--version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    profiles: ["observability"]
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in the external production env file}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ROOT_URL: http://localhost:3001
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - classsight-net
+      - prod-ingress
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+networks:
+  classsight-net:
+    internal: true
+  prod-egress:
+    driver: bridge
+  prod-ingress:
+    driver: bridge
+
+volumes:
+  prod-minio-data:
+  prod-rabbitmq-data:
+  prod-postgres-data:
+  caddy-data:
+  caddy-config:
+  prod-exports:
+  prometheus-data:
+  grafana-data:
