@@ -44,3 +44,4 @@ FINAL_RECOGNITION_EVAL.md
 *.weights
 *.tar.gz
 *.tgz
+scripts/load-test/manifest.csv
