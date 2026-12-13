@@ -113,6 +113,37 @@ public class JwtUtil {
         return getClaimFromToken(token, claims -> claims.get("role", String.class));
     }
 
+    /** Short-lived pre-auth challenge token (e.g. forced password change). */
+    public String generateChallengeToken(User user, String purpose, Duration ttl) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("purpose", purpose);
+        claims.put("uid", user.getId());
+        if (user.getTenantId() != null) {
+            claims.put("tenant_id", user.getTenantId());
+        }
+        Instant now = clock.instant();
+        return Jwts.builder()
+                .claims(claims)
+                .id(UUID.randomUUID().toString())
+                .subject(user.getUsername())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plus(ttl)))
+                .signWith(getSigningKey())
+                .compact();
+    }
+
+    /** Returns the parsed claims, or null when the token is missing/invalid/expired. */
+    public Claims parseClaimsSafe(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        try {
+            return getAllClaimsFromToken(token);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private String doGenerateToken(Map<String, Object> claims, String subject) {
         Instant now = clock.instant();
         Instant exp = now.plus(accessTokenTtl);

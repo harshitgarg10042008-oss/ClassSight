@@ -126,6 +126,24 @@ class StudentImportServiceTest {
             assertEquals(1, rows.size());
             assertEquals("R1", rows.get(0).get("rollNo"));
             assertEquals("Excel Student", rows.get(0).get("name"));
+
+            // Real .xlsx import: the parsed row must flow through preview + commit.
+            TenantContext.runWithTenant(TENANT, () -> {
+                when(classSectionRepo.findByName("CS-A")).thenReturn(Optional.of(section()));
+                when(studentRepo.findByRollNumber(anyString())).thenReturn(Optional.empty());
+                when(studentRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+                when(rosterRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+                when(batchRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+                rows.get(0).put("section", "CS-A");
+                List<StudentImportService.PreviewRow> preview = service.preview(rows);
+                assertTrue(preview.get(0).errors().isEmpty());
+
+                StudentImportBatch batch = service.commit(hod(), rows, "students.xlsx", 5L, null);
+                assertEquals(StudentImportBatch.Status.COMMITTED, batch.getStatus());
+                assertEquals(1, batch.getRowCount());
+                verify(studentRepo, times(1)).save(any(Student.class));
+            });
         }
     }
 }

@@ -13,6 +13,8 @@ import com.classsight.security.AuthCookieService;
 import com.classsight.security.AuthRateLimiter;
 import com.classsight.security.ClientIpResolver;
 import com.classsight.security.JwtUtil;
+import com.classsight.security.PasswordPolicy;
+import com.classsight.security.PasswordUpgradeService;
 import com.classsight.service.AuthEventService;
 import com.classsight.service.AuthService;
 import com.classsight.service.RefreshTokenService;
@@ -29,8 +31,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import io.jsonwebtoken.Claims;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -76,9 +81,19 @@ public class AuthController {
     @Autowired
     private AuditLogService auditLogService;
 
+    @Autowired
+    private PasswordUpgradeService passwordUpgradeService;
+
     public record TwoFactorVerifyRequest(@NotBlank String challengeToken, @NotBlank String code) {}
     public record TwoFactorCodeRequest(@NotBlank String code) {}
     public record TwoFactorDisableRequest(@NotBlank String password, @NotBlank String code) {}
+    public record PasswordChangeRequest(@NotBlank String challengeToken,
+                                        @NotBlank String currentPassword,
+                                        @NotBlank String newPassword) {}
+    public record SessionPasswordChangeRequest(@NotBlank String currentPassword,
+                                               @NotBlank String newPassword) {}
+    public record TwoFactorSetupRequest(@NotBlank String challengeToken) {}
+    public record TwoFactorSetupConfirmRequest(@NotBlank String challengeToken, @NotBlank String code) {}
 
     @PostMapping("/login")
     public ResponseEntity<?> login(
@@ -110,6 +125,14 @@ public class AuthController {
 
         if (outcome instanceof AuthService.LoginOutcome.TwoFactorRequired challenge) {
             return ResponseEntity.ok(Map.of("status", "2FA_REQUIRED", "challengeToken", challenge.challengeToken()));
+        }
+
+        if (outcome instanceof AuthService.LoginOutcome.TwoFactorEnrollmentRequired challenge) {
+            return ResponseEntity.ok(Map.of("status", "TWO_FACTOR_ENROLL_REQUIRED", "challengeToken", challenge.challengeToken()));
+        }
+
+        if (outcome instanceof AuthService.LoginOutcome.PasswordChangeRequired challenge) {
+            return ResponseEntity.ok(Map.of("status", "PASSWORD_CHANGE_REQUIRED", "challengeToken", challenge.challengeToken()));
         }
 
         if (outcome instanceof AuthService.LoginOutcome.Success success) {
@@ -150,13 +173,132 @@ public class AuthController {
                     .body(Map.of("message", "Invalid or expired challenge"));
         }
         User user = verified.get();
+        if (Boolean.TRUE.equals(user.getMustChangePassword())) {
+            String challenge = jwtUtil.generateChallengeToken(user, "pwd_change", Duration.ofMinutes(10));
+            return ResponseEntity.ok(Map.of("status", "PASSWORD_CHANGE_REQUIRED", "challengeToken", challenge));
+        }
+        return issueSession(user, ip, request.getHeader("User-Agent"), response);
+    }
+
+    /** Completes a forced password change using the short-lived login challenge token. */
+    @PostMapping("/password-change/complete")
+    public ResponseEntity<?> completePasswordChange(@Valid @RequestBody PasswordChangeRequest body,
+                                                    HttpServletRequest request, HttpServletResponse response) {
+        String ip = clientIpResolver.resolve(request);
+        String userAgent = request.getHeader("User-Agent");
+        Claims claims = jwtUtil.parseClaimsSafe(body.challengeToken());
+        if (claims == null || !"pwd_change".equals(claims.get("purpose"))) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
+        }
+        User user = userRepository.findByUsername(claims.getSubject()).orElse(null);
+        if (user == null || !Boolean.TRUE.equals(user.getMustChangePassword())
+                || !passwordUpgradeService.matches(body.currentPassword(), user.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
+        }
+        String violation = PasswordPolicy.violation(body.newPassword(), user.getEmail(), user.getUsername());
+        if (violation != null) {
+            return ResponseEntity.badRequest().body(Map.of("code", violation));
+        }
+        if (passwordUpgradeService.matches(body.newPassword(), user.getPassword())) {
+            return ResponseEntity.badRequest().body(Map.of("code", "SAME_AS_CURRENT"));
+        }
+        user.setPassword(passwordUpgradeService.encodeStrong(body.newPassword()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user, ip, userAgent);
+        auditLogService.record(user.getTenantId(), user.getId(), "PASSWORD_CHANGED", "User",
+                user.getId(), Map.of("via", "forced_change"), ip);
+        return issueSession(user, ip, userAgent, response);
+    }
+
+    /** Authenticated password change for a signed-in user. */
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(@Valid @RequestBody SessionPasswordChangeRequest body,
+                                            Authentication authentication,
+                                            HttpServletRequest request, HttpServletResponse response) {
+        String ip = clientIpResolver.resolve(request);
+        String userAgent = request.getHeader("User-Agent");
+        User user = userRepository.findByUsername(authentication.getName()).orElse(null);
+        if (user == null || !passwordUpgradeService.matches(body.currentPassword(), user.getPassword())) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("code", "INVALID_CURRENT_PASSWORD"));
+        }
+        String violation = PasswordPolicy.violation(body.newPassword(), user.getEmail(), user.getUsername());
+        if (violation != null) {
+            return ResponseEntity.badRequest().body(Map.of("code", violation));
+        }
+        if (passwordUpgradeService.matches(body.newPassword(), user.getPassword())) {
+            return ResponseEntity.badRequest().body(Map.of("code", "SAME_AS_CURRENT"));
+        }
+        user.setPassword(passwordUpgradeService.encodeStrong(body.newPassword()));
+        user.setMustChangePassword(false);
+        userRepository.save(user);
+        refreshTokenService.revokeAllForUser(user, ip, userAgent);
+        auditLogService.record(user.getTenantId(), user.getId(), "PASSWORD_CHANGED", "User",
+                user.getId(), Map.of("via", "self_service"), ip);
+        return issueSession(user, ip, userAgent, response);
+    }
+
+    /** Starts TOTP enrollment for a PLATFORM_OWNER who must set up 2FA before first access. */
+    @PostMapping("/2fa/setup")
+    public ResponseEntity<?> startTwoFactorSetup(@Valid @RequestBody TwoFactorSetupRequest body) {
+        Optional<User> userOpt = twoFactorService.userForLoginChallenge(body.challengeToken());
+        if (userOpt.isEmpty() || userOpt.get().getRole() != User.Role.PLATFORM_OWNER) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
+        }
+        TwoFactorService.Enrollment enrollment = twoFactorService.startEnrollment(userOpt.get());
+        return ResponseEntity.ok(Map.of("secret", enrollment.secret(), "otpauthUri", enrollment.otpauthUri()));
+    }
+
+    /** Confirms TOTP enrollment and completes sign-in for the PLATFORM_OWNER. */
+    @PostMapping("/2fa/setup-confirm")
+    public ResponseEntity<?> confirmTwoFactorSetup(@Valid @RequestBody TwoFactorSetupConfirmRequest body,
+                                                   HttpServletRequest request, HttpServletResponse response) {
+        String ip = clientIpResolver.resolve(request);
+        String userAgent = request.getHeader("User-Agent");
+        Optional<User> userOpt = twoFactorService.userForLoginChallenge(body.challengeToken());
+        if (userOpt.isEmpty() || userOpt.get().getRole() != User.Role.PLATFORM_OWNER) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
+        }
+        User user = userOpt.get();
+        List<String> recoveryCodes;
+        try {
+            recoveryCodes = twoFactorService.confirmEnrollment(user, body.code());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", "Invalid or expired challenge"));
+        }
+        twoFactorService.consumeLoginChallenge(body.challengeToken());
+        authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
+                AuthEvent.EventType.LOGIN_OK, ip, userAgent);
+        ResponseEntity<LoginResponse> session = issueSession(user, ip, userAgent, response);
+        LoginResponse login = session.getBody();
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        if (login != null) {
+            payload.put("token", login.getToken());
+            payload.put("userId", login.getUserId());
+            payload.put("username", login.getUsername());
+            payload.put("fullName", login.getFullName());
+            payload.put("email", login.getEmail());
+            payload.put("role", login.getRole());
+        }
+        payload.put("recoveryCodes", recoveryCodes);
+        return ResponseEntity.ok(payload);
+    }
+
+    private ResponseEntity<LoginResponse> issueSession(User user, String ip, String userAgent,
+                                                       HttpServletResponse response) {
         String accessToken = jwtUtil.generateToken(user);
-        RefreshTokenService.IssuedToken refresh = refreshTokenService.issueNewFamily(
-                user, ip, request.getHeader("User-Agent"));
+        RefreshTokenService.IssuedToken refresh = refreshTokenService.issueNewFamily(user, ip, userAgent);
         authCookieService.addAccessCookie(response, accessToken);
         authCookieService.addRefreshCookie(response, refresh.rawToken());
-        return ResponseEntity.ok(new LoginResponse(accessToken, user.getId(), user.getUsername(),
-                user.getFullName(), user.getEmail(), user.getRole().name()));
+        return ResponseEntity.ok(new LoginResponse(
+                accessToken,
+                user.getId(),
+                user.getUsername(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole().name()
+        ));
     }
 
     @PostMapping("/2fa/enroll")

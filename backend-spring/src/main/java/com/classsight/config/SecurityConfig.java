@@ -62,7 +62,8 @@ public class SecurityConfig {
                 // B1c public self-service auth endpoints (enumeration-safe, rate-limited in controllers)
                 .requestMatchers("/auth/signup", "/auth/verify-email", "/auth/resend-verification",
                         "/auth/forgot-password", "/auth/reset-password", "/auth/accept-invite",
-                        "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request").permitAll()
+                        "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request",
+                        "/auth/password-change/complete", "/auth/2fa/setup", "/auth/2fa/setup-confirm").permitAll()
                 .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all", "/auth/2fa/**").authenticated()
                 .requestMatchers("/owner/**").hasRole("PLATFORM_OWNER")
                 .requestMatchers("/api/v1/external/**").permitAll()

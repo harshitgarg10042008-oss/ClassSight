@@ -344,11 +344,11 @@ public class TimetableController {
     @GetMapping(value = "/template", produces = "text/csv")
     public ResponseEntity<String> getTimetableTemplate() {
         String csv = "day,start_time,end_time,subject_code,section,teacher_username,room\n" +
-                     "MONDAY,09:00,10:00,CS101,CS-2026-A,teacher,Room 101\n" +
-                     "WEDNESDAY,09:00,10:00,CS101,CS-2026-A,teacher,Room 101\n" +
-                     "FRIDAY,09:00,10:00,CS101,CS-2026-A,teacher,Room 101\n" +
-                     "TUESDAY,10:00,11:00,MATH101,CS-2026-A,teacher2,Room 101\n" +
-                     "THURSDAY,10:00,11:00,MATH101,CS-2026-A,teacher2,Room 101\n";
+                     "MONDAY,09:00,10:00,CS101,CS-2026-A,faculty1,Room 101\n" +
+                     "WEDNESDAY,09:00,10:00,CS101,CS-2026-A,faculty1,Room 101\n" +
+                     "FRIDAY,09:00,10:00,CS101,CS-2026-A,faculty1,Room 101\n" +
+                     "TUESDAY,10:00,11:00,MATH101,CS-2026-A,faculty2,Room 101\n" +
+                     "THURSDAY,10:00,11:00,MATH101,CS-2026-A,faculty2,Room 101\n";
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"timetable-template.csv\"")
                 .body(csv);

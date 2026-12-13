@@ -21,10 +21,14 @@ import java.util.Optional;
 @Service
 public class AuthService {
 
-    public sealed interface LoginOutcome permits LoginOutcome.Success, LoginOutcome.Failure, LoginOutcome.TwoFactorRequired {
+    public sealed interface LoginOutcome permits LoginOutcome.Success, LoginOutcome.Failure,
+            LoginOutcome.TwoFactorRequired, LoginOutcome.TwoFactorEnrollmentRequired,
+            LoginOutcome.PasswordChangeRequired {
         record Success(User user, String accessToken, String rawRefreshToken) implements LoginOutcome {}
         record Failure() implements LoginOutcome {}
         record TwoFactorRequired(String challengeToken) implements LoginOutcome {}
+        record TwoFactorEnrollmentRequired(String challengeToken) implements LoginOutcome {}
+        record PasswordChangeRequired(String challengeToken) implements LoginOutcome {}
     }
 
     private final UserRepository userRepository;
@@ -147,10 +151,20 @@ public class AuthService {
         }
         userRepository.save(user);
 
+        if (Boolean.TRUE.equals(user.getMustChangePassword())) {
+            String challenge = jwtUtil.generateChallengeToken(user, "pwd_change", Duration.ofMinutes(10));
+            authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
+                    AuthEvent.EventType.LOGIN_OK, ip, userAgent);
+            return new LoginOutcome.PasswordChangeRequired(challenge);
+        }
+
         if (twoFactorService != null) {
             boolean enrolled = twoFactorService.isEnabled(user);
-            boolean required = twoFactorService.isRequiredForAdmin(user);
+            boolean required = twoFactorService.isRequired(user);
             if (required && !enrolled) {
+                if (user.getRole() == User.Role.PLATFORM_OWNER) {
+                    return new LoginOutcome.TwoFactorEnrollmentRequired(twoFactorService.createLoginChallenge(user));
+                }
                 authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
                         AuthEvent.EventType.LOGIN_FAIL, ip, userAgent);
                 return new LoginOutcome.Failure();

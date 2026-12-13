@@ -75,6 +75,35 @@ public class TwoFactorService {
                 .orElse(false);
     }
 
+    /** PLATFORM_OWNER always requires TOTP; institution admins follow the tenant policy. */
+    public boolean isRequired(User user) {
+        if (user == null) return false;
+        if (user.getRole() == User.Role.PLATFORM_OWNER) return true;
+        return isRequiredForAdmin(user);
+    }
+
+    /** Resolves a still-valid, unused login challenge to its user (no code check). */
+    @Transactional
+    public Optional<User> userForLoginChallenge(String challengeToken) {
+        if (challengeToken == null) return Optional.empty();
+        TwoFactorChallenge challenge = challenges.lockByTokenHash(SecureTokens.hash(challengeToken)).orElse(null);
+        LocalDateTime now = now();
+        if (challenge == null || challenge.getUsedAt() != null || challenge.getExpiresAt() == null
+                || !challenge.getExpiresAt().isAfter(now) || challenge.getFailedAttempts() >= 5) {
+            return Optional.empty();
+        }
+        return users.findById(challenge.getUserId());
+    }
+
+    @Transactional
+    public void consumeLoginChallenge(String challengeToken) {
+        if (challengeToken == null) return;
+        challenges.lockByTokenHash(SecureTokens.hash(challengeToken)).ifPresent(challenge -> {
+            challenge.setUsedAt(now());
+            challenges.save(challenge);
+        });
+    }
+
     @Transactional
     public String createLoginChallenge(User user) {
         challenges.deleteByUserIdAndExpiresAtBefore(user.getId(), now());
