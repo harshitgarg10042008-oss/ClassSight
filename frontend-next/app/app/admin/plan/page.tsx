@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
-import { api, type TenantPlan } from '@/lib/api';
+import { api, type BillingInvoice, type TenantPlan } from '@/lib/api';
 
 function labelForLimit(key: string) {
   const labels: Record<string, string> = {
@@ -16,34 +17,88 @@ function labelForLimit(key: string) {
   return labels[key] || key;
 }
 
+const inr = (n: number | string | null | undefined) =>
+  n == null ? '—' : `₹${Number(n).toLocaleString('en-IN')}`;
+
 export default function PlanPage() {
   const [data, setData] = useState<TenantPlan | null>(null);
+  const [billing, setBilling] = useState<{
+    planKey: string | null; status: string;
+    periodStart: string | null; periodEnd: string | null;
+    pausedUntil: string | null; paused: boolean; readOnly: boolean;
+    graceDaysRemaining: number | null;
+    invoices: BillingInvoice[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [pausing, setPausing] = useState(false);
 
-  useEffect(() => {
-    api.getAdminPlan()
-      .then(setData)
+  const load = useCallback(() => {
+    setLoading(true);
+    Promise.all([api.getAdminPlan(), api.getBillingStatus().catch(() => null)])
+      .then(([plan, bill]) => { setData(plan); setBilling(bill); })
       .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load plan information.'))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => { load(); }, [load]);
+
+  async function pauseMonth() {
+    setPausing(true);
+    setError(''); setNotice('');
+    try {
+      await api.pauseBilling();
+      setNotice('Billing paused for one month.');
+      load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not pause billing.');
+    } finally {
+      setPausing(false);
+    }
+  }
+
+  const studentUsage = data ? (data.usage['students'] ?? 0) : 0;
+
   return (
-    <PageLayout title="Plan and usage" crumbs={[
-      { label: 'Workspace', href: '/app' }, { label: 'Administration', href: '/app/admin' }, { label: 'Plan and usage' },
+    <PageLayout title="Plan and billing" crumbs={[
+      { label: 'Workspace', href: '/app' }, { label: 'Administration', href: '/app/admin' }, { label: 'Plan and billing' },
     ]}>
-      {loading && <div role="status" className="empty-state">Loading plan and usage…</div>}
+      {loading && <div role="status" className="empty-state">Loading plan and billing…</div>}
       {error && <div role="alert" className="alert alert-error">{error}</div>}
+      {notice && <div role="status" className="alert alert-info">{notice}</div>}
       {data && (
         <div style={{ display: 'grid', gap: 20 }}>
           <section className="section-card">
-            <span className="eyebrow">Current subscription · {data.status}</span>
+            <span className="eyebrow">Current subscription{billing?.status ? ` · ${billing.status}` : ''}</span>
             <h2>{data.plan.name}</h2>
             <p>{data.plan.description}</p>
             <p style={{ color: 'var(--text-muted)' }}>
-              {data.periodEnd ? `Current period ends ${new Date(data.periodEnd).toLocaleDateString()}.` : 'No billing period end is scheduled.'}
+              {billing?.periodEnd ? `Current period ends ${new Date(billing.periodEnd).toLocaleDateString()}.` : 'No billing period end is scheduled.'}
+              {billing?.paused && billing.pausedUntil ? ` Paused until ${new Date(billing.pausedUntil).toLocaleDateString()}.` : ''}
+              {billing?.readOnly ? ' Account is read-only — settle the outstanding invoice to restore access.' : ''}
             </p>
-            <p>Plan changes and payment processing are managed by your ClassSight account representative.</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Link href="/pricing" className="cs-button button-primary button-sm">Compare plans &amp; upgrade</Link>
+              <button type="button" className="cs-button button-outline button-sm" onClick={pauseMonth} disabled={pausing || billing?.paused === true}>
+                {pausing ? 'Pausing…' : billing?.paused ? 'Paused' : 'Pause one month'}
+              </button>
+            </div>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 10 }}>
+              Upgrades and payments are completed after sign-in; online payment via Razorpay is available when the institution configures it. Otherwise our team sends a manual invoice you can pay by bank transfer.
+            </p>
+          </section>
+
+          <section className="section-card">
+            <h2>Student usage</h2>
+            <p style={{ fontSize: '14px' }}>
+              <strong>{Number(studentUsage).toLocaleString()}</strong> students enrolled
+              {data.plan.limits.students != null && <> · plan covers up to <strong>{data.plan.limits.students.toLocaleString()}</strong></>}</p>
+            {data.plan.limits.students != null && Number(studentUsage) > data.plan.limits.students && (
+              <p role="status" style={{ color: 'var(--tier-review-text)' }}>
+                You are above your plan band — extra students are billed at 1.25× the band per-student rate, capped at the next band. <Link href="/pricing">See pricing</Link>.
+              </p>
+            )}
           </section>
 
           <section className="section-card">
@@ -68,12 +123,47 @@ export default function PlanPage() {
                       </div>
                     )}
                     {reached && <p role="status" style={{ color: 'var(--tier-absent-text)', margin: '6px 0 0' }}>
-                      Plan limit reached. Contact your account representative to discuss an upgrade.
+                      Plan limit reached. <Link href="/pricing">Upgrade to use more</Link>.
                     </p>}
                   </div>
                 );
               })}
             </div>
+          </section>
+
+          <section className="section-card">
+            <h2>Invoice history</h2>
+            {!billing || billing.invoices.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>No invoices yet. Invoices are issued monthly once billing starts; the free pilot has no invoice.</p>
+            ) : (
+              <div className="cs-datatable-container">
+                <div className="cs-datatable-scroll">
+                  <table className="cs-datatable">
+                    <thead>
+                      <tr>
+                        <th>Invoice</th><th>Period</th><th>Plan</th><th>Students</th>
+                        <th>Subtotal</th><th>GST</th><th>Total</th><th>Status</th><th>Due</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {billing.invoices.map((inv) => (
+                        <tr key={inv.id}>
+                          <td>{inv.invoiceNumber}</td>
+                          <td>{inv.periodMonth}</td>
+                          <td style={{ textTransform: 'capitalize' }}>{inv.planKey}</td>
+                          <td>{inv.studentCount}</td>
+                          <td>{inr(inv.subtotalInr)}</td>
+                          <td>{inr(inv.gstInr)}</td>
+                          <td><strong>{inr(inv.totalInr)}</strong></td>
+                          <td>{inv.status}{inv.paidAt ? ` · ${new Date(inv.paidAt).toLocaleDateString()}` : ''}</td>
+                          <td>{inv.dueAt ? new Date(inv.dueAt).toLocaleDateString() : '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="section-card">
@@ -84,12 +174,13 @@ export default function PlanPage() {
                 return (
                   <li key={feature} style={{ display: 'flex', justifyContent: 'space-between', gap: 16 }}>
                     <span><strong>{feature}</strong> — {description}</span>
-                    <span aria-label={included ? 'Included' : 'Not included'}>{included ? 'Included' : 'Not included'}</span>
+                    {included
+                      ? <span aria-label="Included">Included</span>
+                      : <Link href="/pricing" aria-label="Upgrade to use" style={{ color: 'var(--lagoon-600)', fontWeight: 700, whiteSpace: 'nowrap' }}>Upgrade to use</Link>}
                   </li>
                 );
               })}
             </ul>
-            <p style={{ color: 'var(--text-muted)' }}>A feature or limit restriction is enforced by the service; contact your account representative for plan options.</p>
           </section>
         </div>
       )}

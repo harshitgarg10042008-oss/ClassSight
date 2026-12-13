@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
-import { Input, Select, RadioGroup } from '@/components/ui/FormControls';
+import { Input, Select } from '@/components/ui/FormControls';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Stepper } from '@/components/ui/NavigationAndFeedback';
 import { api } from '@/lib/api';
@@ -23,14 +23,12 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [institution, setInstitution] = useState('');
   const [campusType, setCampusType] = useState('college');
-  const [role, setRole] = useState('faculty');
-  const [selectedPlan, setSelectedPlan] = useState('pro');
 
   const steps = [
     { id: 'account', label: 'Account' },
     { id: 'institution', label: 'Institution' },
-    { id: 'role', label: 'Role' },
-    { id: 'plan', label: 'Plan' },
+    { id: 'access', label: 'Access' },
+    { id: 'pilot', label: 'Free pilot' },
     { id: 'verify', label: 'Complete' },
   ];
 
@@ -154,23 +152,30 @@ export default function SignupPage() {
 
         {step === 2 && (
           <form onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
-            <RadioGroup
-              name="role_selection"
-              value={role}
-              onChange={setRole}
-              label="Your Primary Institutional Role"
-              options={[
-                { value: 'faculty', label: 'Classroom Faculty / Teacher', description: 'Take attendance and conduct 30-second reviews.' },
-                { value: 'hod', label: 'Department Head / Academic Dean', description: 'Monitor department metrics and handle dispute escalations.' },
-                { value: 'admin', label: 'IT Administrator / Registrar', description: 'Manage cameras, ERP connections, and user roles.' },
-              ]}
-            />
+            <div className="section-card" style={{ marginBottom: '8px' }}>
+              <h3 style={{ marginTop: 0 }}>Who can sign up here?</h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                This form creates a <strong>new college</strong> and makes you its{' '}
+                <strong>institution administrator</strong>. That is the only account created
+                here — every signup gets its own isolated workspace.
+              </p>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                Teachers, students and parents do <strong>not</strong> sign up here. After your
+                college is set up, you invite teachers from the admin panel; teachers then add
+                students, and parents join through student invite links or a join request that
+                you approve.
+              </p>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                Already part of a college? Ask your institution admin for an invite, or use{' '}
+                <Link href="/join-institution">join a college</Link> instead.
+              </p>
+            </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
                 ← Back
               </Button>
               <Button type="submit" variant="primary" style={{ flex: 1 }}>
-                Next: Select Plan →
+                Next: Free pilot →
               </Button>
             </div>
           </form>
@@ -178,23 +183,21 @@ export default function SignupPage() {
 
         {step === 3 && (
           <form onSubmit={handleFinalSubmit}>
-            <RadioGroup
-              name="plan_selection"
-              value={selectedPlan}
-              onChange={setSelectedPlan}
-              label="Select Desired Service Tier"
-              options={[
-                { value: 'essential', label: 'Essential Tier', description: 'Single-shot camera capture and CSV export.' },
-                { value: 'pro', label: 'Pro Tier (Recommended)', description: 'Multi-shot burst accumulator, Risk Radar, and seat map.' },
-                { value: 'advanced', label: 'Advanced Tier', description: 'Bidirectional ERP/LMS sync, student portal, and custom hosting.' },
-              ]}
-            />
+            <div className="section-card" style={{ marginBottom: '8px' }}>
+              <h3 style={{ marginTop: 0 }}>Start with a free pilot</h3>
+              <ul style={{ fontSize: '13px', color: 'var(--text-muted)', paddingLeft: '20px' }}>
+                <li>14 days free — 1 class, up to 60 students.</li>
+                <li>No card required. We email a verification link; your workspace unlocks after you confirm it.</li>
+                <li>After the pilot, a Discovery month bills the highest student count actually used, at the normal band price.</li>
+                <li>Choose and pay for Essential, Pro or Advanced any time in <strong>Plan and billing</strong> inside the app — see <Link href="/pricing">plans &amp; pricing</Link>.</li>
+              </ul>
+            </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(2)}>
                 ← Back
               </Button>
               <Button type="submit" variant="primary" style={{ flex: 1 }} loading={busy} disabled={!institution.trim() || !name.trim() || !email.trim() || !password || password !== confirmPassword}>
-                Complete Setup &amp; Review
+                Create college &amp; start pilot
               </Button>
             </div>
           </form>

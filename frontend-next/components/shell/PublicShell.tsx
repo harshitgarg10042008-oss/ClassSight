@@ -64,10 +64,13 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <LanguageSwitch />
             <ThemeToggle />
             <Link href="/login" className="cs-button button-outline button-sm">
-              Sign In
+              Sign in
             </Link>
-            <Link href="/app" className="cs-button button-primary button-sm">
-              Try Workspace
+            <Link href="/signup" className="cs-button button-ghost button-sm">
+              Sign up
+            </Link>
+            <Link href="/signup" className="cs-button button-primary button-sm">
+              Start free pilot
             </Link>
             <button
               type="button"
@@ -98,10 +101,10 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>Contact Sales</Link>
               <div className="cs-mobile-ctas">
                 <Link href="/login" className="cs-button button-outline button-wide" onClick={() => setMobileMenuOpen(false)}>
-                  Sign In
+                  Sign in
                 </Link>
-                <Link href="/app" className="cs-button button-primary button-wide" onClick={() => setMobileMenuOpen(false)}>
-                  Open Workspace
+                <Link href="/signup" className="cs-button button-primary button-wide" onClick={() => setMobileMenuOpen(false)}>
+                  Start free pilot
                 </Link>
               </div>
             </nav>

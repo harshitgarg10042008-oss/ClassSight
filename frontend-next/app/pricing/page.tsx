@@ -152,8 +152,8 @@ export default function PricingPage() {
                   <Link href="/signup" className={`cs-button ${isPro ? 'button-primary' : 'button-outline'} button-wide`}>
                     Start free pilot
                   </Link>
-                  <Link href={`/pricing#quote-${planKey}`} className="cs-button button-ghost button-wide" style={{ fontSize: '12px' }}>
-                    See {months}-month price below
+                  <Link href={`/signup?plan=${planKey}`} className="cs-button button-ghost button-wide" style={{ fontSize: '13px' }}>
+                    Buy {p.name}
                   </Link>
                 </div>
               </div>

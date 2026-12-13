@@ -123,6 +123,15 @@ export type PublicPlanCatalog = {
     services: Record<string, number>;
   };
 };
+export type BillingInvoice = {
+  id: number; invoiceNumber: string; planKey: string;
+  bandStudents: number | null; mode: string; term: string;
+  studentCount: number;
+  subtotalInr: number; gstInr: number; totalInr: number;
+  periodMonth: string; status: 'ISSUED' | 'PAID' | string;
+  issuedAt: string | null; dueAt: string | null;
+  paidAt: string | null; paidBy: string | null;
+};
 export type TenantPlan = {
   plan: PlanDefinition;
   featureCatalog: Record<string, string>;
@@ -300,6 +309,9 @@ function normalizedApiError(status:number, raw:string): string {
   const source=String(payload?.message||payload?.detail||payload?.error||raw).replace(/^\s*\{.*?\}\s*$/s,'').trim();
   const lower=source.toLowerCase();
   if(status===413||payload?.code==='UPLOAD_TOO_LARGE')return 'Photo upload is too large. Choose a smaller image and try again.';
+  if(payload?.code==='PLAN_FEATURE')return 'Upgrade to use this feature — it is not included in your current plan.';
+  if(payload?.code==='PLAN_LIMIT')return 'Plan limit reached. Upgrade your plan to continue.';
+  if(payload?.code==='BILLING_READ_ONLY')return 'Your subscription is past due. Update billing to restore write access.';
   if(payload?.code==='CONSENT_REQUIRED'||lower.includes('consent'))return 'Biometric consent is required before saving face data.';
   if(payload?.code==='REFRESH_RACE')return 'Session refresh is already in progress. Please retry.';
   if(payload?.code==='DUPLICATE_ROLL_NUMBER'||status===409)return 'A student with this roll number already exists in the roster.';
@@ -731,6 +743,25 @@ export class ApiClient {
 
   async getAdminPlan(): Promise<TenantPlan> {
     return this.fetch('/admin/plan').then((r) => r.json());
+  }
+
+  // ─── Tenant billing ─────────────────────────────────────────────────────────
+  async getBillingStatus(): Promise<{
+    planKey: string | null; status: string;
+    periodStart: string | null; periodEnd: string | null;
+    pausedUntil: string | null; paused: boolean; readOnly: boolean;
+    graceDaysRemaining: number | null;
+    invoices: BillingInvoice[];
+  }> {
+    return this.fetch('/billing/status').then((r) => r.json());
+  }
+
+  async pauseBilling(): Promise<unknown> {
+    return this.fetch('/billing/pause', { method: 'POST' }).then((r) => r.json());
+  }
+
+  async listBillingInvoices(): Promise<BillingInvoice[]> {
+    return this.fetch('/billing/invoices').then((r) => r.json());
   }
 
   async getAdminAuditLog(filters: { action?: string; entityType?: string; from?: string; to?: string; page?: number; size?: number } = {}): Promise<AuditLogPage> {
