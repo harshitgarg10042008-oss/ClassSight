@@ -87,13 +87,13 @@ jobs:
       - name: Validate hardened compose
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod.example config --quiet
       - name: Build backend image (no push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: backend-spring
           push: false
           tags: classsight/backend:${{ github.ref_name }}
       - name: Build frontend image (no push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: frontend-next
           push: false
@@ -104,7 +104,7 @@ jobs:
             NEXT_PUBLIC_API_BASE_URL=https://localhost
             NEXT_PUBLIC_DEV_HINTS=false
       - name: Build face-service image (no push)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: face-service-fastapi
           push: false
