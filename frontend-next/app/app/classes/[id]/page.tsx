@@ -1,54 +1,74 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PageLayout } from '@/components/PageLayout';
-import { LineChart, BarChart } from '@/components/ui/Charts';
-import { CameraIcon, EnrollIcon, StudentsIcon, SessionsIcon, ReportsIcon } from '@/components/ui/Icons';
+import { api, type Assignment, type AnalyticsAssignment, type StudentRosterItem } from '@/lib/api';
+import { CameraIcon, EnrollIcon } from '@/components/ui/Icons';
 
 export default function ClassDetailPage() {
   const params = useParams();
-  const classId = (Array.isArray(params?.id) ? params.id[0] : params?.id) || 'cs-2026-a';
-  const className = classId.toUpperCase();
+  const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+  const sectionId = rawId ? Number(rawId) : NaN;
 
-  const [activeTab, setActiveTab] = useState<'roster' | 'sessions' | 'trend'>('roster');
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [analytics, setAnalytics] = useState<AnalyticsAssignment[]>([]);
+  const [roster, setRoster] = useState<StudentRosterItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'roster' | 'attendance'>('roster');
+  const [search, setSearch] = useState('');
 
-  const roster = [
-    { id: '101', rollNumber: 'CS-101', name: 'Aarav Patel', faceRegistered: true, consentGiven: true, attendance: 92.8, sessionsAttended: 13, totalSessions: 14, status: 'NORMAL' },
-    { id: '102', rollNumber: 'CS-102', name: 'Ananya Sharma', faceRegistered: true, consentGiven: true, attendance: 71.4, sessionsAttended: 10, totalSessions: 14, status: 'RISK' },
-    { id: '103', rollNumber: 'CS-103', name: 'Rohan Gupta', faceRegistered: true, consentGiven: true, attendance: 85.7, sessionsAttended: 12, totalSessions: 14, status: 'NORMAL' },
-    { id: '104', rollNumber: 'CS-104', name: 'Priya Iyer', faceRegistered: true, consentGiven: true, attendance: 100.0, sessionsAttended: 14, totalSessions: 14, status: 'NORMAL' },
-    { id: '105', rollNumber: 'CS-105', name: 'Rahul Verma', faceRegistered: false, consentGiven: true, attendance: 64.2, sessionsAttended: 9, totalSessions: 14, status: 'CRITICAL' },
-    { id: '106', rollNumber: 'CS-106', name: 'Ishita Sen', faceRegistered: true, consentGiven: true, attendance: 78.5, sessionsAttended: 11, totalSessions: 14, status: 'NORMAL' },
-  ];
+  useEffect(() => {
+    if (!Number.isFinite(sectionId)) {
+      setError('Invalid class section.');
+      setLoading(false);
+      return;
+    }
+    Promise.all([
+      api.getTeacherAssignments(),
+      api.getAnalyticsAssignments().catch(() => [] as AnalyticsAssignment[]),
+      api.getStudentRoster().catch(() => [] as StudentRosterItem[]),
+    ])
+      .then(([a, an, r]) => {
+        setAssignments((Array.isArray(a) ? a : []).filter((x) => x.classSection?.id === sectionId));
+        setAnalytics((Array.isArray(an) ? an : []).filter((x) => x.classSectionId === sectionId));
+        setRoster((Array.isArray(r) ? r : []).filter((s) =>
+          s.classSectionIds?.includes(sectionId) || (!s.classSectionIds?.length && s.classSectionId === sectionId)
+        ));
+      })
+      .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load class details.'))
+      .finally(() => setLoading(false));
+  }, [sectionId]);
 
-  const recentSessions = [
-    { id: '21', date: 'Today, 09:04 AM', room: 'Room 101', auto: 38, review: 3, unknown: 1, absent: 0, status: 'Awaiting review' },
-    { id: '19', date: 'Yesterday, 09:02 AM', room: 'Room 101', auto: 40, review: 1, unknown: 0, absent: 1, status: 'Finalised' },
-    { id: '16', date: '3 days ago', room: 'Room 101', auto: 39, review: 2, unknown: 0, absent: 1, status: 'Finalised' },
-    { id: '12', date: 'Last week', room: 'Room 101', auto: 41, review: 0, unknown: 0, absent: 1, status: 'Finalised' },
-  ];
+  const sectionName = assignments[0]?.classSection?.name || roster[0]?.classSectionNames?.[0] || roster[0]?.classSectionName || `Section ${sectionId}`;
+  const subjects = useMemo(() => {
+    const map = new Map<number, { id: number; code: string; name: string }>();
+    for (const a of assignments) {
+      if (a.subject?.id != null) map.set(a.subject.id, { id: a.subject.id, code: a.subject.code, name: a.subject.name });
+    }
+    return [...map.values()];
+  }, [assignments]);
 
-  const trendPoints = [
-    { label: 'W1', value: 82 },
-    { label: 'W2', value: 85 },
-    { label: 'W3', value: 81 },
-    { label: 'W4', value: 88 },
-    { label: 'W5', value: 86 },
-    { label: 'W6', value: 89 },
-    { label: 'W7', value: 86.4 },
-  ];
+  const filteredRoster = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return roster;
+    return roster.filter((s) => s.name.toLowerCase().includes(q) || s.rollNumber.toLowerCase().includes(q));
+  }, [roster, search]);
+
+  const totalConducted = analytics.reduce((n, a) => n + (a.conductedSessionCount || 0), 0);
+  const totalScheduled = analytics.reduce((n, a) => n + (a.totalScheduledSessions || 0), 0);
+  const totalDefaulters = analytics.reduce((n, a) => n + (a.defaulters || []).length, 0);
 
   return (
     <PageLayout
-      title={`${className} &bull; Mathematics I`}
+      title={sectionName}
       crumbs={[
         { label: 'Workspace', href: '/app' },
         { label: 'Classes', href: '/app/classes' },
-        { label: className },
+        { label: sectionName },
       ]}
-      isSampleData={true}
       actions={
         <div style={{ display: 'flex', gap: 10 }}>
           <Link href="/app/enrollment" className="button-secondary cs-button">
@@ -57,174 +77,126 @@ export default function ClassDetailPage() {
           </Link>
           <Link href="/app/teacher" className="button-primary cs-button">
             <CameraIcon size={16} />
-            <span>Take Attendance for {className}</span>
+            <span>Take Attendance</span>
           </Link>
         </div>
       }
     >
-      <div className="stats-grid" style={{ marginBottom: 24 }}>
-        <div className="stat-card blue">
-          <div className="stat-value">{roster.length}</div>
-          <div className="stat-label">Students in Roster</div>
-        </div>
-        <div className="stat-card green">
-          <div className="stat-value">86.4%</div>
-          <div className="stat-label">Average Attendance</div>
-        </div>
-        <div className="stat-card purple">
-          <div className="stat-value">14</div>
-          <div className="stat-label">Conducted Sessions</div>
-        </div>
-        <div className="stat-card red">
-          <div className="stat-value">2</div>
-          <div className="stat-label">Defaulters (&lt; 75%)</div>
-        </div>
-      </div>
+      {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
+      {loading && <p role="status">Loading class…</p>}
 
-      <div className="section-card" style={{ marginBottom: 24 }}>
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Weekly Trajectory</span>
-            <h2>Term Attendance Trend</h2>
+      {!loading && !error && (
+        <>
+          <div className="stats-grid" style={{ marginBottom: 24 }}>
+            <div className="stat-card blue">
+              <div className="stat-value">{roster.length}</div>
+              <div className="stat-label">Enrolled Students</div>
+            </div>
+            <div className="stat-card green">
+              <div className="stat-value">{totalConducted}</div>
+              <div className="stat-label">Sessions Conducted</div>
+            </div>
+            <div className="stat-card purple">
+              <div className="stat-value">{totalScheduled}</div>
+              <div className="stat-label">Sessions Scheduled</div>
+            </div>
+            <div className="stat-card amber">
+              <div className="stat-value">{totalDefaulters}</div>
+              <div className="stat-label">Defaulters</div>
+            </div>
           </div>
-          <span className="badge badge-green">Healthy (+1.2%)</span>
-        </div>
-        <div style={{ marginTop: 16 }}>
-          <LineChart points={trendPoints} height={200} />
-        </div>
-      </div>
 
-      <div className="section-card">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Class Details</span>
-            <h2>Students &amp; Sessions</h2>
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              className={`btn-sm ${activeTab === 'roster' ? '' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('roster')}
-            >
-              Class Roster ({roster.length})
-            </button>
-            <button
-              type="button"
-              className={`btn-sm ${activeTab === 'sessions' ? '' : 'btn-secondary'}`}
-              onClick={() => setActiveTab('sessions')}
-            >
-              Recent Sessions ({recentSessions.length})
-            </button>
-          </div>
-        </div>
-
-        {activeTab === 'roster' && (
-          <div className="table-wrap" style={{ marginTop: 16 }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Roll Number</th>
-                  <th>Student Name</th>
-                  <th>Biometric Face Status</th>
-                  <th>Consent State</th>
-                  <th>Attended / Total</th>
-                  <th>Attendance %</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roster.map((s) => (
-                  <tr key={s.id}>
-                    <td>
-                      <Link href={`/app/students/${s.id}`} style={{ fontWeight: 700, fontFamily: 'monospace' }}>
-                        {s.rollNumber}
-                      </Link>
-                    </td>
-                    <td>
-                      <Link href={`/app/students/${s.id}`} style={{ fontWeight: 600 }}>
-                        {s.name}
-                      </Link>
-                    </td>
-                    <td>
-                      <span className={`status-pill ${s.faceRegistered ? 'status-green' : 'status-amber'}`}>
-                        {s.faceRegistered ? '128-d Registered' : 'Missing Embedding'}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="badge badge-green">Consent Given</span>
-                    </td>
-                    <td>
-                      <span className="tabular-nums">{s.sessionsAttended} / {s.totalSessions}</span>
-                    </td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          s.attendance >= 80 ? 'badge-green' : s.attendance >= 75 ? 'badge-amber' : 'badge-red'
-                        }`}
-                      >
-                        {s.attendance.toFixed(1)}%
-                      </span>
-                    </td>
-                    <td>
-                      <Link href={`/app/students/${s.id}`} className="btn-sm btn-secondary" style={{ textDecoration: 'none' }}>
-                        Profile →
-                      </Link>
-                    </td>
-                  </tr>
+          {subjects.length > 0 && (
+            <div className="section-card" style={{ marginBottom: 24 }}>
+              <div className="section-head"><div><span className="eyebrow">Subjects</span><h2>Assigned Subjects</h2></div></div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+                {subjects.map((s) => (
+                  <span key={s.id} className="badge badge-blue">{s.code} — {s.name}</span>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </div>
+            </div>
+          )}
 
-        {activeTab === 'sessions' && (
-          <div className="table-wrap" style={{ marginTop: 16 }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Session</th>
-                  <th>Timestamp</th>
-                  <th>Room</th>
-                  <th>Breakdown (AUTO / REVIEW / UNKNOWN)</th>
-                  <th>Absent</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentSessions.map((sess) => (
-                  <tr key={sess.id}>
-                    <td>
-                      <Link href={`/app/sessions/${sess.id}`} style={{ fontWeight: 700 }}>
-                        #{sess.id}
-                      </Link>
-                    </td>
-                    <td>{sess.date}</td>
-                    <td>{sess.room}</td>
-                    <td>
-                      <span style={{ color: 'var(--tier-auto-text)', fontWeight: 700 }}>{sess.auto} AUTO</span> &bull;{' '}
-                      <span style={{ color: 'var(--tier-review-text)', fontWeight: 700 }}>{sess.review} REV</span> &bull;{' '}
-                      <span style={{ color: '#ef4444', fontWeight: 700 }}>{sess.unknown} UNK</span>
-                    </td>
-                    <td>{sess.absent} absent</td>
-                    <td>
-                      <span className={`badge ${sess.status === 'Finalised' ? 'badge-green' : 'badge-amber'}`}>
-                        {sess.status}
-                      </span>
-                    </td>
-                    <td>
-                      <Link href={`/app/sessions/${sess.id}`} className="btn-sm btn-secondary" style={{ textDecoration: 'none' }}>
-                        View Breakdown →
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="section-card">
+            <div className="section-head">
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className={`btn-sm ${activeTab === 'roster' ? '' : 'btn-secondary'}`} onClick={() => setActiveTab('roster')}>
+                  Roster ({roster.length})
+                </button>
+                <button type="button" className={`btn-sm ${activeTab === 'attendance' ? '' : 'btn-secondary'}`} onClick={() => setActiveTab('attendance')}>
+                  Attendance by Subject
+                </button>
+              </div>
+              {activeTab === 'roster' && (
+                <div style={{ minWidth: 220 }}>
+                  <input
+                    type="text"
+                    placeholder="Search roster…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)' }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {activeTab === 'roster' && (
+              <div className="table-wrap" style={{ marginTop: 16 }}>
+                <table>
+                  <thead>
+                    <tr><th>Roll No.</th><th>Name</th><th>Face</th><th>Consent</th><th>Action</th></tr>
+                  </thead>
+                  <tbody>
+                    {filteredRoster.map((s) => (
+                      <tr key={s.id}>
+                        <td style={{ fontFamily: 'monospace' }}>{s.rollNumber}</td>
+                        <td><strong>{s.name}</strong>{!s.active && <span className="badge badge-gray" style={{ marginLeft: 8 }}>inactive</span>}</td>
+                        <td><span className={`badge ${s.faceRegistered ? 'badge-green' : 'badge-amber'}`}>{s.faceRegistered ? 'Enrolled' : 'Pending'}</span></td>
+                        <td><span className={`badge ${s.consentGiven ? 'badge-green' : 'badge-red'}`}>{s.consentGiven ? 'Given' : 'Missing'}</span></td>
+                        <td><Link href={`/app/students/${s.id}`} className="btn-sm btn-secondary" style={{ textDecoration: 'none' }}>Profile →</Link></td>
+                      </tr>
+                    ))}
+                    {filteredRoster.length === 0 && (
+                      <tr><td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+                        {roster.length === 0 ? 'No students are enrolled in this section yet.' : `No students match “${search}”.`}
+                      </td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {activeTab === 'attendance' && (
+              <div className="table-wrap" style={{ marginTop: 16 }}>
+                {analytics.length === 0 ? (
+                  <p className="hint">No attendance analytics for this section yet.</p>
+                ) : (
+                  <table>
+                    <thead>
+                      <tr><th>Subject</th><th>Conducted</th><th>Finalized</th><th>Scheduled</th><th>Defaulters</th><th>Window</th></tr>
+                    </thead>
+                    <tbody>
+                      {analytics.map((a) => {
+                        const subj = subjects.find((s) => s.id === a.subjectId);
+                        return (
+                          <tr key={`${a.subjectId}-${a.classSectionId}`}>
+                            <td><strong>{subj ? `${subj.code} — ${subj.name}` : `Subject #${a.subjectId}`}</strong></td>
+                            <td className="tabular-nums">{a.conductedSessionCount}</td>
+                            <td className="tabular-nums">{a.finalizedSessionCount}</td>
+                            <td className="tabular-nums">{a.totalScheduledSessions}</td>
+                            <td><span className={`badge ${(a.defaulters || []).length > 0 ? 'badge-amber' : 'badge-gray'}`}>{(a.defaulters || []).length}</span></td>
+                            <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{a.from} → {a.to}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </PageLayout>
   );
 }
-

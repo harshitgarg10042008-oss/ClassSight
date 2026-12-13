@@ -26,7 +26,7 @@ export default function ContactPage() {
       </form>
       <p className="hint" style={{ marginTop: 16 }}>
         Prefer email? Write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
-        {' '}You can also <Link href="/book-demo">book a demo</Link>.
+        {' '}You can also <Link href="/signup">start a free pilot</Link>.
       </p>
     </PublicInfoPage>
   );

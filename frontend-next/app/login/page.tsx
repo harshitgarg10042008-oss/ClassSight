@@ -47,6 +47,26 @@ export default function LoginPage() {
 
       const auth = await new ApiClient().login(username, password);
       if ('challengeToken' in auth) {
+        if (auth.status === 'PASSWORD_CHANGE_REQUIRED') {
+          try {
+            sessionStorage.setItem('classsight_pwd_challenge', auth.challengeToken);
+          } catch {
+            setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+            return;
+          }
+          window.location.assign('/change-password');
+          return;
+        }
+        if (auth.status === 'TWO_FACTOR_ENROLL_REQUIRED') {
+          try {
+            sessionStorage.setItem('classsight_2fa_enroll_challenge', auth.challengeToken);
+          } catch {
+            setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+            return;
+          }
+          window.location.assign('/two-factor-setup');
+          return;
+        }
         try {
           sessionStorage.setItem('classsight_2fa_challenge', auth.challengeToken);
           const nextParam = new URLSearchParams(window.location.search).get('next');
@@ -90,12 +110,6 @@ export default function LoginPage() {
         actionText: "Create an account",
       }}
     >
-      {process.env.NODE_ENV === 'development' && (
-        <div className="cs-banner cs-banner-info" style={{ borderRadius: '6px', marginBottom: '16px' }}>
-          <span>🛠️ Local development hint: <code>teacher</code> / <code>teacher123</code></span>
-        </div>
-      )}
-
       {error && (
         <div
           className="cs-banner cs-banner-error"

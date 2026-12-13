@@ -14,7 +14,6 @@ export default function SignupPage() {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
 
   // Form State — only the fields the backend accepts are collected.
   const [name, setName] = useState('');
@@ -40,7 +39,6 @@ export default function SignupPage() {
       // Role and plan steps are kept as wizard visuals; the B1c signup endpoint
       // creates an institution + its first INSTITUTION_ADMIN only.
       await api.signup(institution.trim(), name.trim(), email.trim(), password);
-      setSubmitted(true);
       setStep(4);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Signup failed. Please try again.');
@@ -208,9 +206,7 @@ export default function SignupPage() {
             <div style={{ fontSize: '36px', marginBottom: '12px' }}>📋</div>
             <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Check your email</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {submitted
-                ? `If this address can be registered, a verification link has been sent to ${email}.`
-                : 'Demo mode, nothing was sent.'}
+              {`If this address can be registered, a verification link has been sent to ${email}.`}
             </p>
             <div style={{ backgroundColor: 'var(--surface-raised)', padding: '14px', borderRadius: 'var(--radius-sm)', textAlign: 'left', fontSize: '13px', marginBottom: '20px' }}>
               <div><strong>Name:</strong> {name || '—'}</div>

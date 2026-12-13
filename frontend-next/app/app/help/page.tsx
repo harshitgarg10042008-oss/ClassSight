@@ -41,7 +41,6 @@ export default function HelpAndShortcutsPage() {
     <PageLayout
       title="Faculty Help &amp; Keyboard Shortcuts"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Help' }]}
-      isSampleData={true}
     >
       <div className="section-card" style={{ marginBottom: 24 }}>
         <div className="section-head">

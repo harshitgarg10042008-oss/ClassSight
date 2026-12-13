@@ -59,7 +59,6 @@ export interface AppShellProps {
   title?: string;
   crumbs?: Crumb[];
   actions?: React.ReactNode;
-  isSampleData?: boolean;
 }
 
 // ── Sidebar state helpers ─────────────────────────────────────────────────────
@@ -154,7 +153,6 @@ export function AppShell({
   title,
   crumbs,
   actions,
-  isSampleData = false,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -823,13 +821,6 @@ export function AppShell({
         {isDev && (
           <div className="cs-dev-hint-banner" role="status">
             <span>ClassSight Dev Mode &bull; Mock token active &bull; All APIs routed to local backend:8080</span>
-          </div>
-        )}
-
-        {/* B8 fix: Sample Data Banner */}
-        {isSampleData && (
-          <div className="sample-banner" role="status">
-            <strong>Sample data</strong> — fictional attendance records for demonstration. No live backend state modified.
           </div>
         )}
 

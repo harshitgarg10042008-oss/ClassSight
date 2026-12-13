@@ -157,8 +157,8 @@ export default function ClassSightApp() {
   const [loginErr, setLoginErr]     = useState('');
   const clearSessionRef             = useRef<(reason?: string) => void>(() => { /* noop until mounted */ });
   const [loginBusy, setLoginBusy]   = useState(false);
-  const [username, setUsername]     = useState('teacher');
-  const [password, setPassword]     = useState('teacher123');
+  const [username, setUsername]     = useState('');
+  const [password, setPassword]     = useState('');
 
   function homePageFor(role: string) {
     if (role === 'INSTITUTION_ADMIN') return 'admin';
@@ -191,11 +191,12 @@ export default function ClassSightApp() {
   // Keep a stable ref so authFetch can call clearSession without being recreated every render.
   clearSessionRef.current = clearSession;
 
-  function onLoginSuccess(name: string, role: string) {
+  function onLoginSuccess(name: string, role: string, loginUsername?: string) {
     setToken('cookie-session'); setFullName(name); setRole(role);
     window.localStorage.setItem('classsight_authenticated', 'true');
     window.localStorage.setItem('classsight_full_name', name);
     window.localStorage.setItem('classsight_role', role);
+    if (loginUsername) window.localStorage.setItem('classsight_username', loginUsername);
     setPage(homePageFor(role));
   }
 
@@ -208,7 +209,7 @@ export default function ClassSightApp() {
         window.location.assign('/two-factor');
         return;
       }
-      onLoginSuccess(d.fullName || d.username, d.role);
+      onLoginSuccess(d.fullName || d.username, d.role, d.username);
     } catch (err) { setLoginErr(err instanceof Error ? err.message : 'Login failed'); }
     finally { setLoginBusy(false); }
   }
@@ -257,7 +258,6 @@ export default function ClassSightApp() {
               {loginBusy ? <><span className="spinner" />Signing in…</> : 'Sign In →'}
             </button>
           </form>
-          {process.env.NODE_ENV === 'development' && <div className="login-hint">Local development hint: <code>teacher/teacher123</code></div>}
           <div className="legal-links" style={{ justifyContent: 'center', marginTop: 20, fontSize: 12 }}>
             <a href="/privacy" style={{ color: '#6EE7B7' }}>Privacy</a><a href="/terms" style={{ color: '#6EE7B7' }}>Terms</a>
           </div>
@@ -283,7 +283,6 @@ export default function ClassSightApp() {
     <AppShell
       title={page === 'teacher' ? 'Faculty Dashboard & Attendance' : (navItems.find(n => n.id === page)?.label ?? 'Faculty Workspace')}
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: page === 'teacher' ? 'Dashboard' : (navItems.find(n => n.id === page)?.label ?? 'Dashboard') }]}
-      isSampleData={false}
     >
       <div className="content-area">
         {page === 'teacher'    && <TeacherPage    authFetch={authFetch} getCsrf={getCsrf} />}
@@ -328,6 +327,9 @@ function TeacherPage({ authFetch, getCsrf }: {
   const [expandedRecord, setExpandedRecord] = useState<number | null>(null);
   // D02 Capture coach
   const [showCoach, setShowCoach]     = useState(false);
+  const [todaySlots, setTodaySlots]   = useState<TimetableSlot[]>([]);
+  const [mySessions, setMySessions]   = useState<{ id: number; status: string }[]>([]);
+  const [analyticsAll, setAnalyticsAll] = useState<{ students?: { attendancePercentage?: number }[]; defaulters?: unknown[] }[]>([]);
 
   useEffect(() => {
     Promise.all([
@@ -347,6 +349,9 @@ function TeacherPage({ authFetch, getCsrf }: {
         }
       }).catch(() => setPeriod(null));
     }).catch(err => setMsg(err.message));
+    authFetch('/api/timetable/slots').then(r => r.json()).then((s: TimetableSlot[]) => setTodaySlots(Array.isArray(s) ? s : [])).catch(() => {});
+    authFetch('/api/attendance-sessions/my-sessions').then(r => r.json()).then((s: { id: number; status: string }[]) => setMySessions(Array.isArray(s) ? s : [])).catch(() => {});
+    authFetch('/api/analytics/all').then(r => r.json()).then((a: typeof analyticsAll) => setAnalyticsAll(Array.isArray(a) ? a : [])).catch(() => {});
   }, [authFetch]);
 
   async function capture() {
@@ -417,6 +422,21 @@ function TeacherPage({ authFetch, getCsrf }: {
   const unknownItems = review?.diagnostics?.filter(item => item.student_id == null && item.matched === false) ?? [];
   const needsUnknownAck = unknownItems.length > 0 && !review?.unknownFacesReviewed;
 
+  const todayDow = new Date().getDay() === 0 ? 7 : new Date().getDay();
+  const todaysSlots = todaySlots
+    .filter(s => s.dayOfWeek === todayDow)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const pendingReviewSessions = mySessions.filter(s => s.status === 'REVIEW_REQUIRED');
+  const riskCount = analyticsAll.reduce((n, a) => n + (a.defaulters?.length ?? 0), 0);
+  const pctValues = analyticsAll
+    .flatMap(a => (a.students ?? []).map(s => s.attendancePercentage))
+    .filter((v): v is number => typeof v === 'number');
+  const avgAttendance = pctValues.length ? pctValues.reduce((a, b) => a + b, 0) / pctValues.length : null;
+  const nowHm = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
+  const currentSlot = period?.session
+    ? todaysSlots.find(s => s.startTime <= nowHm && nowHm <= s.endTime) ?? null
+    : null;
+
   // D04 Keyboard speed review: A=present X=absent U=unknown ←→=navigate Z=undo ?=help
   useEffect(() => {
     if (step !== 'review' || all.length === 0) return;
@@ -438,86 +458,94 @@ function TeacherPage({ authFetch, getCsrf }: {
   return (
     <div>
       {/* ── Faculty Dashboard Overview Widgets ── */}
-      {/* B8 fix: prominent Sample data banner on fictional overview numbers */}
-      <div className="sample-banner" role="status" style={{ marginBottom: 16 }}>
-        <strong>Sample data</strong> — The overview numbers below (3 Classes, 86.4%, Session #21, 2 at risk) are fictional demonstration values. The attendance capture and finalization engine below uses your live backend.
-      </div>
       <div className="section-card" style={{ marginBottom: 24 }}>
         <div className="section-head">
           <div>
             <span className="eyebrow">Faculty Overview</span>
             <h2>Today’s Classes &amp; Quick Actions</h2>
-            <p className="hint">Review your scheduled lecture windows and pending attendance confirmations below.</p>
+            <p className="hint">Your real timetable windows, pending reviews and attendance risk below.</p>
           </div>
-          <span className="badge badge-green">3 Classes Today</span>
+          <span className="badge badge-green">{todaysSlots.length} Period{todaysSlots.length === 1 ? '' : 's'} Today</span>
         </div>
 
         <div className="stats-grid" style={{ marginTop: 16 }}>
           <div className="stat-card blue">
-            <div className="stat-value">3 Classes</div>
-            <div className="stat-label">Scheduled Today</div>
+            <div className="stat-value">{todaysSlots.length}</div>
+            <div className="stat-label">Periods Scheduled Today</div>
           </div>
           <div className="stat-card amber">
-            <div className="stat-value">1 Session</div>
+            <div className="stat-value">{pendingReviewSessions.length}</div>
             <div className="stat-label">Awaiting Faculty Review</div>
           </div>
           <div className="stat-card red">
-            <div className="stat-value">2 Students</div>
-            <div className="stat-label">Attendance Risk (&lt;75%)</div>
+            <div className="stat-value">{riskCount}</div>
+            <div className="stat-label">Students At Risk (&lt;75%)</div>
           </div>
           <div className="stat-card green">
-            <div className="stat-value">86.4%</div>
-            <div className="stat-label">Term Average Attendance</div>
+            <div className="stat-value">{avgAttendance != null ? `${avgAttendance.toFixed(1)}%` : '—'}</div>
+            <div className="stat-label">Average Attendance</div>
           </div>
         </div>
 
         {/* Today's Schedule Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 20 }}>
-          <div style={{ padding: 16, border: '2px solid var(--lagoon-500)', borderRadius: 10, background: 'rgba(4, 120, 87, 0.05)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-green">Window Open Now</span>
-              <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700 }}>09:00 – 10:00</span>
-            </div>
-            <div style={{ fontWeight: 800, fontSize: 15, marginTop: 8 }}>Mathematics I (MATH101)</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>CS-2026-A &bull; Room 101 &bull; 42 Students</div>
-            <button
-              type="button"
-              className="btn-sm"
-              style={{ marginTop: 12, width: '100%' }}
-              onClick={() => {
-                if (assignments[0]) setAssId(assignments[0].id);
-                if (rooms[0]) setRoomId(rooms[0].id);
-                setStep('select');
-              }}
-            >
-              Configure Live Attendance ↓
-            </button>
+        {todaysSlots.length === 0 ? (
+          <p className="hint" style={{ marginTop: 20 }}>
+            No periods are scheduled for you today. Upload a timetable under <Link href="/app/timetable">Timetable</Link> to see your day here.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 20 }}>
+            {todaysSlots.slice(0, 3).map((slot) => {
+              const isCurrent = currentSlot?.id === slot.id;
+              const isPast = slot.endTime < nowHm;
+              const matchAss = assignments.find(a => a.subject.code === slot.subjectCode && a.classSection.name === slot.sectionName);
+              return (
+                <div key={slot.id} style={{ padding: 16, border: isCurrent ? '2px solid var(--lagoon-500)' : '1px solid var(--line)', borderRadius: 10, background: isCurrent ? 'rgba(4, 120, 87, 0.05)' : 'var(--surface)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className={`badge ${isCurrent ? 'badge-green' : isPast ? 'badge-gray' : 'badge-blue'}`}>
+                      {isCurrent ? 'Window Open Now' : isPast ? 'Completed' : 'Upcoming'}
+                    </span>
+                    <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700 }}>{slot.startTime} – {slot.endTime}</span>
+                  </div>
+                  <div style={{ fontWeight: 800, fontSize: 15, marginTop: 8 }}>{slot.subjectName || slot.subjectCode || 'Period'}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{[slot.sectionName, slot.roomName].filter(Boolean).join(' · ') || '—'}</div>
+                  {isCurrent && matchAss ? (
+                    <button
+                      type="button"
+                      className="btn-sm"
+                      style={{ marginTop: 12, width: '100%' }}
+                      onClick={() => {
+                        setAssId(matchAss.id);
+                        const rm = rooms.find(r => r.name === slot.roomName);
+                        if (rm) setRoomId(rm.id);
+                        setStep('select');
+                      }}
+                    >
+                      Configure Live Attendance ↓
+                    </button>
+                  ) : (
+                    <Link href="/app/today" className="btn-sm btn-secondary" style={{ marginTop: 12, display: 'block', textAlign: 'center', textDecoration: 'none' }}>
+                      View Schedule Details
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
           </div>
+        )}
 
-          <div style={{ padding: 16, border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-blue">Upcoming</span>
-              <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700 }}>11:00 – 12:00</span>
+        {pendingReviewSessions.length > 0 && (
+          <div style={{ marginTop: 16, padding: 14, border: '1px solid var(--tier-review-border, var(--line))', borderRadius: 10, background: 'var(--surface-raised)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div>
+              <strong>Review required:</strong>{' '}
+              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                Session #{pendingReviewSessions[0].id} is waiting for your attendance review.
+              </span>
             </div>
-            <div style={{ fontWeight: 800, fontSize: 15, marginTop: 8 }}>Data Structures (CS201)</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>CS-2026-B &bull; Room 102 &bull; 38 Students</div>
-            <Link href="/app/today" className="btn-sm btn-secondary" style={{ marginTop: 12, display: 'block', textAlign: 'center', textDecoration: 'none' }}>
-              View Schedule Details
+            <Link href={`/app/review?session=${pendingReviewSessions[0].id}`} className="cs-button button-primary button-sm" style={{ textDecoration: 'none' }}>
+              Review Now →
             </Link>
           </div>
-
-          <div style={{ padding: 16, border: '1px solid var(--line)', borderRadius: 10, background: 'var(--surface)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-amber">Action Needed</span>
-              <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700 }}>Session #21</span>
-            </div>
-            <div style={{ fontWeight: 800, fontSize: 15, marginTop: 8 }}>Faculty Review Required</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>3 candidate faces need confirmation</div>
-            <Link href="/app/review?session=21" className="cs-button button-primary button-sm" style={{ marginTop: 12, display: 'block', textAlign: 'center', textDecoration: 'none' }}>
-              Review Session #21 Now →
-            </Link>
-          </div>
-        </div>
+        )}
 
         {/* Quick Actions Grid */}
         <div style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
@@ -1196,7 +1224,7 @@ function EnrollmentPage({ authFetch, getCsrf }: {
     {tab==='roster'&&<div className="section-card"><div className="section-head"><div><span className="eyebrow">Student directory</span><h2>Roster ({visibleRoster.length})</h2></div><button className="btn-secondary btn-sm" onClick={()=>void loadRoster()}>Refresh</button></div><div className="form-grid-2" style={{marginBottom:16}}><label>Search by name or roll<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search roster" /></label><label>Class filter<select value={classFilter} onChange={event=>setClassFilter(event.target.value)}><option value="">All classes</option>{assignments.map(item=><option key={item.id} value={item.classSection.id}>{item.classSection.name} · {item.subject.code}</option>)}</select></label></div>
       {recaptureStudent&&<div className="section-card" style={{marginBottom:16}}><div className="section-head"><h3>Re-capture face · {recaptureStudent.name}</h3><button className="btn-secondary btn-sm" onClick={()=>{setRecaptureStudent(null);setRecaptureConsent(false);}}>Close</button></div><label style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}><input type="checkbox" checked={recaptureConsent} onChange={event=>setRecaptureConsent(event.target.checked)}/><span>The student consents to adding this biometric reference.</span></label><CameraCapture disabled={busy||!recaptureConsent} captureLabel="Save new face photo" onCapture={file=>void recapture(file)} /></div>}
       {editDraft&&<form onSubmit={saveEdit} className="section-card form-grid" style={{marginBottom:16}}><h3>Edit student</h3><div className="form-grid-2"><label>Name<input value={editDraft.name} onChange={event=>setEditDraft({...editDraft,name:event.target.value})} required /></label><label>Roll number<input value={editDraft.roll} onChange={event=>setEditDraft({...editDraft,roll:event.target.value})} required /></label><label>Class section<select value={editDraft.classSectionId} onChange={event=>setEditDraft({...editDraft,classSectionId:event.target.value})} required>{assignments.map(item=><option key={item.id} value={item.classSection.id}>{item.classSection.name}</option>)}</select></label></div><div style={{display:'flex',gap:8}}><button type="submit" disabled={busy}>Save changes</button><button type="button" className="btn-secondary" onClick={()=>setEditDraft(null)}>Cancel</button></div></form>}
-      {visibleRoster.length===0?<div className="empty-state"><span className="empty-icon">No students</span><p>No students match this filter.</p></div>:<div className="table-wrap"><table><thead><tr><th>Face thumbnail</th><th>Name</th><th>Roll number</th><th>Class(es)</th><th>Face photos</th><th>Status / quality</th><th>Enrolled date</th><th>Actions</th></tr></thead><tbody>{visibleRoster.map(student=>{const count=student.embeddingCount||0;const state=student.faceRegistered?'Enrolled':!student.consentGiven?'Incomplete':'No face';const assignment=assignments.find(item=>(student.classSectionIds||[student.classSectionId]).includes(item.classSection.id));const classes=(student.classSectionNames?.length?student.classSectionNames:[student.classSectionName||assignment?.classSection.name||'—']).join(', ');return <tr key={student.id}><td><StudentFaceThumbnail student={student} authFetch={authFetch}/></td><td><strong>{student.name||'Name missing'}</strong></td><td><code>{student.rollNumber}</code></td><td>{classes}{assignment&&<small style={{display:'block'}}>{assignment.subject.code}</small>}</td><td>{count}</td><td><span className={`badge ${student.faceRegistered?'badge-green':state==='Incomplete'?'badge-amber':'badge-red'}`}>{state}</span>{count===1&&<small style={{display:'block'}}>Demo (single photo)</small>}</td><td>{student.enrolledDate?new Date(student.enrolledDate).toLocaleDateString():'—'}</td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="btn-secondary btn-sm" onClick={()=>setRecaptureStudent(student)}>Re-capture face</button><button type="button" className="btn-secondary btn-sm" onClick={()=>setEditDraft({id:student.id,name:student.name||'',roll:student.rollNumber,classSectionId:String(student.classSectionId||'')})}>Edit</button><button type="button" className="btn-danger btn-sm" disabled={busy} onClick={()=>void deleteStudent(student)}>Delete</button></div></td></tr>;})}</tbody></table></div>}
+      {visibleRoster.length===0?<div className="empty-state"><span className="empty-icon">No students</span><p>No students match this filter.</p></div>:<div className="table-wrap"><table><thead><tr><th>Face thumbnail</th><th>Name</th><th>Roll number</th><th>Class(es)</th><th>Face photos</th><th>Status / quality</th><th>Enrolled date</th><th>Actions</th></tr></thead><tbody>{visibleRoster.map(student=>{const count=student.embeddingCount||0;const state=student.faceRegistered?'Enrolled':!student.consentGiven?'Incomplete':'No face';const assignment=assignments.find(item=>(student.classSectionIds||[student.classSectionId]).includes(item.classSection.id));const classes=(student.classSectionNames?.length?student.classSectionNames:[student.classSectionName||assignment?.classSection.name||'—']).join(', ');return <tr key={student.id}><td><StudentFaceThumbnail student={student} authFetch={authFetch}/></td><td><strong>{student.name||'Name missing'}</strong></td><td><code>{student.rollNumber}</code></td><td>{classes}{assignment&&<small style={{display:'block'}}>{assignment.subject.code}</small>}</td><td>{count}</td><td><span className={`badge ${student.faceRegistered?'badge-green':state==='Incomplete'?'badge-amber':'badge-red'}`}>{state}</span>{count===1&&<small style={{display:'block'}}>Single photo</small>}</td><td>{student.enrolledDate?new Date(student.enrolledDate).toLocaleDateString():'—'}</td><td><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" className="btn-secondary btn-sm" onClick={()=>setRecaptureStudent(student)}>Re-capture face</button><button type="button" className="btn-secondary btn-sm" onClick={()=>setEditDraft({id:student.id,name:student.name||'',roll:student.rollNumber,classSectionId:String(student.classSectionId||'')})}>Edit</button><button type="button" className="btn-danger btn-sm" disabled={busy} onClick={()=>void deleteStudent(student)}>Delete</button></div></td></tr>;})}</tbody></table></div>}
     </div>}
   </div>;
 }

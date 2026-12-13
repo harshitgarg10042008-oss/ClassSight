@@ -64,7 +64,6 @@ export default function CamerasMonitorPage() {
     <PageLayout
       title="Room Cameras &amp; Sensor Health"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Cameras' }]}
-      isSampleData={true}
       actions={
         <button type="button" className="button-secondary cs-button" onClick={handlePingRefresh} disabled={refreshing}>
           <RefreshIcon size={16} />

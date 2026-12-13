@@ -4,7 +4,7 @@ export async function submitForm(
   form: Record<string, string>,
   endpoint = process.env.NEXT_PUBLIC_FORMS_ENDPOINT,
 ): Promise<FormResult> {
-  if (!endpoint) return { ok: true, message: 'Demo mode, nothing was sent.' };
+  if (!endpoint) return { ok: false, message: 'The contact form is not configured yet. Please email us directly.' };
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

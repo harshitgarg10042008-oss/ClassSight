@@ -89,7 +89,7 @@ export default function JoinInstitutionPage() {
               label="Institution Code"
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="e.g. demo"
+              placeholder="e.g. greenfield"
               hint="The short code your institution administrator gave you"
               required
               disabled={lookupBusy}

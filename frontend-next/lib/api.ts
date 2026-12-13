@@ -54,7 +54,7 @@ export type TimetableSession = {
 export type TimetableSlot = {
   id: number; dayOfWeek: number; startTime: string; endTime: string;
   subjectCode?: string; subjectName?: string;
-  sectionName?: string; teacherUsername?: string; roomName?: string;
+  sectionName?: string; teacherUsername?: string; teacherName?: string; roomName?: string;
 };
 export type Dispute = {
   id: number; studentName?: string; rollNumber?: string;
@@ -98,6 +98,9 @@ export type AuthResponse = {
   role: string;
 };
 export type TwoFactorRequiredResponse = { status: '2FA_REQUIRED'; challengeToken: string };
+export type PasswordChangeRequiredResponse = { status: 'PASSWORD_CHANGE_REQUIRED'; challengeToken: string };
+export type TwoFactorEnrollRequiredResponse = { status: 'TWO_FACTOR_ENROLL_REQUIRED'; challengeToken: string };
+export type LoginChallengeResponse = TwoFactorRequiredResponse | PasswordChangeRequiredResponse | TwoFactorEnrollRequiredResponse;
 export type PlanId = string;
 export type PlanDefinition = {
   key?: PlanId;
@@ -435,7 +438,7 @@ export class ApiClient {
     return res;
   }
 
-  async login(usernameOrEmail: string, password: string): Promise<AuthResponse | TwoFactorRequiredResponse> {
+  async login(usernameOrEmail: string, password: string): Promise<AuthResponse | LoginChallengeResponse> {
     const res = await fetch(`${API}/auth/login`, {
       method: 'POST',
       headers: {
@@ -451,8 +454,59 @@ export class ApiClient {
       }
       throw new Error(`Login failed (${res.status})`);
     }
-    const body = await res.json() as AuthResponse | TwoFactorRequiredResponse;
+    const body = await res.json() as AuthResponse | LoginChallengeResponse;
     if (!('challengeToken' in body)) saveStoredAuthMetadata(body);
+    return body;
+  }
+
+  /** Completes a forced first-login password change using the login challenge token. */
+  async completePasswordChange(challengeToken: string, currentPassword: string, newPassword: string): Promise<AuthResponse> {
+    const res = await fetch(`${API}/auth/password-change/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'include',
+      body: JSON.stringify({ challengeToken, currentPassword, newPassword }),
+    });
+    if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error('Current password is incorrect or the sign-in challenge expired. Sign in again.');
+      }
+      const body = await res.json().catch(() => ({})) as { code?: string };
+      const messages: Record<string, string> = {
+        TOO_SHORT: 'Password must be at least 10 characters.',
+        COMMON_PASSWORD: 'That password is too common. Choose a stronger one.',
+        MATCHES_EMAIL: 'Password cannot match your email address.',
+        MATCHES_USERNAME: 'Password cannot match your username.',
+        SAME_AS_CURRENT: 'New password must differ from the current one.',
+      };
+      throw new Error(messages[body.code ?? ''] ?? 'Password change failed. Check the requirements and try again.');
+    }
+    const body = await res.json() as AuthResponse;
+    saveStoredAuthMetadata(body);
+    return body;
+  }
+
+  async startTwoFactorSetup(challengeToken: string): Promise<{ secret: string; otpauthUri: string }> {
+    const res = await fetch(`${API}/auth/2fa/setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'include',
+      body: JSON.stringify({ challengeToken }),
+    });
+    if (!res.ok) throw new Error('Could not start two-factor setup. Return to sign in and try again.');
+    return res.json();
+  }
+
+  async confirmTwoFactorSetup(challengeToken: string, code: string): Promise<AuthResponse & { recoveryCodes?: string[] }> {
+    const res = await fetch(`${API}/auth/2fa/setup-confirm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'include',
+      body: JSON.stringify({ challengeToken, code }),
+    });
+    if (!res.ok) throw new Error('The verification code was not accepted. Try again.');
+    const body = await res.json() as AuthResponse & { recoveryCodes?: string[] };
+    saveStoredAuthMetadata(body);
     return body;
   }
 
@@ -926,6 +980,49 @@ export class ApiClient {
   // ─── Timetable ───────────────────────────────────────────────────────────
   async getCurrentPeriod(): Promise<TimetablePeriod> {
     return this.fetch('/api/timetable/current-period').then(r => r.json());
+  }
+
+  async getTimetableSlots(): Promise<TimetableSlot[]> {
+    return this.fetch('/api/timetable/slots').then(r => r.json());
+  }
+
+  async uploadTimetableCsv(file: File): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.fetch('/api/timetable/upload', { method: 'POST', body: form }).then(r => r.json());
+  }
+
+  // ─── Attendance sessions ────────────────────────────────────────────────
+  async getMySessions(): Promise<Record<string, unknown>[]> {
+    return this.fetch('/api/attendance-sessions/my-sessions').then(r => r.json());
+  }
+
+  async getLatestSession(): Promise<Record<string, unknown> | null> {
+    const res = await this.fetch('/api/attendance-sessions/latest');
+    if (res.status === 404) return null;
+    return res.json();
+  }
+
+  // ─── Disputes & leaves ──────────────────────────────────────────────────
+  async resolveDispute(disputeId: number, decision: 'APPROVED' | 'REJECTED', note: string): Promise<Record<string, unknown>> {
+    return this.fetch(`/api/disputes/${disputeId}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, note }),
+    }).then(r => r.json());
+  }
+
+  async getStudentLeaves(status?: string): Promise<Record<string, unknown>[]> {
+    const url = status ? `/api/student-leaves?status=${encodeURIComponent(status)}` : '/api/student-leaves';
+    return this.fetch(url).then(r => r.json());
+  }
+
+  async approveStudentLeave(leaveId: number, approved: boolean): Promise<Record<string, unknown>> {
+    return this.fetch(`/api/student-leaves/${leaveId}/approve`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved }),
+    }).then(r => r.json());
   }
 
   // ─── Capture & Attendance ────────────────────────────────────────────────

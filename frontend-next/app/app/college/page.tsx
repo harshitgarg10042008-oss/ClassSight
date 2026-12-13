@@ -27,7 +27,6 @@ export default function CollegeOpsPage() {
     <PageLayout
       title="College operations"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'College operations' }]}
-      isSampleData={false}
     >
       <div className="inner-tabs" role="tablist" aria-label="College operations sections">
         {(['roster', 'import', 'schedule', 'on-duty', 'corrections', 'export', 'warnings', 'settings'] as Tab[]).map((t) => (

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { PageLayout } from '@/components/PageLayout';
 import { RouteState } from '@/components/RouteState';
 import { TabNav, TabItem } from '@/components/ui/TabNav';
-import { LineChart, DonutChart, BarChart, Heatmap } from '@/components/ui/Charts';
+import { DonutChart, BarChart } from '@/components/ui/Charts';
 import { useApp } from '@/components/AppContext';
 import { api, type AnalyticsAssignment, type Assignment } from '@/lib/api';
 import { AnalyticsIcon, DownloadIcon } from '@/components/ui/Icons';
@@ -85,31 +85,12 @@ export default function AnalyticsPage() {
     { id: 'detail', label: 'Subject Detail & Exports' },
   ];
 
-  // Visual trend line data
-  const trendPoints = [
-    { label: 'Week 1', value: 81 },
-    { label: 'Week 2', value: 84 },
-    { label: 'Week 3', value: 83 },
-    { label: 'Week 4', value: 88 },
-    { label: 'Week 5', value: 85 },
-    { label: 'Week 6', value: 89 },
-    { label: 'Week 7', value: 86.4 },
-  ];
-
-  // Present vs absent donut data
+  // Donut distribution computed from real per-student percentages
+  const enrolledPairs = rows.reduce((sum, row) => sum + row.students.length, 0);
+  const belowThreshold = totals.defaulters;
   const donutSegments = [
-    { label: 'Present Students', value: 98, color: 'var(--tier-auto)' },
-    { label: 'Shortfall / Defaulters', value: totals.defaulters || 7, color: 'var(--tier-review)' },
-    { label: 'Unexcused Absences', value: 6, color: 'var(--tier-absent)' },
-  ];
-
-  // Heatmap sample data
-  const heatmapData = [
-    { day: 'Mon', periods: [95, 90, 85, 92, 88, 78] },
-    { day: 'Tue', periods: [88, 92, 90, 84, 80, 85] },
-    { day: 'Wed', periods: [92, 94, 91, 89, 75, 82] },
-    { day: 'Thu', periods: [85, 88, 86, 80, 72, 79] },
-    { day: 'Fri', periods: [90, 91, 88, 85, 84, 86] },
+    { label: 'At or above threshold', value: Math.max(0, enrolledPairs - belowThreshold), color: 'var(--tier-auto)' },
+    { label: 'Below threshold', value: belowThreshold, color: 'var(--tier-review)' },
   ];
 
   // Bar chart student data for active assignment
@@ -182,41 +163,37 @@ export default function AnalyticsPage() {
                   <div className="stat-label">Assignments tracked</div>
                 </div>
                 <div className="stat-card green">
-                  <div className="stat-value">{totals.conducted || 33}</div>
+                  <div className="stat-value">{totals.conducted}</div>
                   <div className="stat-label">Sessions conducted</div>
                 </div>
                 <div className="stat-card purple">
-                  <div className="stat-value">{totals.finalized || 30}</div>
+                  <div className="stat-value">{totals.finalized}</div>
                   <div className="stat-label">Sessions finalised</div>
                 </div>
                 <div className="stat-card amber">
-                  <div className="stat-value">{totals.defaulters || 7}</div>
+                  <div className="stat-value">{totals.defaulters}</div>
                   <div className="stat-label">Students below threshold</div>
                 </div>
               </div>
 
               {/* Visual Charts Grid */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20, marginBottom: 24 }}>
-                {/* Trend Line Chart */}
-                <div style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--surface)' }}>
-                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Weekly Attendance Trajectory</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>Average across all cohorts</div>
-                  <LineChart points={trendPoints} height={180} />
-                </div>
-
                 {/* Donut Distribution */}
                 <div style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--surface)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                   <div style={{ width: '100%', fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Cohort Health Breakdown</div>
-                  <div style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>Attendance ratio (Term 2026)</div>
-                  <DonutChart segments={donutSegments} size={180} strokeWidth={24} centerLabel="Tracked" centerValue="111" />
+                  <div style={{ width: '100%', fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>Student-subject pairs vs the 75% threshold</div>
+                  <DonutChart segments={donutSegments} size={180} strokeWidth={24} centerLabel="Tracked" centerValue={String(enrolledPairs)} />
                 </div>
-              </div>
 
-              {/* Heatmap Section */}
-              <div style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--surface)', marginBottom: 24 }}>
-                <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Weekly Period Attendance Heatmap</div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>Attendance rate across days and lecture hours</div>
-                <Heatmap data={heatmapData} />
+                {/* Per-assignment average bar chart */}
+                <div style={{ padding: 18, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--surface)' }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>Average Attendance per Assignment (%)</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>Computed from finalized sessions</div>
+                  <BarChart
+                    data={named.filter((item) => item.average !== null).map((item) => ({ label: item.label, value: item.average ?? 0 }))}
+                    height={180}
+                  />
+                </div>
               </div>
 
               {/* Assignments Table */}

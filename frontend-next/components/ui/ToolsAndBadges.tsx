@@ -66,8 +66,8 @@ export function LockedFeature({
           <Link href="/pricing" className="cs-button button-primary button-sm">
             View plans & upgrade
           </Link>
-          <Link href="/book-demo" className="cs-button button-outline button-sm">
-            Schedule a demo
+          <Link href="/signup" className="cs-button button-outline button-sm">
+            Start free pilot
           </Link>
         </div>
       </div>

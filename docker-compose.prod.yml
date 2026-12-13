@@ -4,15 +4,11 @@ services:
   frontend-next:
     build:
       args:
-        NEXT_PUBLIC_DEMO_DATA: "false"
-        NEXT_PUBLIC_DEMO_PLAN: essential
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://localhost}
         NEXT_PUBLIC_DEV_HINTS: "false"
     ports: !reset []
     environment:
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://localhost}
-      NEXT_PUBLIC_DEMO_DATA: "false"
-      NEXT_PUBLIC_DEMO_PLAN: essential
       NEXT_PUBLIC_DEV_HINTS: "false"
     restart: unless-stopped
     security_opt:

@@ -9,26 +9,14 @@ import { StudentsIcon, EnrollIcon, SearchIcon, FilterIcon } from '@/components/u
 export default function StudentsDirectoryPage() {
   const [roster, setRoster] = useState<StudentRosterItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [filterBio, setFilterBio] = useState<'all' | 'registered' | 'pending'>('all');
 
   useEffect(() => {
     api.getStudentRoster()
       .then((data) => setRoster(Array.isArray(data) ? data : []))
-      .catch(() => {
-        // Fallback sample roster
-        setRoster([
-          { id: 101, rollNumber: 'CS-101', name: 'Aarav Patel', active: true, createdAt: '2026-08-01', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 102, rollNumber: 'CS-102', name: 'Ananya Sharma', active: true, createdAt: '2026-08-01', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 103, rollNumber: 'CS-103', name: 'Rohan Gupta', active: true, createdAt: '2026-08-01', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 104, rollNumber: 'CS-104', name: 'Priya Iyer', active: true, createdAt: '2026-08-01', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 105, rollNumber: 'CS-105', name: 'Rahul Verma', active: true, createdAt: '2026-08-01', faceRegistered: false, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 106, rollNumber: 'CS-106', name: 'Ishita Sen', active: true, createdAt: '2026-08-01', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-A' },
-          { id: 201, rollNumber: 'CS-201', name: 'Vikram Joshi', active: true, createdAt: '2026-08-02', faceRegistered: true, consentGiven: true, classSectionName: 'CS-2026-B' },
-          { id: 202, rollNumber: 'CS-202', name: 'Tanvi Nair', active: true, createdAt: '2026-08-02', faceRegistered: false, consentGiven: false, classSectionName: 'CS-2026-B' },
-          { id: 301, rollNumber: 'EC-101', name: 'Aditya Rao', active: true, createdAt: '2026-08-03', faceRegistered: true, consentGiven: true, classSectionName: 'EC-2026-A' },
-        ]);
-      })
+      .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load the student roster.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -52,7 +40,6 @@ export default function StudentsDirectoryPage() {
     <PageLayout
       title="Student Directory"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Students' }]}
-      isSampleData={true}
       actions={
         <Link href="/app/enrollment" className="button-primary cs-button">
           <EnrollIcon size={16} />
@@ -74,10 +61,14 @@ export default function StudentsDirectoryPage() {
           <div className="stat-label">Pending Face Registration</div>
         </div>
         <div className="stat-card purple">
-          <div className="stat-value">98.2%</div>
+          <div className="stat-value">
+            {roster.length ? `${Math.round((roster.filter((s) => s.consentGiven).length / roster.length) * 100)}%` : '—'}
+          </div>
           <div className="stat-label">Consent Given Rate</div>
         </div>
       </div>
+
+      {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
 
       <div className="section-card">
         <div className="section-head">

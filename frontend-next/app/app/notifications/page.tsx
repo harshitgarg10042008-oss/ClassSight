@@ -22,7 +22,6 @@ export default function NotificationsCentrePage() {
     <PageLayout
       title="Notification Centre"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Notifications' }]}
-      isSampleData={true}
       actions={
         unreadCount > 0 ? (
           <button

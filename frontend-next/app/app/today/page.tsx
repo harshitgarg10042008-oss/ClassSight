@@ -1,63 +1,46 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
-import { api, type TimetablePeriod } from '@/lib/api';
-import { CameraIcon, TodayIcon, ClockIcon, CheckIcon } from '@/components/ui/Icons';
+import { api, type TimetablePeriod, type TimetableSlot } from '@/lib/api';
+import { CameraIcon } from '@/components/ui/Icons';
+
+function nowHm(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 export default function TodayPage() {
   const [period, setPeriod] = useState<TimetablePeriod | null>(null);
+  const [slots, setSlots] = useState<TimetableSlot[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    api.getCurrentPeriod()
-      .then((data) => setPeriod(data))
-      .catch(() => setPeriod(null))
+    Promise.all([api.getCurrentPeriod(), api.getTimetableSlots()])
+      .then(([p, s]) => {
+        setPeriod(p);
+        setSlots(Array.isArray(s) ? s : []);
+      })
+      .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load today\'s schedule.'))
       .finally(() => setLoading(false));
   }, []);
 
-  const schedule = [
-    {
-      time: '09:00 – 10:00',
-      subject: 'Mathematics I (MATH101)',
-      section: 'CS-2026-A',
-      room: 'Room 101 — Computer Science Lab',
-      camera: 'Camera 1 (RTSP · 1080p)',
-      status: 'Window Open',
-      statusTone: 'green',
-      canCapture: true,
-      studentsCount: 42,
-    },
-    {
-      time: '11:00 – 12:00',
-      subject: 'Data Structures (CS201)',
-      section: 'CS-2026-B',
-      room: 'Room 102 — Seminar Hall',
-      camera: 'Camera 2 (RTSP · 1080p)',
-      status: 'Upcoming',
-      statusTone: 'blue',
-      canCapture: false,
-      studentsCount: 38,
-    },
-    {
-      time: '14:00 – 15:00',
-      subject: 'Physics I (PHY110)',
-      section: 'EC-2026-A',
-      room: 'Room 101 — Computer Science Lab',
-      camera: 'Camera 1 (RTSP · 1080p)',
-      status: 'Scheduled',
-      statusTone: 'muted',
-      canCapture: false,
-      studentsCount: 31,
-    },
-  ];
+  const todayDow = new Date().getDay() === 0 ? 7 : new Date().getDay();
+  const todaySlots = useMemo(
+    () => slots
+      .filter((s) => s.dayOfWeek === todayDow)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    [slots, todayDow]
+  );
+  const now = nowHm();
+  const active = period?.session ? period : null;
 
   return (
     <PageLayout
       title="Today’s Schedule"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Today' }]}
-      isSampleData={true}
       actions={
         <Link href="/app/teacher" className="button-primary cs-button">
           <CameraIcon size={16} />
@@ -65,111 +48,127 @@ export default function TodayPage() {
         </Link>
       }
     >
-      <div className="section-card" style={{ marginBottom: 24 }}>
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Active Period Window</span>
-            <h2>Current Timetable Window</h2>
-            <p className="hint">
-              Faculties can capture attendance while the scheduled window is open. Capture outside scheduled window is logged as late capture.
-            </p>
-          </div>
-          <span className="badge badge-green">Capture Allowed</span>
-        </div>
+      {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
+      {loading && <p role="status">Loading today’s schedule…</p>}
 
-        <div className="stats-grid" style={{ marginTop: 16 }}>
-          <div className="stat-card green">
-            <div className="stat-value">09:00 – 10:00</div>
-            <div className="stat-label">Active Period (CS-2026-A)</div>
-          </div>
-          <div className="stat-card blue">
-            <div className="stat-value">3 Classes</div>
-            <div className="stat-label">Scheduled Today</div>
-          </div>
-          <div className="stat-card amber">
-            <div className="stat-value">Room 101</div>
-            <div className="stat-label">Assigned Room & Camera</div>
-          </div>
-          <div className="stat-card purple">
-            <div className="stat-value">111</div>
-            <div className="stat-label">Total Expected Students</div>
-          </div>
-        </div>
+      {!loading && (
+        <>
+          <div className="section-card" style={{ marginBottom: 24 }}>
+            <div className="section-head">
+              <div>
+                <span className="eyebrow">Active Period Window</span>
+                <h2>Current Timetable Window</h2>
+                <p className="hint">
+                  Faculties can capture attendance while the scheduled window is open. Capture outside the scheduled window is logged as a late capture.
+                </p>
+              </div>
+              {active ? (
+                <span className="badge badge-green">{period?.captureAllowed ? 'Capture Allowed' : 'Window Closed'}</span>
+              ) : (
+                <span className="badge badge-gray">No Active Period</span>
+              )}
+            </div>
 
-        <div style={{ marginTop: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Link href="/app/teacher" className="button-primary cs-button">
-            <CameraIcon size={16} />
-            <span>Take Attendance for CS-2026-A Now</span>
-          </Link>
-          <Link href="/app/timetable" className="button-secondary cs-button">
-            <span>View Full Weekly Timetable</span>
-          </Link>
-        </div>
-      </div>
+            {active?.session ? (
+              <div className="stats-grid" style={{ marginTop: 16 }}>
+                <div className="stat-card green">
+                  <div className="stat-value">{active.session.startTime} – {active.session.endTime}</div>
+                  <div className="stat-label">Active Period ({active.session.sectionName})</div>
+                </div>
+                <div className="stat-card blue">
+                  <div className="stat-value">{active.session.subjectCode}</div>
+                  <div className="stat-label">{active.session.subjectName}</div>
+                </div>
+                <div className="stat-card amber">
+                  <div className="stat-value">{active.session.roomName || '—'}</div>
+                  <div className="stat-label">Room</div>
+                </div>
+                <div className="stat-card purple">
+                  <div className="stat-value">{todaySlots.length}</div>
+                  <div className="stat-label">Periods Scheduled Today</div>
+                </div>
+              </div>
+            ) : (
+              <p className="hint" style={{ marginTop: 16 }}>
+                {period === null
+                  ? 'No timetable session is active right now.'
+                  : 'No class is scheduled for the current time.'}
+              </p>
+            )}
 
-      <div className="section-card">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">Day Schedule</span>
-            <h2>Today’s Lecture Periods</h2>
+            <div style={{ marginTop: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              {active?.captureAllowed && (
+                <Link href="/app/teacher" className="button-primary cs-button">
+                  <CameraIcon size={16} />
+                  <span>Take Attendance Now</span>
+                </Link>
+              )}
+              <Link href="/app/timetable" className="button-secondary cs-button">
+                <span>View Full Weekly Timetable</span>
+              </Link>
+            </div>
           </div>
-          <span className="badge badge-blue">Term 2026</span>
-        </div>
 
-        <div className="table-wrap" style={{ marginTop: 16 }}>
-          <table>
-            <thead>
-              <tr>
-                <th>Time Window</th>
-                <th>Subject & Code</th>
-                <th>Class Section</th>
-                <th>Room & Camera</th>
-                <th>Students</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {schedule.map((slot, i) => (
-                <tr key={i}>
-                  <td>
-                    <strong style={{ fontFamily: 'monospace' }}>{slot.time}</strong>
-                  </td>
-                  <td>
-                    <strong>{slot.subject}</strong>
-                  </td>
-                  <td>
-                    <Link href={`/app/classes/${slot.section.toLowerCase()}`} style={{ fontWeight: 600 }}>
-                      {slot.section}
-                    </Link>
-                  </td>
-                  <td>
-                    <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{slot.room}</span>
-                  </td>
-                  <td>{slot.studentsCount}</td>
-                  <td>
-                    <span className={`badge ${slot.statusTone === 'green' ? 'badge-green' : slot.statusTone === 'blue' ? 'badge-blue' : 'badge-gray'}`}>
-                      {slot.status}
-                    </span>
-                  </td>
-                  <td>
-                    {slot.canCapture ? (
-                      <Link href="/app/teacher" className="btn-sm" style={{ textDecoration: 'none' }}>
-                        Start Capture
-                      </Link>
-                    ) : (
-                      <Link href={`/app/classes/${slot.section.toLowerCase()}`} className="btn-sm btn-secondary" style={{ textDecoration: 'none' }}>
-                        View Roster
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <div className="section-card">
+            <div className="section-head">
+              <div>
+                <span className="eyebrow">Day Schedule</span>
+                <h2>Today’s Periods</h2>
+              </div>
+              <span className="badge badge-blue">{todaySlots.length} period{todaySlots.length === 1 ? '' : 's'}</span>
+            </div>
+
+            {todaySlots.length === 0 ? (
+              <p className="hint" style={{ marginTop: 16 }}>
+                No periods are scheduled for today. Upload a timetable under <Link href="/app/timetable">Timetable</Link> to see the day schedule here.
+              </p>
+            ) : (
+              <div className="table-wrap" style={{ marginTop: 16 }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>Subject</th>
+                      <th>Section</th>
+                      <th>Teacher</th>
+                      <th>Room</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {todaySlots.map((slot) => {
+                      const isNow = slot.startTime <= now && now <= slot.endTime;
+                      const isPast = slot.endTime < now;
+                      const isCurrentSession = active?.session?.id != null
+                        && active.session.subjectId != null
+                        && slot.subjectCode === active.session.subjectCode
+                        && slot.sectionName === active.session.sectionName
+                        && slot.startTime === active.session.startTime;
+                      return (
+                        <tr key={slot.id}>
+                          <td><strong style={{ fontFamily: 'monospace' }}>{slot.startTime} – {slot.endTime}</strong></td>
+                          <td>
+                            <strong>{slot.subjectName || slot.subjectCode || '—'}</strong>
+                            {slot.subjectCode && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{slot.subjectCode}</div>}
+                          </td>
+                          <td>{slot.sectionName || '—'}</td>
+                          <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{slot.teacherName || slot.teacherUsername || '—'}</td>
+                          <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{slot.roomName || '—'}</td>
+                          <td>
+                            <span className={`badge ${isCurrentSession || (isNow && !isCurrentSession) ? 'badge-green' : isPast ? 'badge-gray' : 'badge-blue'}`}>
+                              {isCurrentSession ? (active?.captureAllowed ? 'Capture Open' : 'In Progress') : isNow ? 'In Progress' : isPast ? 'Completed' : 'Upcoming'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
     </PageLayout>
   );
 }
-

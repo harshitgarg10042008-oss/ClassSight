@@ -101,8 +101,8 @@ export default function OnboardingPage() {
         </header>
 
         <Banner
-          type="sample"
-          message="Resumable Onboarding Preview — Values are persisted in your browser's local storage."
+          type="info"
+          message="Onboarding checklist — progress is saved in your browser's local storage until your institution setup is complete."
         />
 
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 1fr) 2fr', gap: '32px', marginTop: '24px' }}>

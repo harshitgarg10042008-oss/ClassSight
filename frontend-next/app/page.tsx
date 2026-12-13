@@ -15,40 +15,13 @@ import {
 } from '@/components/ui';
 import { api, type PublicPlanCatalog } from '@/lib/api';
 
-type DemoStudent = {
-  id: string;
-  name: string;
-  roll: string;
-  confidence: number;
-  status: 'AUTO' | 'REVIEW' | 'UNKNOWN' | 'ABSENT';
-};
-
-const initialDemoStudents: DemoStudent[] = [
-  { id: '1', name: 'Aarav Patel', roll: 'CS-01', confidence: 96.2, status: 'AUTO' },
-  { id: '2', name: 'Priya Sharma', roll: 'CS-02', confidence: 94.5, status: 'AUTO' },
-  { id: '3', name: 'Rohan Gupta', roll: 'CS-03', confidence: 81.0, status: 'REVIEW' },
-  { id: '4', name: 'Ananya Roy', roll: 'CS-04', confidence: 0.0, status: 'ABSENT' },
-  { id: '5', name: 'Sneha Rao', roll: 'CS-05', confidence: 54.8, status: 'UNKNOWN' },
-];
-
 export default function HomePage() {
   const [audienceTab, setAudienceTab] = useState('teachers');
-  const [demoList, setDemoList] = useState<DemoStudent[]>(initialDemoStudents);
-  const [finalized, setFinalized] = useState(false);
   const [planCatalog, setPlanCatalog] = useState<PublicPlanCatalog | null>(null);
 
   useEffect(() => {
     api.getPublicPlans().then(setPlanCatalog).catch(() => setPlanCatalog(null));
   }, []);
-
-  const updateStatus = (id: string, newStatus: DemoStudent['status']) => {
-    setDemoList((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, status: newStatus } : s))
-    );
-  };
-
-  const resolvedCount = demoList.filter((s) => s.status === 'AUTO' || s.status === 'ABSENT').length;
-  const progressPercent = Math.round((resolvedCount / demoList.length) * 100);
 
   return (
     <PublicShell>
@@ -74,14 +47,14 @@ export default function HomePage() {
                 review step before records reach the ERP. Never a black-box decision.
               </p>
               <div className="cs-hero-ctas">
-                <Link href="/book-demo" className="button-glow-primary button-lg">
-                  Book a demo →
+                <Link href="/signup" className="button-glow-primary button-lg">
+                  Start free pilot →
                 </Link>
                 <Link href="/how-it-works" className="cs-button button-outline button-lg">
                   See how it works
                 </Link>
                 <Link href="/app" className="cs-button button-ghost button-lg">
-                  Try live workspace →
+                  Open the app →
                 </Link>
               </div>
               <div className="cs-hero-trust-row">
@@ -305,84 +278,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── INTERACTIVE D24 TRY-IT DEMO ─────────────────────────── */}
-        <section className="cs-landing-section">
-          <div className="cs-section-header">
-            <span className="cs-eyebrow-glow">Interactive Sandbox (D24)</span>
-            <h2 className="cs-section-title">Try the faculty review step right here.</h2>
-            <p className="cs-section-subtitle">
-              Experience how faculty confirms matches. Tap the actions below on synthetic student data.
-            </p>
-          </div>
-
-          <div className="cs-sandbox-container">
-            <div className="cs-sandbox-header">
-              <div>
-                <strong>Class Session: CS-101 Algorithms (Demo Sandbox)</strong>
-                <span className="cs-stat-hint" style={{ display: 'block', marginTop: '4px' }}>
-                  Progress: {resolvedCount} of {demoList.length} students confirmed ({progressPercent}%)
-                </span>
-              </div>
-              <div className="cs-sandbox-progress-track">
-                <div className="cs-sandbox-progress-fill" style={{ width: `${progressPercent}%` }} />
-              </div>
-            </div>
-
-            <div className="cs-sandbox-list">
-              {demoList.map((student) => (
-                <div key={student.id} className={`cs-sandbox-item ${student.status.toLowerCase()}`}>
-                  <Avatar name={student.name} size="md" />
-                  <div className="cs-sandbox-info">
-                    <strong>{student.name}</strong>
-                    <span className="cs-stat-hint">{student.roll} • Confidence: {student.confidence}%</span>
-                  </div>
-                  <TierChip status={student.status} size="sm" />
-                  <div className="cs-sandbox-actions">
-                    <button
-                      type="button"
-                      className="cs-button button-secondary button-sm"
-                      onClick={() => updateStatus(student.id, 'AUTO')}
-                      title="Confirm present"
-                    >
-                      ✓ Confirm (A)
-                    </button>
-                    <button
-                      type="button"
-                      className="cs-button button-outline button-sm"
-                      onClick={() => updateStatus(student.id, 'ABSENT')}
-                      title="Mark absent"
-                    >
-                      ✕ Absent (X)
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="cs-sandbox-footer">
-              <span className="cs-stat-hint" style={{ maxWidth: '440px' }}>
-                Single-capture attendance cannot be committed without the faculty review call;
-                multi-shot finalise can finalise a clean accumulator by explicit faculty action.
-              </span>
-              <Button
-                variant="primary"
-                onClick={() => setFinalized(true)}
-                disabled={finalized}
-              >
-                {finalized ? 'Session Finalized (Demo)' : 'Finalize & Commit Session'}
-              </Button>
-            </div>
-            {finalized && (
-              <div className="cs-sandbox-finalized-banner">
-                <span>🎉 Demo session finalized! Ready to test on real classroom cameras?</span>
-                <Link href="/app" className="cs-button button-primary button-sm">
-                  Launch Faculty Workspace →
-                </Link>
-              </div>
-            )}
-          </div>
-        </section>
-
         {/* ── SIGNATURE FEATURES GRID ─────────────────────────────── */}
         <section className="cs-landing-section cs-bg-subtle">
           <div className="cs-section-header">
@@ -581,7 +476,7 @@ export default function HomePage() {
                     <li>✓ ERP integration with SAP, PeopleSoft, and custom SQL</li>
                     <li>✓ Departmental HOD oversight workflows</li>
                   </ul>
-                  <Link href="/book-demo" className="cs-button button-primary">Schedule Institutional Briefing →</Link>
+                  <Link href="/signup" className="cs-button button-primary">Start free pilot →</Link>
                 </div>
                 <div className="cs-audience-visual">
                   <StatCard title="Attendance Discrepancy Reduction" value="99.2%" delta={{ value: "Auditable sign-off", positive: true }} sparklineData={[80, 85, 92, 97, 99.2]} />
@@ -623,7 +518,7 @@ export default function HomePage() {
                     <li>✓ Automated camera health ping and lighting scoring</li>
                     <li>✓ Granular retention policies and cryptographic audit logs</li>
                   </ul>
-                  <Link href="/admin" className="cs-button button-primary">Admin Console Demo →</Link>
+                  <Link href="/app" className="cs-button button-primary">Open admin workspace →</Link>
                 </div>
                 <div className="cs-audience-visual">
                   <StatCard title="Active Camera Health" value="100%" delta={{ value: "All nodes pinging", positive: true }} sparklineData={[100, 100, 100, 100, 100]} />
@@ -668,7 +563,7 @@ export default function HomePage() {
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Transparent Packaging</span>
             <h2 className="cs-section-title">Plans that scale with your institution.</h2>
-            <p className="cs-section-subtitle">Plan inclusions are centrally configured. Contact our account team about prices and deployment.</p>
+            <p className="cs-section-subtitle">Transparent per-student pricing that scales with your institution. See the full calculator on the pricing page.</p>
           </div>
 
           <div className="cs-pricing-cards-grid">
@@ -684,10 +579,10 @@ export default function HomePage() {
                   {p.features.slice(0, 5).map((feature) => <li key={feature}>✓ {planCatalog?.featureCatalog[feature] || feature}</li>)}
                 </ul>
                 <Link
-                  href="/book-demo"
+                  href="/pricing"
                   className={`cs-button ${planKey === 'pro' ? 'button-primary' : 'button-outline'} button-wide`}
                 >
-                  Contact Institutional Sales
+                  See plans & pricing
                 </Link>
               </div>
             ))}
@@ -743,11 +638,11 @@ export default function HomePage() {
               Experience faster lectures, eliminated proxy attendance, and accreditation-ready audit trails.
             </p>
             <div className="cs-cta-actions">
-              <Link href="/book-demo" className="button-glow-primary button-lg">
-                Request an Institutional Demo →
+              <Link href="/signup" className="button-glow-primary button-lg">
+                Start free pilot →
               </Link>
               <Link href="/app" className="cs-button button-outline button-lg" style={{ color: 'var(--text)', borderColor: 'var(--line)' }}>
-                Try Faculty Workspace
+                Open the app
               </Link>
             </div>
           </div>

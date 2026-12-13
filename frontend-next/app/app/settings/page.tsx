@@ -6,7 +6,6 @@ import { PageLayout } from '@/components/PageLayout';
 import { TabNav, TabItem } from '@/components/ui/TabNav';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useApp } from '@/components/AppContext';
-import { SettingsIcon, UserIcon, LockIcon, BellIcon, GlobeIcon, CheckIcon } from '@/components/ui/Icons';
 import { api, type NotificationPreferences } from '@/lib/api';
 
 function SettingsContent() {
@@ -15,7 +14,6 @@ function SettingsContent() {
 
   const [activeTab, setActiveTab] = useState(initialTab);
   const { user, language, setLanguage } = useApp();
-  const [savedMsg, setSavedMsg] = useState('');
   const [notificationPreferences, setNotificationPreferences] = useState<NotificationPreferences | null>(null);
   const [notificationError, setNotificationError] = useState('');
   const [notificationMessage, setNotificationMessage] = useState('');
@@ -49,25 +47,17 @@ function SettingsContent() {
   }
 
   const tabs: TabItem[] = [
-    { id: 'profile', label: 'Faculty Profile' },
+    { id: 'profile', label: 'Account Profile' },
     { id: 'security', label: 'Security & Auth' },
     { id: 'notifications', label: 'Notification Preferences' },
     { id: 'appearance', label: 'Appearance & Theme' },
     { id: 'language', label: 'Language & Locale' },
-    { id: 'accessibility', label: 'Accessibility' },
   ];
-
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSavedMsg('Settings updated. Demo mode, nothing was sent.');
-    setTimeout(() => setSavedMsg(''), 4500);
-  }
 
   return (
     <PageLayout
-      title="Faculty Account &amp; App Settings"
+      title="Account &amp; App Settings"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Settings' }]}
-      isSampleData={true}
     >
       <div className="section-card" style={{ marginBottom: 24 }}>
         <div className="section-head">
@@ -77,7 +67,6 @@ function SettingsContent() {
           </div>
         </div>
 
-        {/* Tab Navigation with Arrow Keys & Zero Scrollbar Bug */}
         <TabNav
           items={tabs}
           activeId={activeTab}
@@ -85,65 +74,45 @@ function SettingsContent() {
           ariaLabel="Settings sections"
         />
 
-        {savedMsg && (
-          <div className="alert alert-success" style={{ marginBottom: 20 }}>
-            {savedMsg}
-          </div>
-        )}
-
         {/* Profile Tab */}
         {activeTab === 'profile' && (
-          <form onSubmit={handleSave} style={{ maxWidth: 640 }}>
-            <h3 style={{ fontSize: 16, marginBottom: 16 }}>Personal &amp; Department Information</h3>
+          <div style={{ maxWidth: 640 }}>
+            <h3 style={{ fontSize: 16, marginBottom: 16 }}>Signed-in Account</h3>
             <div style={{ display: 'grid', gap: 14 }}>
               <label>
                 <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Full Name</span>
-                <input type="text" defaultValue={user.fullName} style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
+                <input type="text" value={user.fullName || '—'} readOnly style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface-raised)' }} />
               </label>
               <label>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Institutional Email</span>
-                <input type="email" defaultValue="r.sharma@institution.edu" style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Username</span>
+                <input type="text" value={user.username || '—'} readOnly style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface-raised)' }} />
               </label>
               <label>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Department &amp; Designation</span>
-                <input type="text" defaultValue="Computer Science & Engineering — Associate Professor" style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Role</span>
+                <input type="text" value={user.role || '—'} readOnly style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface-raised)' }} />
               </label>
-              <label>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Faculty Employee ID</span>
-                <input type="text" defaultValue="FAC-2024-089" disabled style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface-raised)', opacity: 0.8 }} />
-              </label>
-              <div style={{ marginTop: 12 }}>
-                <button type="submit" className="button-primary cs-button">Save Changes</button>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>Demo mode, nothing was sent.</span>
-              </div>
+              <p className="hint" style={{ marginTop: 8 }}>
+                Profile editing is coming soon. Contact your institution administrator to update account details.
+              </p>
             </div>
-          </form>
+          </div>
         )}
 
         {/* Security Tab */}
         {activeTab === 'security' && (
-          <form onSubmit={handleSave} style={{ maxWidth: 640 }}>
+          <div style={{ maxWidth: 640 }}>
             <h3 style={{ fontSize: 16, marginBottom: 16 }}>Authentication &amp; Password Management</h3>
             <div style={{ display: 'grid', gap: 14 }}>
-              <label>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>Current Password</span>
-                <input type="password" placeholder="••••••••" style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
-              </label>
-              <label>
-                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 4 }}>New Password</span>
-                <input type="password" placeholder="At least 8 characters..." style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }} />
-              </label>
               <div style={{ padding: 14, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface-raised)' }}>
                 <div style={{ fontWeight: 700, fontSize: 13 }}>Two-Factor Authentication (2FA)</div>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Manage your authenticator app, recovery codes, and administrator policy.</p>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Manage your authenticator app and recovery codes.</p>
                 <a className="button-secondary cs-button" href="/app/settings/two-factor">Manage two-factor authentication</a>
               </div>
-              <div style={{ marginTop: 12 }}>
-                <button type="submit" className="button-primary cs-button">Update Security Settings</button>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>Demo mode, nothing was sent.</span>
-              </div>
+              <p className="hint">
+                Password changes are handled through the forgot-password email flow. Self-service password change is coming soon.
+              </p>
             </div>
-          </form>
+          </div>
         )}
 
         {/* Notifications Tab */}
@@ -194,7 +163,7 @@ function SettingsContent() {
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14 }}>Theme Mode Toggle (Sun / Moon)</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                  Switch between ClassSight Light Mode and Dark Cyber-Ink theme. Persists automatically in browser local storage.
+                  Switch between ClassSight Light Mode and Dark theme. Persists automatically in browser local storage.
                 </div>
               </div>
               <ThemeToggle />
@@ -249,35 +218,10 @@ function SettingsContent() {
                 </button>
               </div>
               <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-muted)' }}>
-                Notice: Hindi localization is currently partial (आंशिक). Core headers, navigation, and alerts are translated.
+                Hindi localization is currently partial. Core headers, navigation, and alerts are translated.
               </div>
             </div>
           </div>
-        )}
-
-        {/* Accessibility Tab */}
-        {activeTab === 'accessibility' && (
-          <form onSubmit={handleSave} style={{ maxWidth: 640 }}>
-            <h3 style={{ fontSize: 16, marginBottom: 16 }}>Accessibility &amp; Assistive Features</h3>
-            <div style={{ display: 'grid', gap: 14 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" style={{ width: 18, height: 18 }} />
-                <span>Reduce animations and UI motion effects</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
-                <span>High-contrast text badges and status indicators</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
-                <input type="checkbox" defaultChecked style={{ width: 18, height: 18 }} />
-                <span>Enable keyboard focus outline rings</span>
-              </label>
-              <div style={{ marginTop: 12 }}>
-                <button type="submit" className="button-primary cs-button">Save Accessibility Preferences</button>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 12 }}>Demo mode, nothing was sent.</span>
-              </div>
-            </div>
-          </form>
         )}
       </div>
     </PageLayout>
@@ -291,4 +235,3 @@ export default function SettingsPage() {
     </Suspense>
   );
 }
-

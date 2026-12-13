@@ -12,44 +12,7 @@ export interface NotificationItem {
   link?: string;
 }
 
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: 'n-1',
-    title: 'Session #21 requires faculty review',
-    description: 'Mathematics I (CS-2026-A) has 3 ambiguous face detections awaiting sign-off.',
-    timestamp: '12m ago',
-    read: false,
-    type: 'review',
-    link: '/app/review',
-  },
-  {
-    id: 'n-2',
-    title: 'Timetable window opening soon',
-    description: 'Upcoming class CS201 Data Structures in Room 102 starts at 11:00 AM.',
-    timestamp: '45m ago',
-    read: false,
-    type: 'timetable',
-    link: '/app/today',
-  },
-  {
-    id: 'n-3',
-    title: 'Medical leave request submitted',
-    description: 'Aarav Patel (CS-101) requested 2 days condonation for viral fever.',
-    timestamp: '2h ago',
-    read: false,
-    type: 'leave',
-    link: '/app/leave',
-  },
-  {
-    id: 'n-4',
-    title: 'Camera Room 101 status online',
-    description: 'RTSP camera heartbeat verified at 1080p 30fps (ping 12ms).',
-    timestamp: 'Yesterday',
-    read: true,
-    type: 'camera',
-    link: '/app/cameras',
-  },
-];
+const INITIAL_NOTIFICATIONS: NotificationItem[] = [];
 
 export interface AppContextType {
   selectedClassId: number | null;
@@ -80,9 +43,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedAssignmentId, setSelectedAssignmentIdState] = useState<number | null>(null);
   const [language, setLanguageState] = useState<'en' | 'hi'>('en');
   const [user, setUser] = useState<{ fullName: string; role: string; username: string }>({
-    fullName: 'Dr. R. Sharma',
-    role: 'TEACHER',
-    username: 'teacher',
+    fullName: '',
+    role: '',
+    username: '',
   });
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -108,9 +71,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const storedUser = window.localStorage.getItem('classsight_username');
       if (storedName || storedRole || storedUser) {
         setUser({
-          fullName: storedName || 'Dr. R. Sharma',
-          role: storedRole || 'TEACHER',
-          username: storedUser || 'teacher',
+          fullName: storedName || '',
+          role: storedRole || '',
+          username: storedUser || '',
         });
       }
     } catch {

@@ -171,7 +171,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <ul>
               <li><Link href="/about">About Us</Link></li>
               <li><Link href="/contact">Contact Support</Link></li>
-              <li><Link href="/book-demo">Request a Demo</Link></li>
+              <li><Link href="/signup">Start free pilot</Link></li>
               <li><Link href="/faq">FAQ</Link></li>
               <li><Link href="/status">System Status</Link></li>
               <li><Link href="/sitemap">Site Directory</Link></li>
