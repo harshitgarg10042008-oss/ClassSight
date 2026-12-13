@@ -86,10 +86,10 @@ class BillingServiceTest {
             when(invoices.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             Invoice inv = service.generateInvoice(TENANT, YearMonth.of(2026, 11));
-            // 120 students -> 300 band? No: 100 band covers <=100; 120 -> 300 band essential 2768
-            assertEquals(0, new java.math.BigDecimal("2768").compareTo(inv.getSubtotalInr()));
-            assertEquals(0, new java.math.BigDecimal("498").compareTo(inv.getGstInr()));
-            assertEquals(0, new java.math.BigDecimal("3266").compareTo(inv.getTotalInr()));
+            // 120 students -> 300 band essential 2999; GST switch off in plans.yml
+            assertEquals(0, new java.math.BigDecimal("2999").compareTo(inv.getSubtotalInr()));
+            assertEquals(0, new java.math.BigDecimal("0").compareTo(inv.getGstInr()));
+            assertEquals(0, new java.math.BigDecimal("2999").compareTo(inv.getTotalInr()));
             assertEquals(300, inv.getBandStudents());
             assertEquals(Invoice.Status.ISSUED, inv.getStatus());
 
