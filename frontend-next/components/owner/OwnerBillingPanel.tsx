@@ -10,7 +10,7 @@ type Invoice = {
 };
 
 /** Live owner billing panel: lists invoices, generates a monthly invoice and marks it paid.
- *  Manual invoicing only — there is no payment gateway. */
+ *  Manual invoicing panel — Razorpay checkout payments settle automatically. */
 export function OwnerBillingPanel() {
   const [tenantId, setTenantId] = useState('');
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
@@ -65,7 +65,7 @@ export function OwnerBillingPanel() {
       </div>
       <p className="page-subtitle">
         Generate monthly invoices from the plan catalog and mark them paid after offline payment.
-        There is no payment gateway; nothing here charges a card.
+        Razorpay checkout payments are recorded automatically; this panel is for manual invoicing.
       </p>
       <div className="filter-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 12 }}>
         <label>
