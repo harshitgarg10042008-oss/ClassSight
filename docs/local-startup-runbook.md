@@ -213,22 +213,17 @@ Open these URLs in a browser:
 | [http://localhost:9001](http://localhost:9001) | MinIO console |
 | [http://localhost:15672](http://localhost:15672) | RabbitMQ management UI |
 
-Local seeded credentials are:
-
-| Username | Password | Role |
-|---|---|---|
-| `admin` | `admin123` | Administrator |
-| `teacher` | `teacher123` | Faculty/teacher |
-
-Use `teacher / teacher123` for the faculty capture flow. Use `admin / admin123` for administrative, ERP, camera, and retention operations.
+There are no seeded demo accounts. Sign up at `/signup` to create an
+institution (admin), then invite teachers/students from inside the app.
+The platform owner account is created separately by the installer.
 
 MinIO console credentials are `minioadmin / minioadmin`. RabbitMQ management credentials are `classsight / classsight_rabbit_password`.
 
-## 8. Test the new Next.js faculty flow
+## 8. Test the faculty flow
 
 Open [http://localhost:3000/app](http://localhost:3000/app), then:
 
-1. Sign in with `teacher` and `teacher123`.
+1. Sign in with an institution account created via signup/invite.
 2. Select a room.
 3. Select the subject/class assignment.
 4. Upload a real classroom image through the capture screen.
@@ -321,24 +316,11 @@ Run the repository golden-set regression:
 python3 golden-set/run-regression.py
 ```
 
-Run the CPU benchmark:
+Load test (see `docs/server.md` for results and sizing):
 
 ```bash
-python3 docs/a4-benchmark/benchmark_cpu.py
+python3 scripts/load-test/load.py --classes 84 --frames 3 --concurrency 12 --budget 600
 ```
-
-Run the edge-detection spike comparison already included in the upgrade:
-
-```bash
-sudo docker run --rm --network host \
-  -e EDGE_ENROLLED_JSON="$(sudo docker exec classsight-postgres-1 psql -U classsight -d classsight -At -F $'\t' -c \"select roll_number, array_to_string(face_embedding, ',') from students where face_embedding is not null order by id\" | python3 -c 'import json,sys; print(json.dumps([{\"student_id\":i,\"roll_number\":x.split(chr(9),1)[0],\"embedding\":[float(v) for v in x.split(chr(9),1)[1].split(\",\")] } for i,x in enumerate(sys.stdin.read().splitlines(),1)]))')" \
-  -v "$PWD:/repo" \
-  -w /repo \
-  classsight-face-service-fastapi:latest \
-  sh -c 'pip install --no-cache-dir requests >/dev/null && python /repo/scripts/edge_detection_spike.py'
-```
-
-The spike writes results to `docs/edge-spike/results.json` and crops to `docs/edge-spike/crops/`.
 
 ## 11. Useful operational commands
 
