@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
-import { api, type BillingInvoice, type TenantPlan } from '@/lib/api';
+import { RazorpayCheckout, type CheckoutSession } from '@/components/billing/RazorpayCheckout';
+import { api, type BillingInvoice, type BillingPayment, type TenantPlan } from '@/lib/api';
 
 function labelForLimit(key: string) {
   const labels: Record<string, string> = {
@@ -33,11 +34,26 @@ export default function PlanPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [pausing, setPausing] = useState(false);
+  const [paymentsEnabled, setPaymentsEnabled] = useState<boolean | null>(null);
+  const [payments, setPayments] = useState<BillingPayment[]>([]);
+  const [payPlan, setPayPlan] = useState('pro');
+  const [payMonths, setPayMonths] = useState(1);
+  const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
+  const [payBusy, setPayBusy] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([api.getAdminPlan(), api.getBillingStatus().catch(() => null)])
-      .then(([plan, bill]) => { setData(plan); setBilling(bill); })
+    Promise.all([
+      api.getAdminPlan(),
+      api.getBillingStatus().catch(() => null),
+      api.getPaymentStatus().catch(() => ({ onlinePaymentsEnabled: false })),
+      api.listBillingPayments().catch(() => [] as BillingPayment[]),
+    ])
+      .then(([plan, bill, payStatus, payList]) => {
+        setData(plan); setBilling(bill);
+        setPaymentsEnabled(payStatus.onlinePaymentsEnabled);
+        setPayments(payList);
+      })
       .catch((reason) => setError(reason instanceof Error ? reason.message : 'Could not load plan information.'))
       .finally(() => setLoading(false));
   }, []);
@@ -55,6 +71,36 @@ export default function PlanPage() {
       setError(reason instanceof Error ? reason.message : 'Could not pause billing.');
     } finally {
       setPausing(false);
+    }
+  }
+
+  async function startCheckout() {
+    setPayBusy(true); setError(''); setNotice('');
+    try {
+      const session = await api.createBillingCheckout({ planKey: payPlan, months: payMonths });
+      setCheckout(session);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not start online payment.');
+    } finally {
+      setPayBusy(false);
+    }
+  }
+
+  async function confirmPayment(payload: { razorpay_payment_id: string; razorpay_signature: string }) {
+    if (!checkout) return;
+    try {
+      await api.verifyBillingPayment({
+        paymentId: checkout.paymentId,
+        razorpay_order_id: checkout.orderId,
+        razorpay_payment_id: payload.razorpay_payment_id,
+        razorpay_signature: payload.razorpay_signature,
+      });
+      setNotice(`Payment received — ${checkout.planKey} plan activated for ${checkout.months} month${checkout.months > 1 ? 's' : ''}. Receipt is in the invoice history.`);
+      setCheckout(null);
+      load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Payment verification failed.');
+      setCheckout(null);
     }
   }
 
@@ -85,8 +131,50 @@ export default function PlanPage() {
               </button>
             </div>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 10 }}>
-              Upgrades and payments are completed after sign-in; online payment via Razorpay is available when the institution configures it. Otherwise our team sends a manual invoice you can pay by bank transfer.
+              Pay online by card or UPI through Razorpay Checkout — card details never touch ClassSight.
+              Manual invoices can still be paid by bank transfer and marked paid by our team.
             </p>
+          </section>
+
+          <section className="section-card">
+            <h2>Pay online</h2>
+            {paymentsEnabled === false && (
+              <p role="status" style={{ color: 'var(--text-muted)' }}>
+                Online payment is not set up yet. Our team can send a manual invoice you pay by bank transfer.
+              </p>
+            )}
+            {paymentsEnabled === true && (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12, marginBottom: 14 }}>
+                  <label style={{ fontSize: '13px', fontWeight: 600 }}>
+                    Plan
+                    <select value={payPlan} onChange={(e) => setPayPlan(e.target.value)}
+                      style={{ display: 'block', width: '100%', marginTop: 6, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--line)' }}>
+                      <option value="essential">Essential</option>
+                      <option value="pro">Pro</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </label>
+                  <label style={{ fontSize: '13px', fontWeight: 600 }}>
+                    Pay for
+                    <select value={payMonths} onChange={(e) => setPayMonths(Number(e.target.value))}
+                      style={{ display: 'block', width: '100%', marginTop: 6, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--line)' }}>
+                      <option value={1}>1 month</option>
+                      <option value={3}>3 months (−2.5%)</option>
+                      <option value={6}>6 months (−5%)</option>
+                      <option value={12}>12 months (−10%)</option>
+                    </select>
+                  </label>
+                </div>
+                <button type="button" className="cs-button button-primary" onClick={startCheckout} disabled={payBusy}>
+                  {payBusy ? 'Starting checkout…' : `Pay with Razorpay — ${payPlan} · ${payMonths} month${payMonths > 1 ? 's' : ''}`}
+                </button>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 10 }}>
+                  The amount is calculated server-side from your current student count and the published price bands.
+                  Test mode: use Razorpay test cards only.
+                </p>
+              </>
+            )}
           </section>
 
           <section className="section-card">
@@ -167,6 +255,29 @@ export default function PlanPage() {
           </section>
 
           <section className="section-card">
+            <h2>Online payment history</h2>
+            {payments.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>No online payments yet.</p>
+            ) : (
+              <ul style={{ display: 'grid', gap: 8, fontSize: '13px' }}>
+                {payments.map((p) => (
+                  <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <span>
+                      <strong>{p.planKey}</strong> · {p.months} month{p.months > 1 ? 's' : ''} · {p.studentCount} students
+                      <span style={{ color: 'var(--text-muted)' }}> · {new Date(p.createdAt).toLocaleDateString()}</span>
+                      {p.razorpayPaymentId && <span style={{ color: 'var(--text-muted)' }}> · {p.razorpayPaymentId}</span>}
+                    </span>
+                    <span>
+                      <strong>{inr(p.amountInr)}</strong>{' '}
+                      <span style={{ color: p.status === 'PAID' ? 'var(--lagoon-600)' : 'var(--tier-review-text)', fontWeight: 700 }}>{p.status}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="section-card">
             <h2>Included features</h2>
             <ul style={{ display: 'grid', gap: 8 }}>
               {Object.entries(data.featureCatalog).map(([feature, description]) => {
@@ -183,6 +294,14 @@ export default function PlanPage() {
             </ul>
           </section>
         </div>
+      )}
+      {checkout && (
+        <RazorpayCheckout
+          session={checkout}
+          onSuccess={(payload) => { void confirmPayment(payload); }}
+          onCancel={() => { setCheckout(null); setNotice('Checkout closed — no payment was made.'); }}
+          onFailed={(message) => { setCheckout(null); setError(message); }}
+        />
       )}
     </PageLayout>
   );

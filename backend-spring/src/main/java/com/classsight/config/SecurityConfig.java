@@ -80,6 +80,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/students/*/biometrics").hasAnyRole("INSTITUTION_ADMIN", "HOD")
                 .requestMatchers("/api/timetable/current-period", "/api/timetable/today").hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER")
                 .requestMatchers("/api/timetable/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
+                // Razorpay webhook: no session — authenticity is the HMAC signature.
+                .requestMatchers("/api/billing/webhook").permitAll()
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

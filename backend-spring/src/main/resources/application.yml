@@ -137,6 +137,14 @@ classsight:
   notifications:
     generator-cron: ${NOTIFICATION_GENERATOR_CRON:0 15 8 * * *}
 
+# Razorpay TEST mode only. Keys come from the environment (.env), never from
+# code. Live keys (rzp_live_*) are refused unless RAZORPAY_LIVE_ENABLED=true.
+razorpay:
+  key-id: ${RAZORPAY_KEY_ID:}
+  key-secret: ${RAZORPAY_KEY_SECRET:}
+  webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  live-enabled: ${RAZORPAY_LIVE_ENABLED:false}
+
 logging:
   level:
     com.classsight: DEBUG

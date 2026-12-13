@@ -132,6 +132,13 @@ export type BillingInvoice = {
   issuedAt: string | null; dueAt: string | null;
   paidAt: string | null; paidBy: string | null;
 };
+export type BillingPayment = {
+  id: number; tenantId: number; planKey: string; months: number;
+  studentCount: number; amountInr: number; amountPaise: number;
+  currency: string; razorpayOrderId: string | null;
+  razorpayPaymentId: string | null; status: 'CREATED' | 'PAID' | 'FAILED' | string;
+  createdAt: string; paidAt: string | null;
+};
 export type TenantPlan = {
   plan: PlanDefinition;
   featureCatalog: Record<string, string>;
@@ -762,6 +769,37 @@ export class ApiClient {
 
   async listBillingInvoices(): Promise<BillingInvoice[]> {
     return this.fetch('/billing/invoices').then((r) => r.json());
+  }
+
+  // ─── Razorpay (test mode) ───────────────────────────────────────────────────
+  async getPaymentStatus(): Promise<{ onlinePaymentsEnabled: boolean }> {
+    return this.fetch('/billing/payments/status').then((r) => r.json());
+  }
+
+  async createBillingCheckout(request: { planKey: string; months: number }): Promise<{
+    paymentId: number; orderId: string; amount: number; currency: string;
+    keyId: string; planKey: string; months: number; amountInr: number;
+  }> {
+    return this.fetch('/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    }).then((r) => r.json());
+  }
+
+  async verifyBillingPayment(payload: {
+    paymentId: number; razorpay_order_id: string;
+    razorpay_payment_id: string; razorpay_signature: string;
+  }): Promise<{ status: string; paymentId: number; planKey: string }> {
+    return this.fetch('/billing/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then((r) => r.json());
+  }
+
+  async listBillingPayments(): Promise<BillingPayment[]> {
+    return this.fetch('/billing/payments').then((r) => r.json());
   }
 
   async getAdminAuditLog(filters: { action?: string; entityType?: string; from?: string; to?: string; page?: number; size?: number } = {}): Promise<AuditLogPage> {
