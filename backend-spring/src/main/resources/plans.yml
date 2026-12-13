@@ -3,65 +3,74 @@ currency: INR
 contactEmail: harshit77.edu@gmail.com
 billing:
   gstPercent: 18
+  # GST switch: OFF until the business is GST-registered. When false, no GST
+  # is added to invoices or quotes.
+  gstEnabled: false
   rounding: RUPEE
+  # Monthly bundle prices in INR, "up to N students". Custom quote above 50000.
   bundles:
     - bandStudents: 100
-      essential: 1025
-      pro: 1640
-      advanced: 2460
+      essential: 1999
+      pro: 2999
+      advanced: 3999
     - bandStudents: 300
-      essential: 2768
-      pro: 4428
-      advanced: 6642
+      essential: 2999
+      pro: 4499
+      advanced: 5999
     - bandStudents: 600
-      essential: 4920
-      pro: 7872
-      advanced: 11808
+      essential: 4499
+      pro: 6999
+      advanced: 9999
     - bandStudents: 1000
-      essential: 7175
-      pro: 11480
-      advanced: 17220
+      essential: 6499
+      pro: 9999
+      advanced: 14999
     - bandStudents: 2000
-      essential: 13325
-      pro: 21320
-      advanced: 31980
+      essential: 11999
+      pro: 18999
+      advanced: 27999
     - bandStudents: 3000
-      essential: 18450
-      pro: 29520
-      advanced: 44280
+      essential: 16999
+      pro: 26999
+      advanced: 39999
     - bandStudents: 5000
-      essential: 25625
-      pro: 41000
-      advanced: 61500
+      essential: 24999
+      pro: 39999
+      advanced: 59999
     - bandStudents: 10000
-      essential: 46125
-      pro: 73800
-      advanced: 110700
+      essential: 43999
+      pro: 69999
+      advanced: 99999
     - bandStudents: 20000
-      essential: 82000
-      pro: 131200
-      advanced: 196800
+      essential: 74999
+      pro: 119999
+      advanced: 179999
     - bandStudents: 50000
-      essential: 179375
-      pro: 287000
-      advanced: 430500
-  terms:
-    quarterlyDiscountPercent: 10
-    semesterDiscountPercent: 15
-    yearlyDiscountPercent: 20
-    flexibleMultiplier: 1.25
-    extraStudentMultiplier: 1.25
-  discounts:
-    foundingPercent: 7.5
-    foundingMonths: 12
-    foundingCollegeLimit: 10
-    publicRuralPercent: 5
-    publicRuralMaxPercent: 7.5
-    referralPercent: 50
+      essential: 159999
+      pro: 259999
+      advanced: 389999
+  # Ways to pay: 1 month, or prepaid blocks. Block total =
+  # ceil(bandMonthly * months * multiplier / 100) * 100 - 1.
+  durations:
+    - months: 1
+      multiplier: 1.0
+    - months: 3
+      multiplier: 0.975
+    - months: 6
+      multiplier: 0.95
+    - months: 12
+      multiplier: 0.90
+  # Extra students beyond the purchased band: 1.25 x (band monthly / band
+  # size), and never charged above the next band's monthly price.
+  extraStudentMultiplier: 1.25
   pilot:
     freeDays: 14
     freeClassLimit: 1
     freeStudentLimit: 60
+    # At most 3 free pilots run at the same time.
+    maxConcurrent: 3
+    # Discovery month: any number of students, billed at the normal band
+    # price for the highest number used at month end. No surcharge.
     discoveryAnyStudents: true
     discoverySurcharge: false
   services:
@@ -101,9 +110,11 @@ plans:
   essential:
     name: Essential
     description: Core attendance workflows for a focused institution.
+    # prices.monthly = smallest band (up to 100 students). prices.yearly =
+    # 12-month prepaid total for that band. Band pricing lives in billing.bundles.
     prices:
-      monthly: null
-      yearly: null
+      monthly: 1999
+      yearly: 21599
     # All plans: consent, encryption, audit trail, data rights, roster, import,
     # basic student view. Essential adds capture/review/finalise, manual roll
     # call, ERP export and basic reports. Timetable, analytics, disputes,
@@ -121,8 +132,8 @@ plans:
     name: Pro
     description: Expanded capacity and automation for growing institutions.
     prices:
-      monthly: null
-      yearly: null
+      monthly: 2999
+      yearly: 32399
     features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT21, FT22, FT29]
     limits:
       students: 3000
@@ -135,8 +146,8 @@ plans:
     name: Advanced
     description: All configured capabilities for institutions requiring extended controls.
     prices:
-      monthly: null
-      yearly: null
+      monthly: 3999
+      yearly: 43199
     features: [FT01, FT02, FT03, FT04, FT05, FT06, FT07, FT08, FT09, FT10, FT11, FT12, FT13, FT14, FT15, FT16, FT17, FT18, FT19, FT20, FT21, FT22, FT23, FT24, FT25, FT26, FT27, FT28, FT29]
     limits:
       students: null

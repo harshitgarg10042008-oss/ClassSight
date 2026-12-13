@@ -78,15 +78,17 @@ public class PlanCatalog {
     public Map<String, PlanDefinition> plans() { return plans; }
     public Map<String, Object> publicDocument() { return publicDocument; }
 
+    /**
+     * Quote calculation. Request keys: plan, students, months (1/3/6/12).
+     * Legacy "term" values are accepted: monthly=1, quarterly=3, semester=6,
+     * yearly=12. All discounts (founding, public/rural, referral, flexible
+     * monthly) were removed — only band price x duration multiplier applies.
+     */
     @SuppressWarnings("unchecked")
     public Map<String, Object> calculate(Map<String, Object> request) {
         String plan = String.valueOf(request.getOrDefault("plan", "essential")).toLowerCase();
         int students = Math.max(0, ((Number) request.getOrDefault("students", 100)).intValue());
-        String mode = String.valueOf(request.getOrDefault("mode", "bundle")).toLowerCase();
-        String term = String.valueOf(request.getOrDefault("term", "monthly")).toLowerCase();
-        boolean founding = Boolean.parseBoolean(String.valueOf(request.getOrDefault("founding", false)));
-        boolean publicRural = Boolean.parseBoolean(String.valueOf(request.getOrDefault("publicRural", false)));
-        boolean referral = Boolean.parseBoolean(String.valueOf(request.getOrDefault("referral", false)));
+        int months = resolveMonths(request);
 
         Map<String, Object> billing = (Map<String, Object>) publicDocument.get("billing");
         List<Map<String, Object>> bundles = (List<Map<String, Object>>) billing.get("bundles");
@@ -102,51 +104,73 @@ public class PlanCatalog {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("customQuote", true);
             result.put("gstPercent", billing.get("gstPercent"));
+            result.put("gstEnabled", billing.get("gstEnabled"));
             result.put("message", "Custom quote required above 50000 students or for many campuses.");
             return result;
         }
 
         int bandSize = ((Number) selected.get("bandStudents")).intValue();
-        BigDecimal subtotal = BigDecimal.valueOf(((Number) selected.get(plan)).longValue());
-        if ("flexible".equals(mode)) {
-            BigDecimal perStudent = subtotal.divide(BigDecimal.valueOf(bandSize), 6, RoundingMode.HALF_UP);
-            subtotal = perStudent.multiply(BigDecimal.valueOf(students)).multiply(new BigDecimal("1.25"));
+        long monthly = ((Number) selected.get(plan)).longValue();
+
+        List<Map<String, Object>> durationList = (List<Map<String, Object>>) billing.get("durations");
+        BigDecimal multiplier = BigDecimal.ONE;
+        for (Map<String, Object> d : durationList) {
+            if (((Number) d.get("months")).intValue() == months) {
+                multiplier = new BigDecimal(String.valueOf(d.get("multiplier")));
+                break;
+            }
         }
 
-        Map<String, Object> terms = (Map<String, Object>) billing.get("terms");
-        double termDiscount = switch (term) {
-            case "quarterly" -> ((Number) terms.get("quarterlyDiscountPercent")).doubleValue();
-            case "semester" -> ((Number) terms.get("semesterDiscountPercent")).doubleValue();
-            case "yearly" -> ((Number) terms.get("yearlyDiscountPercent")).doubleValue();
-            default -> 0d;
-        };
-        subtotal = subtotal.multiply(BigDecimal.valueOf(100d - termDiscount).divide(BigDecimal.valueOf(100d)));
-
-        Map<String, Object> discounts = (Map<String, Object>) billing.get("discounts");
-        double institutionalDiscount = 0d;
-        if (founding) institutionalDiscount = ((Number) discounts.get("foundingPercent")).doubleValue();
-        if (publicRural) institutionalDiscount = Math.max(institutionalDiscount,
-                ((Number) discounts.get("publicRuralPercent")).doubleValue());
-        institutionalDiscount = Math.min(institutionalDiscount,
-                ((Number) discounts.get("publicRuralMaxPercent")).doubleValue());
-        subtotal = subtotal.multiply(BigDecimal.valueOf(100d - institutionalDiscount).divide(BigDecimal.valueOf(100d)));
-        if (referral) {
-            subtotal = subtotal.multiply(new BigDecimal("0.50"));
+        // 1 month pays the exact band price; prepaid blocks round up to the
+        // next hundred and minus one (e.g. Pro 5000: 39999 / 116999 / 227999 / 431999).
+        BigDecimal subtotal;
+        if (months == 1) {
+            subtotal = BigDecimal.valueOf(monthly);
+        } else {
+            BigDecimal raw = BigDecimal.valueOf(monthly)
+                    .multiply(BigDecimal.valueOf(months)).multiply(multiplier);
+            subtotal = raw.divide(BigDecimal.valueOf(100), 0, RoundingMode.CEILING)
+                    .multiply(BigDecimal.valueOf(100)).subtract(BigDecimal.ONE)
+                    .setScale(0, RoundingMode.UNNECESSARY);
         }
 
-        BigDecimal monthly = subtotal.setScale(0, RoundingMode.HALF_UP);
-        BigDecimal gst = monthly.multiply(BigDecimal.valueOf(((Number) billing.get("gstPercent")).longValue()))
-                .divide(BigDecimal.valueOf(100d), 0, RoundingMode.HALF_UP);
+        boolean gstEnabled = Boolean.parseBoolean(String.valueOf(billing.getOrDefault("gstEnabled", false)));
+        int gstPercent = ((Number) billing.get("gstPercent")).intValue();
+        BigDecimal gst = gstEnabled
+                ? subtotal.multiply(BigDecimal.valueOf(gstPercent)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        BigDecimal monthlyEquivalent = subtotal.divide(BigDecimal.valueOf(months), 2, RoundingMode.HALF_UP);
+        BigDecimal savings = BigDecimal.valueOf(monthly).multiply(BigDecimal.valueOf(months)).subtract(subtotal);
+
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("customQuote", false);
         result.put("plan", plan);
         result.put("students", students);
-        result.put("mode", mode);
-        result.put("term", term);
-        result.put("subtotalRupees", monthly);
+        result.put("bandStudents", bandSize);
+        result.put("months", months);
+        result.put("monthlyRupees", monthly);
+        result.put("subtotalRupees", subtotal);
         result.put("gstRupees", gst);
-        result.put("totalRupees", monthly.add(gst));
-        result.put("gstPercent", billing.get("gstPercent"));
+        result.put("totalRupees", subtotal.add(gst));
+        result.put("gstPercent", gstPercent);
+        result.put("gstEnabled", gstEnabled);
+        result.put("monthlyEquivalentRupees", monthlyEquivalent);
+        result.put("savingsRupees", savings.max(BigDecimal.ZERO));
         return result;
+    }
+
+    private int resolveMonths(Map<String, Object> request) {
+        Object raw = request.get("months");
+        if (raw == null) raw = request.get("term");
+        if (raw == null) return 1;
+        String value = String.valueOf(raw).toLowerCase();
+        return switch (value) {
+            case "1", "monthly", "month" -> 1;
+            case "3", "quarterly", "quarter" -> 3;
+            case "6", "semester", "halfyearly" -> 6;
+            case "12", "yearly", "annual", "year" -> 12;
+            default -> throw new IllegalArgumentException("Unsupported billing duration: " + value);
+        };
     }
 }

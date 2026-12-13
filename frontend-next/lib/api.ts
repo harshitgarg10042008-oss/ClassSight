@@ -115,9 +115,10 @@ export type PublicPlanCatalog = {
   plans: Record<PlanId, PlanDefinition>;
   billing?: {
     gstPercent: number;
+    gstEnabled?: boolean;
     bundles: Record<string, number | string>[];
-    terms: Record<string, number>;
-    discounts: Record<string, number>;
+    durations?: { months: number; multiplier: number }[];
+    extraStudentMultiplier?: number;
     pilot: Record<string, number | boolean>;
     services: Record<string, number>;
   };

@@ -138,7 +138,7 @@ def test_b2_plans_notifications_audit_and_two_factor():
         catalog_response = requests.get(f"{BACKEND}/public/plans", timeout=30)
         assert catalog_response.status_code == 200
         catalog = catalog_response.json()
-        assert catalog["plans"]["essential"]["prices"] == {"monthly": None, "yearly": None}
+        assert catalog["plans"]["essential"]["prices"] == {"monthly": 1999, "yearly": 21599}
         assert "FT11" not in catalog["plans"]["essential"]["features"]
 
         current = requests.get(f"{BACKEND}/admin/plan", headers=admin_headers, timeout=30)

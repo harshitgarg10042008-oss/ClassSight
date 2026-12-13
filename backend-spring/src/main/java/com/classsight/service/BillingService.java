@@ -111,8 +111,7 @@ public class BillingService {
 
             int studentCount = (int) students.count();
             Map<String, Object> calc = catalog.calculate(Map.of(
-                    "plan", planKey, "students", Math.max(1, studentCount),
-                    "mode", "bundle", "term", "monthly"));
+                    "plan", planKey, "students", Math.max(1, studentCount), "months", 1));
             if (Boolean.TRUE.equals(calc.get("customQuote"))) {
                 throw new IllegalStateException("Custom quote required; cannot auto-invoice");
             }
