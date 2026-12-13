@@ -75,10 +75,12 @@ public class TwoFactorService {
                 .orElse(false);
     }
 
-    /** PLATFORM_OWNER always requires TOTP; institution admins follow the tenant policy. */
+    /** PLATFORM_OWNER and INSTITUTION_ADMIN always require TOTP (compulsory);
+     *  the tenant flag additionally covers the policy check for disabling. */
     public boolean isRequired(User user) {
         if (user == null) return false;
         if (user.getRole() == User.Role.PLATFORM_OWNER) return true;
+        if (user.getRole() == User.Role.INSTITUTION_ADMIN) return true;
         return isRequiredForAdmin(user);
     }
 

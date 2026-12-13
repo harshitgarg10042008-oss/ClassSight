@@ -162,7 +162,8 @@ public class AuthService {
             boolean enrolled = twoFactorService.isEnabled(user);
             boolean required = twoFactorService.isRequired(user);
             if (required && !enrolled) {
-                if (user.getRole() == User.Role.PLATFORM_OWNER) {
+                if (user.getRole() == User.Role.PLATFORM_OWNER
+                        || user.getRole() == User.Role.INSTITUTION_ADMIN) {
                     return new LoginOutcome.TwoFactorEnrollmentRequired(twoFactorService.createLoginChallenge(user));
                 }
                 authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),

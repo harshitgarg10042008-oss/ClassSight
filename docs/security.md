@@ -166,3 +166,16 @@ These are not blanket vulnerability suppressions; CVEs remain listed individuall
 | Spring Framework, Next.js and Pillow advisories remain accepted | Temporarily accepted for local B5; production approval pending | Per-advisory decisions/review dates are in `.trivyignore` and the table above; revisit by `2027-01-31` and run the complete regression after upgrades |
 
 The B5 runbook lists every remaining NOT VERIFIED item and exact required evidence in [docs/deployment.md](deployment.md).
+
+## v0.7.0 release hardening
+
+- **Security headers:** `ApiSecurityHeadersFilter` sets CSP (`default-src 'none'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` and HSTS on all JSON API prefixes. Legacy Thymeleaf pages keep framework defaults. The Next.js app sends its own CSP via `next.config.js` (`script-src` allows `checkout.razorpay.com` for hosted checkout only; `frame-src` allows `api.razorpay.com`/`checkout.razorpay.com`; `camera=(self)` for in-app capture).
+- **Face-service authentication:** every endpoint except `/health` now requires the `X-Face-Service-Key` shared secret when `FACE_SERVICE_API_KEY` is set. The backend sends it on `/recognize`, `/detect-faces` and `/enroll`. Production compose does not publish port 8000 at all; dev compose keeps it for local testing but the key is required once configured.
+- **Session management:** `GET /auth/sessions` lists active refresh-token families (user agent, IP, issued/expiry, current-session flag); `DELETE /auth/sessions/{familyId}` revokes one family owned by the caller. `POST /auth/logout-all` revokes everything.
+- **Compulsory 2FA:** `PLATFORM_OWNER` and `INSTITUTION_ADMIN` can no longer log in without TOTP — unenrolled admins get the same enrollment challenge as the owner. `/auth/2fa/disable` is blocked for any role where `isRequired()` is true and already required password + TOTP code.
+- **CSV formula injection:** both CSV escapers (`LocalCsvErpProvider.csvValue`, `ErpGridService.escapeCsv`) now prefix `'` on leading `= + - @ TAB CR`. XLSX cells are written as strings (not formulas) and were already safe.
+- **Scans:** gitleaks (full history) found 21 hits — all test fixtures, deleted `FINAL_MASTER.md`, and expired demo JWTs in `runtime-check/`; no live secrets. See `.work/` scan logs. Trivy image scans and Semgrep results recorded in `FINAL_LAST.md`.
+- **Backups:** `scripts/backup-db.sh` produces `pg_dump -Fc`, optionally AES-256-CBC encrypted via `BACKUP_PASSPHRASE`; `scripts/restore-db.sh` restores into a target DB. Restore path verified into a scratch database (row counts checked).
+- **Docs:** `docs/threat-model.md` (assets, boundaries, threat table, findings) and `docs/incident-plan.md` (severity, detection, playbooks, comms).
+- **Dependabot:** `.github/dependabot.yml` covers maven, npm, pip, docker and github-actions weekly.
+- **Known open items:** `.env` exists in git history (pre-existing; values are dev defaults — rotate before public release). VGGFace2 pretrained weights carry a non-commercial research licence — see `docs/threat-model.md` § licence; commercial use needs owner decision. Next.js 14 / Spring Boot 3 / Pillow 10 accepted risks unchanged (`.trivyignore`, review `2027-01-31`).

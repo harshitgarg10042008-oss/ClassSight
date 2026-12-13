@@ -55,6 +55,15 @@ public class StudentController {
     @Value("${face-service.url}")
     private String faceServiceUrl;
 
+    @Value("${face-service.api-key:}")
+    private String faceServiceApiKey;
+
+    private void applyFaceServiceKey(HttpHeaders headers) {
+        if (faceServiceApiKey != null && !faceServiceApiKey.isBlank()) {
+            headers.set("X-Face-Service-Key", faceServiceApiKey);
+        }
+    }
+
     @Autowired
     private com.classsight.repository.ClassSectionRepository classSectionRepository;
 
@@ -249,6 +258,7 @@ public class StudentController {
             imageUploadValidator.validate(photo);
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            applyFaceServiceKey(headers);
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             HttpHeaders imageHeaders = new HttpHeaders();
             imageHeaders.setContentType(Optional.ofNullable(photo.getContentType())
@@ -486,6 +496,7 @@ public class StudentController {
     private List<Double> callFaceServiceEnroll(byte[] photoBytes, String filename) throws Exception {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        applyFaceServiceKey(headers);
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("image", new org.springframework.core.io.ByteArrayResource(photoBytes) {
             @Override
@@ -569,6 +580,7 @@ public class StudentController {
             // Prepare request to face service
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            applyFaceServiceKey(headers);
 
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("image", photo.getResource());

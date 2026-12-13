@@ -92,6 +92,21 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="ClassSight Face Service — Haar+FaceNet+Manhattan (Alniemi 2023)")
 
+# ── Shared-secret auth ────────────────────────────────────────────────────────
+# When FACE_SERVICE_API_KEY is set, every endpoint except /health requires the
+# X-Face-Service-Key header. The backend is the only intended caller; the prod
+# compose stack does not publish this port at all.
+FACE_SERVICE_API_KEY = os.getenv("FACE_SERVICE_API_KEY", "").strip()
+
+
+@app.middleware("http")
+async def require_service_key(request, call_next):
+    if FACE_SERVICE_API_KEY and request.url.path != "/health":
+        if request.headers.get("x-face-service-key") != FACE_SERVICE_API_KEY:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+    return await call_next(request)
+
 # ── Configuration ─────────────────────────────────────────────────────────────
 BLUR_THRESHOLD = float(os.getenv("QUALITY_BLUR_THRESHOLD", "30.0"))
 MIN_BRIGHTNESS = float(os.getenv("QUALITY_MIN_BRIGHTNESS", "35.0"))

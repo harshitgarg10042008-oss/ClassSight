@@ -54,6 +54,9 @@ public class AttendanceRecognitionService {
     private final StudentEnrollmentRepository studentEnrollmentRepository;
     private final EmbeddingEncryptionService embeddingEncryption;
 
+    @org.springframework.beans.factory.annotation.Value("${face-service.api-key:}")
+    private String faceServiceApiKey;
+
     @Autowired(required = false)
     private com.classsight.repository.ClassRosterEntryRepository classRosterEntryRepository;
 
@@ -499,6 +502,9 @@ public class AttendanceRecognitionService {
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            if (faceServiceApiKey != null && !faceServiceApiKey.isBlank()) {
+                headers.set("X-Face-Service-Key", faceServiceApiKey);
+            }
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             String originalFilename = image.getOriginalFilename();
             final String filename = (originalFilename != null && !originalFilename.isBlank()) ? originalFilename

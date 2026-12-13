@@ -53,11 +53,22 @@ public class GlobalApiExceptionHandler {
 
     private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(GlobalApiExceptionHandler.class);
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handleStatus(
+            org.springframework.web.server.ResponseStatusException exception) {
+        HttpStatus status = HttpStatus.resolve(exception.getStatusCode().value());
+        String reason = exception.getReason() != null ? exception.getReason() : status.getReasonPhrase();
+        return ResponseEntity.status(exception.getStatusCode()).body(Map.of(
+                "status", "error",
+                "code", status != null ? status.name() : "ERROR",
+                "message", reason));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleUnexpected(Exception exception) {
         logger.error("Unhandled API exception: ", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
                 "status", "error",
-                "message", "The request could not be completed: " + (exception.getMessage() != null ? exception.getMessage() : exception.getClass().getSimpleName())));
+                "message", "Internal server error"));
     }
 }

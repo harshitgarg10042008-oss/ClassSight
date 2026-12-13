@@ -190,6 +190,7 @@ services:
       ATTENDANCE_CAPTURE_STORAGE_BACKEND: minio
       ATTENDANCE_CAPTURE_STORAGE_PATH: /app/data/captures
       FACE_SERVICE_URL: http://face-service-fastapi:8000
+      FACE_SERVICE_API_KEY: ${FACE_SERVICE_API_KEY:?Set FACE_SERVICE_API_KEY in the external production env file}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USER: ${RABBITMQ_USER:-classsight}

@@ -153,6 +153,23 @@ public class RefreshTokenService {
         return found;
     }
 
+    @Transactional(readOnly = true)
+    public List<RefreshToken> activeTokensForUser(User user) {
+        return refreshTokenRepository.findActiveForUser(user.getId(), nowUtc());
+    }
+
+    @Transactional
+    public boolean revokeFamilyForUser(User user, UUID familyId, String ip, String userAgent) {
+        List<RefreshToken> tokens = refreshTokenRepository.findByFamilyId(familyId);
+        if (tokens.isEmpty() || tokens.stream().noneMatch(t -> user.getId().equals(t.getUserId()))) {
+            return false;
+        }
+        refreshTokenRepository.revokeFamily(familyId, nowUtc(), "USER_REVOKED");
+        authEventService.record(user.getTenantId(), user.getId(), user.getUsername(),
+                AuthEvent.EventType.LOGOUT, ip, userAgent);
+        return true;
+    }
+
     @Transactional
     public void revokeAllForUser(User user, String ip, String userAgent) {
         refreshTokenRepository.revokeAllForUser(user.getId(), nowUtc(), "LOGOUT_ALL");

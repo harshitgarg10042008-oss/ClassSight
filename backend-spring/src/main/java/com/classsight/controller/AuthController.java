@@ -331,6 +331,7 @@ public class AuthController {
         User user = authenticatedUser(authentication);
         return ResponseEntity.ok(Map.of(
                 "enabled", twoFactorService.isEnabled(user),
+                "required", twoFactorService.isRequired(user),
                 "requiredForAdmin", twoFactorService.isRequiredForAdmin(user)));
     }
 
@@ -338,7 +339,7 @@ public class AuthController {
     public ResponseEntity<?> disableTwoFactor(@Valid @RequestBody TwoFactorDisableRequest body,
                                               Authentication authentication, HttpServletRequest request) {
         User user = authenticatedUser(authentication);
-        if (twoFactorService.isRequiredForAdmin(user)) {
+        if (twoFactorService.isRequired(user)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
                     "code", "TWO_FACTOR_REQUIRED_BY_POLICY",
                     "message", "Your institution requires two-factor authentication for administrator accounts"));
@@ -429,6 +430,51 @@ public class AuthController {
         refreshTokenService.revokeAllForUser(user, ip, userAgent);
         authCookieService.clearAuthCookies(response);
         return ResponseEntity.ok(Map.of("status", "logged_out_all"));
+    }
+
+    /** Active sign-in sessions (refresh-token families) for the current user. */
+    @GetMapping("/sessions")
+    public ResponseEntity<?> listSessions(Authentication authentication, HttpServletRequest request) {
+        User user = authenticatedUser(authentication);
+        String currentHash = Optional.ofNullable(authCookieService.extractRefreshCookie(request))
+                .filter(s -> !s.isBlank())
+                .map(RefreshTokenService::sha256Hex)
+                .orElse(null);
+        Map<java.util.UUID, RefreshToken> latest = new java.util.LinkedHashMap<>();
+        for (RefreshToken t : refreshTokenService.activeTokensForUser(user)) {
+            latest.merge(t.getFamilyId(), t, (a, b) -> a.getIssuedAt().isAfter(b.getIssuedAt()) ? a : b);
+        }
+        List<Map<String, Object>> sessions = latest.values().stream()
+                .sorted((a, b) -> b.getIssuedAt().compareTo(a.getIssuedAt()))
+                .map(t -> Map.<String, Object>of(
+                        "familyId", t.getFamilyId().toString(),
+                        "userAgent", t.getUserAgent() == null ? "" : t.getUserAgent(),
+                        "ip", t.getIp() == null ? "" : t.getIp(),
+                        "issuedAt", t.getIssuedAt().toString(),
+                        "expiresAt", t.getExpiresAt().toString(),
+                        "current", currentHash != null && currentHash.equals(t.getTokenHash())))
+                .toList();
+        return ResponseEntity.ok(Map.of("sessions", sessions));
+    }
+
+    /** Revoke one session (refresh-token family) owned by the current user. */
+    @DeleteMapping("/sessions/{familyId}")
+    public ResponseEntity<?> revokeSession(@PathVariable String familyId,
+                                           Authentication authentication,
+                                           HttpServletRequest request) {
+        User user = authenticatedUser(authentication);
+        java.util.UUID fid;
+        try {
+            fid = java.util.UUID.fromString(familyId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Invalid session id"));
+        }
+        boolean revoked = refreshTokenService.revokeFamilyForUser(
+                user, fid, clientIpResolver.resolve(request), request.getHeader("User-Agent"));
+        if (!revoked) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Session not found"));
+        }
+        return ResponseEntity.ok(Map.of("status", "revoked"));
     }
 
     @GetMapping("/me")

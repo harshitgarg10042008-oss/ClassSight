@@ -38,6 +38,7 @@ $lines = @(
     "RABBITMQ_USER=classsight"
     "RABBITMQ_PASSWORD=$(New-RandomToken 36)"
     "ENCRYPTION_MASTER_KEYS=b5local:$masterKey"
+    "FACE_SERVICE_API_KEY=$(New-RandomToken 36)"
     "MAIL_HOST=smtp.invalid"
     "MAIL_PORT=587"
     "MAIL_USERNAME="

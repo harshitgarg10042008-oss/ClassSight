@@ -100,6 +100,7 @@ app:
 
 face-service:
   url: ${FACE_SERVICE_URL:http://localhost:8000}
+  api-key: ${FACE_SERVICE_API_KEY:}
 
 encryption:
   # AES-256-GCM master keys for face-embedding encryption at rest.

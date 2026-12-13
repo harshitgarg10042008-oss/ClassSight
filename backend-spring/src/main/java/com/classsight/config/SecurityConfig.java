@@ -38,6 +38,9 @@ public class SecurityConfig {
     @Autowired
     private CsrfPostureFilter csrfPostureFilter;
 
+    @Autowired
+    private com.classsight.security.ApiSecurityHeadersFilter apiSecurityHeadersFilter;
+
     @Value("${app.cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}")
     private String allowedOrigins;
 
@@ -86,7 +89,8 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(csrfPostureFilter, JwtAuthenticationFilter.class);
+            .addFilterBefore(csrfPostureFilter, JwtAuthenticationFilter.class)
+            .addFilterAfter(apiSecurityHeadersFilter, CsrfPostureFilter.class);
         return http.build();
     }
 

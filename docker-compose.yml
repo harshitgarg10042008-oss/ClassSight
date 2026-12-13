@@ -131,6 +131,7 @@ services:
       MATCH_MARGIN: ${MATCH_MARGIN:-1.5}
       CONF_HIGH_THRESHOLD: ${CONF_HIGH_THRESHOLD:-7.75}
       CONF_MED_THRESHOLD: ${CONF_MED_THRESHOLD:-9.4924}
+      FACE_SERVICE_API_KEY: ${FACE_SERVICE_API_KEY:-}
       RABBITMQ_WORKER_ENABLED: ${RABBITMQ_WORKER_ENABLED:-false}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
@@ -178,6 +179,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-classsight_password}
       JWT_SECRET: ${JWT_SECRET:-your_jwt_secret_here_change_in_production}
       FACE_SERVICE_URL: http://face-service-fastapi:${FACE_SERVICE_PORT:-8000}
+      FACE_SERVICE_API_KEY: ${FACE_SERVICE_API_KEY:-}
       ATTENDANCE_CAPTURE_STORAGE_BACKEND: minio
       ATTENDANCE_CAPTURE_STORAGE_PATH: /app/data/captures
       MINIO_ENDPOINT: http://minio:9000
