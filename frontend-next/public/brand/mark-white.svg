@@ -6,7 +6,7 @@
   <path d="M68.4 34.6A24 24 0 1 0 68.4 65.4"
         fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
   <!-- Coral dot -->
-  <circle cx="51" cy="50" r="6.5" fill="#FF6B4A"/>
+  <circle cx="51" cy="50" r="6.5" fill="#F5F7FA"/>
   <!-- Spark dot -->
   <circle cx="74" cy="50" r="3" fill="#FFFFFF"/>
 </svg>

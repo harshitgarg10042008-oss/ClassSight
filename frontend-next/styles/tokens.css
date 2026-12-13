@@ -1,10 +1,10 @@
 /* ClassSight central design tokens */
 :root {
-  --ink-950: #171A1F;
+  --ink-950: #0B0D10;
   --ink-900: #121417;
-  --ink-800: #16233d;
-  --ink-700: #1f3052;
-  --ink-600: #2a3d66;
+  --ink-800: #1C1F24;
+  --ink-700: #252A31;
+  --ink-600: #2E343B;
 
   /* Lagoon */
   --lagoon-400: #34D399;
@@ -13,8 +13,8 @@
   --lagoon-700: #065F46;
 
   /* Coral */
-  --coral-500: #ff6b4a;
-  --coral-600: #e05335;
+  --coral-500: #d97706;
+  --coral-600: #b45309;
 
   /* Paper & Surfaces */
   --paper: #F5F7FA;
@@ -35,7 +35,7 @@
   --link: #047857;
   --link-hover: #065F46;
   --focus: #047857;
-  --focus-ring: #ff6b4a;
+  --focus-ring: #047857;
 
   /* Tier Status System (Fills, Borders, Dark text variants >= 4.5:1) */
   --tier-auto: #12b76a;
@@ -61,14 +61,14 @@
   --danger: #B91C1C;
   --warning: #B45309;
 
-  /* UI Accents */
-  --accent-blue: #2563eb;
-  --accent-blue-bg: #dbeafe;
-  --accent-blue-text: #1d4ed8;
+  /* UI Accents — emerald + neutral only (no blue/purple in the palette) */
+  --accent-blue: #047857;
+  --accent-blue-bg: #d1fae5;
+  --accent-blue-text: #065f46;
 
-  --accent-purple: #7c3aed;
-  --accent-purple-bg: #ede9fe;
-  --accent-purple-text: #6d28d9;
+  --accent-purple: #334155;
+  --accent-purple-bg: #f1f5f9;
+  --accent-purple-text: #334155;
 
   /* Radii */
   --radius-sm: 8px;
@@ -90,7 +90,7 @@
 
     /* Logo CSS variables (auto tone — no flash, no JS) */
   --logo-ring: #047857;
-  --logo-dot: #047857;
+  --logo-dot: #065F46;
 
   /* Legacy mappings */
   --ink: var(--text);
@@ -108,14 +108,14 @@
   --text: #F2F5F8;
   --text-muted: #BBC4CD;
   --text-slate: #94a3b8;
-  --line: #2a3851;
-  --line-subtle: #1e2c45;
-  --line-strong: #3b4d6e;
+  --line: #30363D;
+  --line-subtle: #24292f;
+  --line-strong: #3d444c;
 
   --link: #34D399;
   --link-hover: #6EE7B7;
   --focus: #34D399;
-  --focus-ring: #ff6b4a;
+  --focus-ring: #34D399;
 
   /* Dark Tier Status System (Fills, Borders, Light text variants >= 4.5:1) */
   --tier-auto: #12b76a;
@@ -141,11 +141,11 @@
   --danger: #F87171;
   --warning: #FBBF24;
 
-  --accent-blue-bg: #1e3a8a;
-  --accent-blue-text: #bfdbfe;
+  --accent-blue-bg: #064e3b;
+  --accent-blue-text: #a7f3d0;
 
-  --accent-purple-bg: #4c1d95;
-  --accent-purple-text: #ddd6fe;
+  --accent-purple-bg: #252A31;
+  --accent-purple-text: #cbd5e1;
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -154,7 +154,7 @@
 
   /* Logo CSS variables — dark theme */
   --logo-ring: #34D399;
-  --logo-dot: #34D399;
+  --logo-dot: #F5F7FA;
 
   --ink: var(--text);
   --card: var(--surface);

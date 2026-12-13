@@ -139,10 +139,10 @@ export default function UiKitchenSink() {
               </p>
 
               <div style={{ display: 'grid', gap: '16px' }}>
-                {/* Background 1: Ink Background (#0A1020) */}
-                <div style={{ backgroundColor: '#0A1020', padding: '20px', borderRadius: 'var(--radius)', color: '#FFFFFF' }}>
-                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#2DD4BF', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.05em' }}>
-                    On Ink Background (#0A1020)
+                {/* Background 1: Ink Background (#0B0D10) */}
+                <div style={{ backgroundColor: '#0B0D10', padding: '20px', borderRadius: 'var(--radius)', color: '#FFFFFF' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#34D399', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.05em' }}>
+                    On Ink Background (#0B0D10)
                   </div>
                   <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'center' }}>
@@ -165,8 +165,8 @@ export default function UiKitchenSink() {
                 </div>
 
                 {/* Background 2: Paper Background (#FBFAF7) */}
-                <div style={{ backgroundColor: '#FBFAF7', padding: '20px', borderRadius: 'var(--radius)', color: '#0F1830', border: '1px solid #DCE4EC' }}>
-                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#0B7F7B', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.05em' }}>
+                <div style={{ backgroundColor: '#FBFAF7', padding: '20px', borderRadius: 'var(--radius)', color: '#1C1F24', border: '1px solid #DCE4EC' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#047857', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.05em' }}>
                     On Paper Background (#FBFAF7)
                   </div>
                   <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -185,10 +185,10 @@ export default function UiKitchenSink() {
                   </div>
                 </div>
 
-                {/* Background 3: Lagoon Background (#0B7F7B) */}
-                <div style={{ backgroundColor: '#0B7F7B', padding: '20px', borderRadius: 'var(--radius)', color: '#FFFFFF' }}>
+                {/* Background 3: Lagoon Background (#047857) */}
+                <div style={{ backgroundColor: '#047857', padding: '20px', borderRadius: 'var(--radius)', color: '#FFFFFF' }}>
                   <div style={{ fontSize: '12px', fontWeight: '700', color: '#FFFFFF', textTransform: 'uppercase', marginBottom: '12px', letterSpacing: '0.05em' }}>
-                    On Lagoon Background (#0B7F7B)
+                    On Lagoon Background (#047857)
                   </div>
                   <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'center' }}>

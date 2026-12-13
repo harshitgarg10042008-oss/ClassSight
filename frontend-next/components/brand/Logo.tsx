@@ -4,12 +4,12 @@
  * ClassSight Logo Component
  *
  * Brand colours:
- *   ink         #0A1020
- *   lagoon-400  #2DD4BF  (dark-theme ring)
- *   lagoon-600  #0B7F7B  (light-theme ring)
- *   coral       #FF6B4A  (dot on dark)
- *   coral-dark  #C94A2A  (dot on light — passes 3:1 on paper #FBFAF7)
- *   paper       #FBFAF7
+ *   ink         #0B0D10
+ *   lagoon-400  #34D399  (dark-theme ring)
+ *   lagoon-600  #047857  (light-theme ring)
+ *   dot         #F5F7FA  (dot on dark)
+ *   dot-dark    #065F46  (dot on light)
+ *   paper       #F5F7FA
  *   white       #FFFFFF
  *
  * Variants:
@@ -19,8 +19,8 @@
  *
  * Tone:
  *   auto    — follows CSS class `.dark` on <html> via CSS variables --logo-ring / --logo-dot
- *   onDark  — lagoon-400 ring, coral #FF6B4A dot
- *   onLight — lagoon-600 ring, coral-dark #C94A2A dot
+ *   onDark  — lagoon-400 ring, cool-white #F5F7FA dot
+ *   onLight — lagoon-600 ring, deep-emerald #065F46 dot
  *   mono    — currentColor for everything
  */
 
@@ -49,24 +49,24 @@ export interface LogoProps {
 // ── Colour resolvers ──────────────────────────────────────────────────────────
 
 function ringColor(tone: LogoProps['tone']): string {
-  if (tone === 'onDark') return '#2DD4BF';
-  if (tone === 'onLight') return '#0B7F7B';
+  if (tone === 'onDark') return '#34D399';
+  if (tone === 'onLight') return '#047857';
   if (tone === 'mono') return 'currentColor';
   // auto — use CSS variable; fallback to lagoon-400
-  return 'var(--logo-ring, #2DD4BF)';
+  return 'var(--logo-ring, #34D399)';
 }
 
 function dotColor(tone: LogoProps['tone']): string {
-  if (tone === 'onDark') return '#FF6B4A';
-  if (tone === 'onLight') return '#C94A2A';
+  if (tone === 'onDark') return '#F5F7FA';
+  if (tone === 'onLight') return '#065F46';
   if (tone === 'mono') return 'currentColor';
   // auto
-  return 'var(--logo-dot, #FF6B4A)';
+  return 'var(--logo-dot, #F5F7FA)';
 }
 
 function tileColor(tone: LogoProps['tone']): string {
-  if (tone === 'onLight') return '#0B7F7B';
-  return '#0A1020'; // ink tile for dark / auto
+  if (tone === 'onLight') return '#047857';
+  return '#0B0D10'; // ink tile for dark / auto
 }
 
 // ── Mark paths ────────────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ function MarkPaths({ ring, dot }: { ring: string; dot: string }) {
         strokeWidth="9"
         strokeLinecap="round"
       />
-      {/* Coral dot — detected face */}
+      {/* Detected-face dot */}
       <circle cx="51" cy="50" r="6.5" fill={dot} />
       {/* Spark dot in the gap */}
       <circle cx="74" cy="50" r="3" fill={ring} />
@@ -104,9 +104,9 @@ const SYSTEM_FONT =
   "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 
 function Wordmark({ tone, capHeight }: { tone: LogoProps['tone']; capHeight: number }) {
-  const classColor = tone === 'onLight' ? '#0F1830' : tone === 'mono' ? 'currentColor' : '#FFFFFF';
+  const classColor = tone === 'onLight' ? '#1C1F24' : tone === 'mono' ? 'currentColor' : '#FFFFFF';
   const sightColor =
-    tone === 'onLight' ? '#0B7F7B' : tone === 'mono' ? 'currentColor' : 'var(--logo-ring, #2DD4BF)';
+    tone === 'onLight' ? '#047857' : tone === 'mono' ? 'currentColor' : 'var(--logo-ring, #34D399)';
   const fontSize = capHeight * 1.4; // cap-height ≈ 72% of font-size; tune so cap-height ≈ capHeight
   return (
     <text

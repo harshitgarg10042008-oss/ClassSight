@@ -118,7 +118,7 @@ export default function TimetablePage() {
                               padding: '10px 12px',
                               borderRadius: 8,
                               border: slot.active ? '2px solid var(--lagoon-500)' : '1px solid var(--line)',
-                              backgroundColor: slot.active ? 'rgba(14, 159, 154, 0.08)' : 'var(--surface-raised)',
+                              backgroundColor: slot.active ? 'rgba(4, 120, 87, 0.08)' : 'var(--surface-raised)',
                             }}
                           >
                             <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>

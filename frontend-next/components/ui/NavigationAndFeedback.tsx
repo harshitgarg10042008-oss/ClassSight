@@ -78,12 +78,12 @@ export function Avatar({
     hash |= 0;
   }
   const colors = [
-    { bg: '#E0F2FE', text: '#0369A1' },
+    { bg: '#D1FAE5', text: '#047857' },
     { bg: '#DCFCE7', text: '#15803D' },
     { bg: '#FEF3C7', text: '#B45309' },
     { bg: '#FEE2E2', text: '#B91C1C' },
-    { bg: '#EDE9FE', text: '#6D28D9' },
-    { bg: '#FCE7F3', text: '#BE185D' },
+    { bg: '#D1FAE5', text: '#065F46' },
+    { bg: '#D1FAE5', text: '#047857' },
     { bg: '#F1F5F9', text: '#334155' },
   ];
   const color = colors[Math.abs(hash) % colors.length];

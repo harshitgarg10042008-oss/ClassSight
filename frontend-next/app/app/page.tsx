@@ -259,7 +259,7 @@ export default function ClassSightApp() {
           </form>
           {process.env.NODE_ENV === 'development' && <div className="login-hint">Local development hint: <code>teacher/teacher123</code></div>}
           <div className="legal-links" style={{ justifyContent: 'center', marginTop: 20, fontSize: 12 }}>
-            <a href="/privacy" style={{ color: '#7fd3ce' }}>Privacy</a><a href="/terms" style={{ color: '#7fd3ce' }}>Terms</a>
+            <a href="/privacy" style={{ color: '#6EE7B7' }}>Privacy</a><a href="/terms" style={{ color: '#6EE7B7' }}>Terms</a>
           </div>
         </div>
       </main>
@@ -473,7 +473,7 @@ function TeacherPage({ authFetch, getCsrf }: {
 
         {/* Today's Schedule Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 20 }}>
-          <div style={{ padding: 16, border: '2px solid var(--lagoon-500)', borderRadius: 10, background: 'rgba(14, 159, 154, 0.05)' }}>
+          <div style={{ padding: 16, border: '2px solid var(--lagoon-500)', borderRadius: 10, background: 'rgba(4, 120, 87, 0.05)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="badge badge-green">Window Open Now</span>
               <span style={{ fontSize: 12, fontFamily: 'monospace', fontWeight: 700 }}>09:00 – 10:00</span>
@@ -1165,7 +1165,7 @@ function EnrollmentPage({ authFetch, getCsrf }: {
         <div style={{position:'relative',maxWidth:850,margin:'12px auto'}} onPointerDown={event=>beginBox(event,shot)} onPointerUp={event=>finishBox(event,shot)}>
           <img src={shot.url} alt={`Class photo ${shotIndex+1}`} style={{display:'block',width:'100%',height:'auto'}} />
           {shot.faces.map(face=>{const [top,right,bottom,left]=face.box;return <button type="button" title="Click to discard this detection" key={face.face_index} onClick={()=>removeFace(shot.id,face.face_index)} style={{position:'absolute',top:`${top/shot.image_height*100}%`,left:`${left/shot.image_width*100}%`,width:`${(right-left)/shot.image_width*100}%`,height:`${(bottom-top)/shot.image_height*100}%`,border:'2px solid #22c55e',background:'rgba(34,197,94,.14)',color:'#fff',textShadow:'0 1px 3px #000',fontWeight:800,cursor:'pointer'}}>{face.face_index+1} ×</button>;})}
-          {drawShotId===shot.id && <div style={{position:'absolute',inset:0,cursor:'crosshair',touchAction:'none',border:'2px dashed #2563eb'}} />}
+          {drawShotId===shot.id && <div style={{position:'absolute',inset:0,cursor:'crosshair',touchAction:'none',border:'2px dashed #047857'}} />}
         </div>
         <p className="hint">{shot.faces.filter(face=>!face.skipped).length} face(s) eligible; {shot.faces.filter(face=>face.skipped).length} skipped by the quality gate. Click any green box to discard it. {drawShotId===shot.id?'Drag around a missed face to add a box.':''}</p>
         {expectedFaceCount && Number(expectedFaceCount) !== shot.faces.filter(face=>!face.skipped).length && <div className="alert alert-warn">Detected count warning: expected {expectedFaceCount}, but {shot.faces.filter(face=>!face.skipped).length} face(s) passed the quality gate.</div>}

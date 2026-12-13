@@ -101,7 +101,7 @@ export default function NotificationsCentrePage() {
                   padding: 16,
                   borderRadius: 10,
                   border: '1px solid var(--line)',
-                  backgroundColor: n.read ? 'var(--surface)' : 'rgba(14, 159, 154, 0.05)',
+                  backgroundColor: n.read ? 'var(--surface)' : 'rgba(4, 120, 87, 0.05)',
                   display: 'flex',
                   alignItems: 'flex-start',
                   justifyContent: 'space-between',
