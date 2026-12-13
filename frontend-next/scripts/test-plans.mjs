@@ -6,7 +6,7 @@ assert.match(source, /^version:\s*1/m);
 assert.match(source, /^currency:\s*INR/m);
 
 const featureIds = new Set([...source.matchAll(/^  (FT\d{2}):/gm)].map((match) => match[1]));
-assert.equal(featureIds.size, 20);
+assert.equal(featureIds.size, 29);
 
 function planBlock(key) {
   const start = source.indexOf(`  ${key}:\n`);
@@ -51,4 +51,4 @@ assert.equal(limit('pro', 'monthlyCaptures'), 10000);
 assert.equal(limit('advanced', 'students'), null);
 assert.ok(['essential', 'pro', 'advanced'].every(priceIsUnconfigured));
 
-console.log('Canonical plans.yml contract passed: 20 features, limits, entitlements, and unconfigured prices.');
+console.log('Canonical plans.yml contract passed: 29 features, limits, entitlements, and unconfigured prices.');

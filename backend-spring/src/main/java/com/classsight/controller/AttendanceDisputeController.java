@@ -29,6 +29,17 @@ public class AttendanceDisputeController {
     @Autowired(required = false)
     private WebhookDeliveryService webhookDeliveryService;
 
+    @Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    private void requireDisputesFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT17");
+    }
+
+    private void requireLeaveFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT18");
+    }
+
     public AttendanceDisputeController(AttendanceDisputeRepository disputeRepo,
                                        AttendanceRecordRepository recordRepo,
                                        AttendanceOverrideAuditRepository auditRepo,
@@ -50,6 +61,7 @@ public class AttendanceDisputeController {
     @GetMapping("/disputes")
     public ResponseEntity<List<Map<String, Object>>> getDisputes(
             @RequestParam(required = false) String status) {
+        requireDisputesFeature();
         List<AttendanceDispute> list;
         if (status != null && !status.isBlank()) {
             list = disputeRepo.findByStatusOrderByCreatedAtDesc(AttendanceDispute.DisputeStatus.valueOf(status.toUpperCase()));
@@ -67,6 +79,7 @@ public class AttendanceDisputeController {
             @AuthenticationPrincipal UserDetails userDetails) {
         AttendanceDispute dispute = disputeRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Dispute not found: " + id));
+        requireDisputesFeature();
 
         User resolver = resolveUser(userDetails);
         String action = body.getOrDefault("status", "APPROVED").toString().toUpperCase();
@@ -151,6 +164,7 @@ public class AttendanceDisputeController {
     @GetMapping("/student-leaves")
     public ResponseEntity<List<Map<String, Object>>> getStudentLeaves(
             @RequestParam(required = false) String status) {
+        requireLeaveFeature();
         List<StudentLeave> leaves;
         if (status != null && !status.isBlank()) {
             leaves = studentLeaveRepo.findByStatusOrderByFromDateAsc(StudentLeave.LeaveStatus.valueOf(status.toUpperCase()));
@@ -168,6 +182,7 @@ public class AttendanceDisputeController {
             @AuthenticationPrincipal UserDetails userDetails) {
         StudentLeave leave = studentLeaveRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Student leave not found: " + id));
+        requireLeaveFeature();
 
         User approver = resolveUser(userDetails);
         boolean approve = true;

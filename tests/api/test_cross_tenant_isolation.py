@@ -128,8 +128,8 @@ def tenant_isolation_env():
     BEGIN
         SELECT password INTO pwd_hash FROM public.users WHERE username = 'teacher';
 
-        INSERT INTO public.tenants (name, slug, status)
-        VALUES ('RTC_Tenant_B', 'rtc-tenant-b', 'ACTIVE')
+        INSERT INTO public.tenants (name, slug, status, plan_key)
+        VALUES ('RTC_Tenant_B', 'rtc-tenant-b', 'ACTIVE', 'advanced')
         RETURNING id INTO t_b;
 
         INSERT INTO public.users (username, password, full_name, email, role, enabled, must_change_password, tenant_id, email_verified, created_at)

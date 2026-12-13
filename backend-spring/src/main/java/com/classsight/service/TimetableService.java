@@ -258,12 +258,34 @@ public class TimetableService {
     public ClassSession assignSubstitute(Long sessionId, Long substituteTeacherId, String reason) {
         ClassSession cs = sessionRepo.findById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Class session not found: " + sessionId));
+        TenantGuard.requireSameTenant(cs.getTenantId(), "Class session");
+        if (cs.getStatus() != ClassSession.SessionStatus.SCHEDULED
+                && cs.getStatus() != ClassSession.SessionStatus.CANCELLED) {
+            throw new IllegalStateException("Substitutes can only be assigned for scheduled or cancelled lectures");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A substitute reason is required");
+        }
         User sub = userRepo.findById(substituteTeacherId)
                 .filter(u -> TenantGuard.matchesCurrentTenant(u.getTenantId()))
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + substituteTeacherId));
+        if (sub.getRole() != User.Role.TEACHER && sub.getRole() != User.Role.HOD) {
+            throw new IllegalArgumentException("Substitute must be a teacher or HOD");
+        }
+        if (cs.getTeacher() != null && cs.getTeacher().getId().equals(sub.getId())) {
+            throw new IllegalArgumentException("The scheduled teacher cannot be assigned as their own substitute");
+        }
+        if (cs.getDate() != null && cs.getStartTime() != null && cs.getEndTime() != null) {
+            List<ClassSession> conflicts = sessionRepo.findConflictingSessionsForTeacher(
+                    cs.getDate(), sub.getId(), cs.getId(), cs.getStartTime(), cs.getEndTime());
+            if (!conflicts.isEmpty()) {
+                throw new IllegalStateException("Substitute already has an overlapping lecture at "
+                        + conflicts.get(0).getStartTime() + "-" + conflicts.get(0).getEndTime());
+            }
+        }
         cs.setSubstituteTeacher(sub);
         cs.setStatus(ClassSession.SessionStatus.SUBSTITUTED);
-        cs.setReason(reason);
+        cs.setReason(reason.trim());
         return sessionRepo.save(cs);
     }
 

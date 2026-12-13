@@ -34,6 +34,17 @@ public class AttendanceAnalyticsController {
     private final SubjectRepository subjectRepository;
     private final ClassSectionRepository classSectionRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    private void requireAnalyticsFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT07");
+    }
+
+    private void requireReportsFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT08");
+    }
+
     public AttendanceAnalyticsController(AttendanceAnalyticsService analyticsService,
                                          AttendancePdfReportService pdfReportService,
                                          AttendanceExcelReportService excelReportService,
@@ -67,6 +78,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
         ensureSubjectAndSectionExist(subjectId, classSectionId);
+        requireAnalyticsFeature();
         return ResponseEntity.ok(analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal)));
     }
 
@@ -78,6 +90,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
         ensureSubjectAndSectionExist(subjectId, classSectionId);
+        requireReportsFeature();
         Map<String, Object> analytics = analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal));
         byte[] pdf = pdfReportService.generate(analytics);
         return ResponseEntity.ok()
@@ -95,6 +108,7 @@ public class AttendanceAnalyticsController {
             @RequestParam(required = false) LocalDate to,
             Principal principal) {
         ensureSubjectAndSectionExist(subjectId, classSectionId);
+        requireReportsFeature();
         Map<String, Object> analytics = analyticsService.analytics(subjectId, classSectionId, from, to, currentUser(principal));
         byte[] xlsx = excelReportService.generate(analytics);
         return ResponseEntity.ok()
@@ -123,6 +137,7 @@ public class AttendanceAnalyticsController {
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
+        requireAnalyticsFeature();
         return ResponseEntity.ok(
                 analyticsService.analytics(asgn.getSubject().getId(),
                                            asgn.getClassSection().getId(),
@@ -137,6 +152,7 @@ public class AttendanceAnalyticsController {
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
+        requireReportsFeature();
         Map<String, Object> analytics = analyticsService.analytics(
                 asgn.getSubject().getId(), asgn.getClassSection().getId(), null, null, currentUser(principal));
         byte[] xlsx = excelReportService.generate(analytics);
@@ -154,6 +170,7 @@ public class AttendanceAnalyticsController {
             Principal principal) {
         FacultySubjectAssignment asgn = assignmentRepository.findById(assignmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Assignment not found: " + assignmentId));
+        requireReportsFeature();
         Map<String, Object> analytics = analyticsService.analytics(
                 asgn.getSubject().getId(), asgn.getClassSection().getId(), null, null, currentUser(principal));
         byte[] pdf = pdfReportService.generate(analytics);
@@ -170,6 +187,7 @@ public class AttendanceAnalyticsController {
      */
     @GetMapping("/all")
     public ResponseEntity<List<Map<String, Object>>> allAssignments(Principal principal) {
+        requireAnalyticsFeature();
         User user = currentUser(principal);
         List<FacultySubjectAssignment> assignments = assignmentRepository.findByFacultyIdAndActiveTrue(user.getId());
         List<Map<String, Object>> results = new ArrayList<>();

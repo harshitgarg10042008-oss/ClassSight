@@ -33,6 +33,35 @@ export default function AuditLogPage() {
 
   useEffect(() => { void load(0); }, []);
 
+  async function downloadExport(format: 'csv' | 'json') {
+    setError('');
+    try {
+      const params = new URLSearchParams({ format });
+      if (action.trim()) params.set('action', action.trim());
+      if (entityType.trim()) params.set('entityType', entityType.trim());
+      if (from) params.set('from', `${from}T00:00:00`);
+      if (to) params.set('to', `${to}T23:59:59`);
+      const res = await api.rawFetch(`/admin/audit-log/export?${params.toString()}`);
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(text || `Export failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const disposition = res.headers.get('Content-Disposition') || '';
+      const match = /filename="?([^";]+)"?/.exec(disposition);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = match?.[1] || `audit-log.${format}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Audit export failed.');
+    }
+  }
+
   function applyFilters(event: FormEvent) {
     event.preventDefault();
     setPageIndex(0);
@@ -59,7 +88,10 @@ export default function AuditLogPage() {
             <input aria-label="To date" className="cs-input" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
           </label>
           <button type="submit" className="button-primary cs-button" disabled={loading}>Apply filters</button>
+          <button type="button" className="button-secondary cs-button" onClick={() => downloadExport('csv')}>Export CSV</button>
+          <button type="button" className="button-secondary cs-button" onClick={() => downloadExport('json')}>Export JSON</button>
         </form>
+        <p className="hint">Audit export is an Advanced plan feature and includes up to 10,000 matching events.</p>
 
         {error && <div role="alert" className="alert alert-error">{error}</div>}
         {loading && <p role="status">Loading audit events…</p>}

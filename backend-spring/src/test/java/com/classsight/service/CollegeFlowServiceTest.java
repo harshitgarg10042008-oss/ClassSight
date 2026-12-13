@@ -8,10 +8,12 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 class CollegeFlowServiceTest {
@@ -214,6 +216,47 @@ class CollegeFlowServiceTest {
             User stranger = user(77, User.Role.TEACHER);
             assertThrows(org.springframework.security.access.AccessDeniedException.class,
                     () -> service.setOnDuty(stranger, 8L, true, null));
+        });
+    }
+
+    @Test
+    void bulkCorrectionUpdatesFinalizedRecordsWithAudit() {
+        TenantContext.runWithTenant(TENANT, () -> {
+            User hod = user(1, User.Role.HOD);
+            User teacher = user(9, User.Role.TEACHER);
+            Student absentStudent = new Student(); absentStudent.setId(4L); absentStudent.setTenantId(TENANT);
+            absentStudent.setRollNumber("R-4"); absentStudent.setFirstName("Absent"); absentStudent.setLastName("Student");
+            Student presentStudent = new Student(); presentStudent.setId(5L); presentStudent.setTenantId(TENANT);
+            presentStudent.setRollNumber("R-5"); presentStudent.setFirstName("Present"); presentStudent.setLastName("Student");
+
+            AttendanceSession session = new AttendanceSession();
+            session.setId(3L); session.setTenantId(TENANT); session.setFaculty(teacher);
+            session.setStatus(AttendanceSession.SessionStatus.FINALIZED);
+            session.setStartedAt(java.time.LocalDateTime.now());
+            AttendanceRecord absent = record(8L, absentStudent, AttendanceRecord.AttendanceStatus.ABSENT);
+            AttendanceRecord present = record(9L, presentStudent, AttendanceRecord.AttendanceStatus.PRESENT);
+            absent.setSession(session); present.setSession(session);
+            session.setAttendanceRecords(new java.util.HashSet<>(List.of(absent, present)));
+
+            when(sessionRepo.findById(3L)).thenReturn(Optional.of(session));
+            when(recordRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+            when(auditRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            var result = service.bulkCorrect(hod, 3L,
+                    List.of(Map.of("recordId", 8L, "status", "present", "reason", "verified on register")),
+                    "fallback reason");
+
+            assertEquals(AttendanceRecord.AttendanceStatus.PRESENT, absent.getStatus());
+            assertEquals(1, result.get("updated"));
+            verify(auditRepo).save(argThat(audit ->
+                    "ABSENT".equals(audit.getOldStatus())
+                            && "PRESENT".equals(audit.getNewStatus())
+                            && audit.getReason() != null && audit.getReason().contains("Bulk correction")));
+
+            session.setStatus(AttendanceSession.SessionStatus.REVIEW_REQUIRED);
+            assertThrows(IllegalStateException.class,
+                    () -> service.bulkCorrect(hod, 3L,
+                            List.of(Map.of("recordId", 9L, "status", "absent")), "reason"));
         });
     }
 

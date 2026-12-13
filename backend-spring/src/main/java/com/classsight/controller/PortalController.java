@@ -20,6 +20,13 @@ public class PortalController {
     private final StudentPortalClaimService claimService;
     private final UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    private void requireParentPortalFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT22");
+    }
+
     public PortalController(StudentPortalController studentPortal, StudentPortalClaimService claimService,
                             UserRepository userRepository) {
         this.studentPortal = studentPortal;
@@ -88,18 +95,21 @@ public class PortalController {
 
     @GetMapping("/parent/students")
     public List<Map<String, Object>> parentStudents(@AuthenticationPrincipal UserDetails principal) {
+        requireParentPortalFeature();
         User parent = requireRole(principal, User.Role.PARENT);
         return claimService.parentStudents(parent.getId(), parent.getTenantId());
     }
 
     @GetMapping("/parent/students/{studentId}/summary")
     public Map<String, Object> parentSummary(@PathVariable Long studentId, @AuthenticationPrincipal UserDetails principal) {
+        requireParentPortalFeature();
         User parent = requireRole(principal, User.Role.PARENT);
         return claimService.parentSummary(parent.getId(), parent.getTenantId(), studentId);
     }
 
     @GetMapping("/parent/students/{studentId}/alerts")
     public List<Map<String, Object>> parentAlerts(@PathVariable Long studentId, @AuthenticationPrincipal UserDetails principal) {
+        requireParentPortalFeature();
         User parent = requireRole(principal, User.Role.PARENT);
         return claimService.parentAlerts(parent.getId(), parent.getTenantId(), studentId);
     }

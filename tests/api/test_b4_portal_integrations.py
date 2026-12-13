@@ -100,8 +100,8 @@ def _fixtures():
         parent_b BIGINT;
     BEGIN
         SELECT password INTO pwd FROM public.users WHERE username = 'teacher';
-        INSERT INTO public.tenants (name, slug, status) VALUES ('RTC_B4_{RUN}', 'rtc-b4-{RUN}', 'ACTIVE') RETURNING id INTO ta;
-        INSERT INTO public.tenants (name, slug, status) VALUES ('RTC_B4_{RUN}_FOREIGN', 'rtc-b4-{RUN}-foreign', 'ACTIVE') RETURNING id INTO tb;
+        INSERT INTO public.tenants (name, slug, status, plan_key) VALUES ('RTC_B4_{RUN}', 'rtc-b4-{RUN}', 'ACTIVE', 'advanced') RETURNING id INTO ta;
+        INSERT INTO public.tenants (name, slug, status, plan_key) VALUES ('RTC_B4_{RUN}_FOREIGN', 'rtc-b4-{RUN}-foreign', 'ACTIVE', 'advanced') RETURNING id INTO tb;
         INSERT INTO public.class_sections (name, academic_year, active, created_at, tenant_id)
         VALUES ('{PREFIX}_ClassA', 2026, true, now(), ta) RETURNING id INTO sec_a;
         INSERT INTO public.class_sections (name, academic_year, active, created_at, tenant_id)

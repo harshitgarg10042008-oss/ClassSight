@@ -114,4 +114,22 @@ public interface ClassSessionRepository extends JpaRepository<ClassSession, Long
             @Param("teacherId") Long teacherId,
             @Param("subjectId") Long subjectId,
             @Param("roomId") Long roomId);
+
+    /** Overlapping active sessions where the teacher is either the lecturer or substitute. */
+    @Query("""
+        SELECT cs FROM ClassSession cs
+        WHERE cs.date = :date
+          AND cs.id <> :excludeId
+          AND (cs.teacher.id = :teacherId OR cs.substituteTeacher.id = :teacherId)
+          AND cs.status IN ('SCHEDULED', 'SUBSTITUTED', 'CONDUCTED')
+          AND cs.startTime < :endTime
+          AND cs.endTime > :startTime
+        ORDER BY cs.startTime ASC
+        """)
+    List<ClassSession> findConflictingSessionsForTeacher(
+            @Param("date") LocalDate date,
+            @Param("teacherId") Long teacherId,
+            @Param("excludeId") Long excludeId,
+            @Param("startTime") LocalTime startTime,
+            @Param("endTime") LocalTime endTime);
 }

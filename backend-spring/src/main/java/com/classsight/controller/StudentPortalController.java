@@ -32,6 +32,9 @@ public class StudentPortalController {
     private final StudentLeaveRepository studentLeaveRepo;
     private final UserRepository userRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
     public StudentPortalController(StudentRepository studentRepo,
                                    StudentEnrollmentRepository enrollmentRepo,
                                    AttendanceRecordRepository recordRepo,
@@ -46,6 +49,14 @@ public class StudentPortalController {
         this.disputeRepo = disputeRepo;
         this.studentLeaveRepo = studentLeaveRepo;
         this.userRepo = userRepo;
+    }
+
+    private void requireDisputesFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT17");
+    }
+
+    private void requireLeaveFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT18");
     }
 
     /**
@@ -248,6 +259,7 @@ public class StudentPortalController {
     public ResponseEntity<Map<String, Object>> raiseDispute(
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireDisputesFeature();
         Long recordId = Long.parseLong(body.get("recordId").toString());
         String reason = body.getOrDefault("reason", "").toString();
         AttendanceRecord record = recordRepo.findById(recordId)
@@ -275,6 +287,7 @@ public class StudentPortalController {
     public ResponseEntity<List<Map<String, Object>>> getMyDisputes(
             @RequestParam(required = false) String rollNumber,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireDisputesFeature();
         Student student = resolveStudent(rollNumber, userDetails);
         if (student == null) {
             if (rollNumber != null && !rollNumber.isBlank()) {
@@ -304,6 +317,7 @@ public class StudentPortalController {
             @RequestParam(required = false) String rollNumber,
             @RequestBody Map<String, Object> body,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireLeaveFeature();
         Student student = resolveStudent(rollNumber, userDetails);
         if (student == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Student not found"));
@@ -332,6 +346,7 @@ public class StudentPortalController {
     public ResponseEntity<List<Map<String, Object>>> getMyLeaves(
             @RequestParam(required = false) String rollNumber,
             @AuthenticationPrincipal UserDetails userDetails) {
+        requireLeaveFeature();
         Student student = resolveStudent(rollNumber, userDetails);
         if (student == null) {
             if (rollNumber != null && !rollNumber.isBlank()) {

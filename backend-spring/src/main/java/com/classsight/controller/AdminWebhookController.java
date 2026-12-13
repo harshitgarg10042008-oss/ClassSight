@@ -17,6 +17,14 @@ import java.util.Map;
 public class AdminWebhookController {
     private final WebhookDeliveryService webhooks;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    @ModelAttribute
+    public void requireWebhookFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT25");
+    }
+
     public AdminWebhookController(WebhookDeliveryService webhooks) {
         this.webhooks = webhooks;
     }

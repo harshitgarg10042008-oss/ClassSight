@@ -16,7 +16,9 @@ class PlanCatalogTest {
         assertEquals(3, catalog.plans().size());
         assertTrue(catalog.hasFeature("essential", "FT01"));
         assertFalse(catalog.hasFeature("essential", "FT11"));
+        assertFalse(catalog.hasFeature("essential", "FT29"));
         assertTrue(catalog.hasFeature("pro", "FT11"));
+        assertTrue(catalog.hasFeature("pro", "FT29"));
         assertEquals(500, catalog.require("essential").limits().get("students"));
         assertEquals(10_000, catalog.require("pro").limits().get("monthlyCaptures"));
         assertNull(catalog.require("advanced").limits().get("students"));

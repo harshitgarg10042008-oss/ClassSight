@@ -2,6 +2,7 @@ package com.classsight.controller;
 
 import com.classsight.security.TenantContext;
 import com.classsight.service.ApiKeyService;
+import com.classsight.service.PlanViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,6 +18,13 @@ public class ApiKeyController {
     private final ApiKeyService apiKeys;
     private final JdbcTemplate jdbc;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    private void requireApiKeyFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT25");
+    }
+
     public ApiKeyController(ApiKeyService apiKeys, JdbcTemplate jdbc) {
         this.apiKeys = apiKeys;
         this.jdbc = jdbc;
@@ -24,6 +32,7 @@ public class ApiKeyController {
 
     @PostMapping("/admin/api-keys")
     public ResponseEntity<?> createKey(@RequestBody CreateKeyRequest body, Authentication authentication) {
+        requireApiKeyFeature();
         UserRef ref = jdbc.query("""
                 SELECT id, tenant_id FROM users WHERE username = ?
                 """, rs -> rs.next() ? new UserRef(rs.getLong("id"), rs.getLong("tenant_id")) : null,
@@ -40,11 +49,13 @@ public class ApiKeyController {
 
     @GetMapping("/admin/api-keys")
     public List<Map<String, Object>> listKeys() {
+        requireApiKeyFeature();
         return apiKeys.list(TenantContext.requireTenantId());
     }
 
     @DeleteMapping("/admin/api-keys/{id}")
     public ResponseEntity<Void> revokeKey(@PathVariable Long id) {
+        requireApiKeyFeature();
         apiKeys.revoke(TenantContext.requireTenantId(), id);
         return ResponseEntity.noContent().build();
     }
@@ -118,6 +129,17 @@ public class ApiKeyController {
 
     private ApiKeyService.ApiKeyContext requireKey(String rawKey, String scope, String route) {
         ApiKeyService.ApiKeyContext context = apiKeys.authenticate(rawKey);
+        if (planGuard != null) {
+            try {
+                TenantContext.callWithTenant(context.tenantId(), () -> {
+                    planGuard.requireFeature("FT25");
+                    return null;
+                });
+            } catch (PlanViolationException denied) {
+                apiKeys.recordAccess(context, route, 403);
+                throw new ApiKeyService.ApiKeyException(403, "API keys are not included in the current plan");
+            }
+        }
         if (!context.scopes().contains(scope)) {
             apiKeys.recordAccess(context, route, 403);
             throw new ApiKeyService.ApiKeyException(403, "API key lacks the required scope");

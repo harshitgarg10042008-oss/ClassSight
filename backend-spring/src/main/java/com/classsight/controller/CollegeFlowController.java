@@ -33,6 +33,10 @@ public class CollegeFlowController {
         if (planGuard != null) planGuard.requireFeature("FT21");
     }
 
+    private void requireBulkCorrectionFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT29");
+    }
+
     private User actor(UserDetails details) {
         return userRepo.findByUsername(details.getUsername())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
@@ -174,6 +178,36 @@ public class CollegeFlowController {
         boolean onDuty = body.get("onDuty") == null || Boolean.parseBoolean(body.get("onDuty").toString());
         return ResponseEntity.ok(flow.setOnDuty(actor(details), recordId, onDuty,
                 (String) body.get("reason")));
+    }
+
+    // ── Bulk post-finalise correction ───────────────────────────────────────
+
+    @GetMapping("/attendance-sessions/{sessionId}/bulk-correction")
+    public ResponseEntity<Map<String, Object>> correctionView(
+            @PathVariable Long sessionId,
+            @AuthenticationPrincipal UserDetails details) {
+        requireBulkCorrectionFeature();
+        return ResponseEntity.ok(flow.correctionView(actor(details), sessionId));
+    }
+
+    @PostMapping("/attendance-sessions/{sessionId}/bulk-correction")
+    public ResponseEntity<Map<String, Object>> bulkCorrect(
+            @PathVariable Long sessionId,
+            @RequestBody Map<String, Object> body,
+            @AuthenticationPrincipal UserDetails details) {
+        requireBulkCorrectionFeature();
+        List<Map<String, Object>> corrections = new ArrayList<>();
+        if (body.get("corrections") instanceof List<?> list) {
+            for (Object item : list) {
+                if (item instanceof Map<?, ?> map) {
+                    Map<String, Object> correction = new LinkedHashMap<>();
+                    map.forEach((key, value) -> correction.put(String.valueOf(key), value));
+                    corrections.add(correction);
+                }
+            }
+        }
+        return ResponseEntity.ok(flow.bulkCorrect(actor(details), sessionId, corrections,
+                body.get("reason") == null ? null : body.get("reason").toString()));
     }
 
     // ── Capture photo warnings ──────────────────────────────────────────────

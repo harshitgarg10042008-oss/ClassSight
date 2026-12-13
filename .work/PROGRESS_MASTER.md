@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | B1c | DONE | - | d232949 | v0.5.0-alpha.3 pushed, CI 48736304562 5/5 | .work/logs/b1c/ |
 | B1d | DONE | - | bf309a8 | v0.5.0-alpha.4 pushed, CI 48741265963 5/5 | .work/logs/b1d/ |
-| B3 | IN PROGRESS | S4 | f289d13 | before-b3 pushed | .work/logs/b3/ |
+| B3 | DONE | 5b0aeb0 | v0.5.0-alpha.5 pushed, CI 48778604677 5/5 | .work/logs/b3/ |
 | B2 | DONE | - | fb6b4f3 | v0.5.0-alpha.6 pushed, CI 48795384804 5/5 | .work/logs/b2/ |
 | B4 | DONE | - | a2a0acb | v0.5.0-alpha.7 pushed; CI 48810626045 5/5 | `.work/b4/DESIGN.md`; docs/portal.md; docs/integrations.md |
 | B5 | DONE | - | 24d47b7 | v0.5.0-beta.1 pushed; main CI 48939713290 5/5; release CI 48940134961 5/5 | `.work/logs/b5/`; `.work/b5/DESIGN.md` |

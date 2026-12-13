@@ -4,7 +4,7 @@
 
 `backend-spring/src/main/resources/plans.yml` is the only plan/limit/feature assignment source. `GET /public/plans` exposes that catalog to public pricing pages, workspace entitlements and tenant admins. The frontend does not contain a second plan matrix.
 
-The catalog defines Essential, Pro and Advanced with cumulative FT01–FT20 entitlements. Prices are intentionally `null`; currency and displayed price placeholders do not authorize billing. A `null` limit means unlimited:
+The catalog defines Essential, Pro and Advanced with cumulative FT01–FT29 entitlements. Per-plan `monthly`/`yearly` prices remain `null`; the locked Rs bundle/flexible/discount math lives in `billing.bundles`, `billing.terms` and `billing.discounts` in the same file and is exposed by `GET /public/plans` and `POST /public/plans/calculate`. A `null` limit means unlimited:
 
 | Limit | Essential | Pro | Advanced |
 |---|---:|---:|---:|
@@ -20,7 +20,7 @@ These are configurable defaults, not prices or a promise of service capacity. Ne
 ## Enforcement and plan management
 
 - `GET /admin/plan` returns the tenant plan, available features, limits, usage counters and subscription status. The plan screen shows usage bars and explains when a plan limit is reached.
-- `PlanGuard` checks student, teacher, room and camera creation; monthly attendance captures; multi-shot capture; notification preferences; and plan-gated audit-log access. A denial is HTTP 403 with `{ "code": "PLAN_LIMIT" | "PLAN_FEATURE", "key": "...", "limit": ... }`.
+- `PlanGuard` checks student, teacher, room and camera creation; monthly attendance captures; multi-shot capture; notification preferences; plan-gated audit-log access and audit export; timetable, analytics/reports, disputes, leave, on-duty, parent portal, API keys/webhooks, enforced-2FA policy and bulk correction. A denial is HTTP 403 with `{ "code": "PLAN_LIMIT" | "PLAN_FEATURE", "key": "...", "limit": ... }`. Resource lookups run before feature checks on id-based endpoints so foreign-tenant ids still return 404.
 - Usage reads run under the active `TenantContext`; all comparisons are server-side. Unit tests use small mocked quotas and do not depend on the catalogue's real capacity values.
 - `PLATFORM_OWNER` plan changes use only `/owner/tenants/{tenantId}/plan`. The endpoint accepts a plan and subscription status, records `plan_change_events` and an audit row, and returns `paymentTaken: false`. Tenant administrators cannot call this cross-tenant surface.
 - No payment gateway, card data, invoice collection or automatic renewal is implemented. `NoopProvider` is the default; `SandboxProvider` is a test-only model.
@@ -33,7 +33,7 @@ All delivery uses the B1c outbox. EMAIL rows use the existing sender and templat
 
 ## Audit log
 
-`GET /admin/audit-log` supports action/entity/date filters and bounded paging. Admin mutations, data exports, plan changes and 2FA enrollment/disable events are recorded with tenant, actor/resource IDs, timestamp, request IP and a minimal summary. Request bodies, tokens, names, email addresses and other user-provided data are not included. Reads are tenant-scoped and available on plans that include FT13.
+`GET /admin/audit-log` supports action/entity/date filters and bounded paging; `GET /admin/audit-log/export` (FT27, Advanced) streams up to 10,000 matching rows as CSV or JSON with spreadsheet-formula protection. Admin mutations, data exports, plan changes and 2FA enrollment/disable events are recorded with tenant, actor/resource IDs, timestamp, request IP and a minimal summary. Request bodies, tokens, names, email addresses and other user-provided data are not included. Reads are tenant-scoped and available on plans that include FT13.
 
 The database blocks direct audit-log updates and deletes. Tenant deletion is the only supported retention boundary; rows are removed only by the database's tenant cascade, while direct row deletion still fails.
 

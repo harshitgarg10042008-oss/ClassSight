@@ -429,6 +429,145 @@ public class CollegeFlowService {
         return record;
     }
 
+    // ── Bulk post-finalise correction ───────────────────────────────────────
+
+    private static final Set<AttendanceRecord.AttendanceStatus> BULK_CORRECTION_TARGETS = Set.of(
+            AttendanceRecord.AttendanceStatus.PRESENT,
+            AttendanceRecord.AttendanceStatus.ABSENT,
+            AttendanceRecord.AttendanceStatus.LATE,
+            AttendanceRecord.AttendanceStatus.ON_DUTY,
+            AttendanceRecord.AttendanceStatus.APPROVED_LEAVE);
+
+    private AttendanceSession requireCorrectableSession(User actor, Long sessionId) {
+        AttendanceSession session = sessionRepo.findById(sessionId)
+                .orElseThrow(() -> new ResourceNotFoundException("Attendance session not found: " + sessionId));
+        TenantGuard.requireSameTenant(session.getTenantId(), "Attendance session");
+        boolean admin = actor != null && (actor.getRole() == User.Role.INSTITUTION_ADMIN || actor.getRole() == User.Role.HOD);
+        boolean owner = session.getFaculty() != null && actor != null && session.getFaculty().getId().equals(actor.getId());
+        if (!admin && !owner) {
+            throw new AccessDeniedException("Only the HOD or this lecture's teacher can correct attendance");
+        }
+        return session;
+    }
+
+    private String studentDisplayName(Student student) {
+        String name = ((student.getFirstName() == null ? "" : student.getFirstName()) + " "
+                + (student.getLastName() == null ? "" : student.getLastName())).trim();
+        return name.isEmpty() ? "Student #" + student.getId() : name;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> correctionView(User actor, Long sessionId) {
+        AttendanceSession session = requireCorrectableSession(actor, sessionId);
+        List<Map<String, Object>> records = session.getAttendanceRecords().stream()
+                .sorted(Comparator.comparing((AttendanceRecord r) -> r.getStudent().getRollNumber() == null ? "" : r.getStudent().getRollNumber())
+                        .thenComparing(r -> studentDisplayName(r.getStudent())))
+                .map(record -> {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    row.put("recordId", record.getId());
+                    row.put("studentId", record.getStudent().getId());
+                    row.put("studentName", studentDisplayName(record.getStudent()));
+                    row.put("rollNumber", record.getStudent().getRollNumber());
+                    row.put("status", record.getStatus() == null ? null : record.getStatus().name());
+                    row.put("conflictFlag", record.getConflictFlag());
+                    return row;
+                }).toList();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("sessionId", session.getId());
+        result.put("status", session.getStatus() == null ? null : session.getStatus().name());
+        result.put("records", records);
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> bulkCorrect(User actor, Long sessionId, List<Map<String, Object>> corrections,
+                                           String globalReason) {
+        AttendanceSession session = requireCorrectableSession(actor, sessionId);
+        if (session.getStatus() != AttendanceSession.SessionStatus.FINALIZED) {
+            throw new IllegalStateException("Attendance must be finalised before bulk correction");
+        }
+        if (corrections == null || corrections.isEmpty()) {
+            throw new IllegalArgumentException("At least one correction is required");
+        }
+        List<AttendanceRecord> records = new ArrayList<>(session.getAttendanceRecords());
+        int updated = 0;
+        int skipped = 0;
+        Set<Long> seen = new HashSet<>();
+        for (Map<String, Object> correction : corrections) {
+            if (correction == null) throw new IllegalArgumentException("Correction entries cannot be empty");
+            AttendanceRecord record = findCorrectionRecord(records, correction);
+            if (record == null) {
+                throw new ResourceNotFoundException("Attendance record not found in this session");
+            }
+            if (!seen.add(record.getId())) {
+                throw new IllegalArgumentException("Each attendance record can only be corrected once per request");
+            }
+            AttendanceRecord.AttendanceStatus target = parseCorrectionStatus(correction.get("status"));
+            String reason = correction.get("reason") instanceof String s && !s.isBlank() ? s.trim() : globalReason;
+            if (reason == null || reason.isBlank()) {
+                throw new IllegalArgumentException("A correction reason is required");
+            }
+            String oldStatus = record.getStatus() == null ? null : record.getStatus().name();
+            if (target.name().equals(oldStatus)) {
+                skipped++;
+                continue;
+            }
+            record.setStatus(target);
+            record.setReviewStatus(AttendanceRecord.ReviewStatus.APPROVED);
+            record.setReviewedBy(actor.getId());
+            record.setReviewedAt(LocalDateTime.now());
+            recordRepo.save(record);
+
+            AttendanceOverrideAudit audit = new AttendanceOverrideAudit();
+            audit.setSession(session);
+            audit.setRecord(record);
+            audit.setStudent(record.getStudent());
+            audit.setOldStatus(oldStatus);
+            audit.setNewStatus(target.name());
+            audit.setModifiedBy(actor);
+            audit.setReason("Bulk correction: " + reason.trim());
+            auditRepo.save(audit);
+            updated++;
+        }
+        if (updated > 0) {
+            flagConflicts(session);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("sessionId", session.getId());
+        result.put("status", session.getStatus().name());
+        result.put("updated", updated);
+        result.put("skipped", skipped);
+        return result;
+    }
+
+    private AttendanceRecord findCorrectionRecord(List<AttendanceRecord> records, Map<String, Object> correction) {
+        Object recordId = correction.get("recordId");
+        Object studentId = correction.get("studentId");
+        if (recordId != null) {
+            long id = Long.parseLong(recordId.toString());
+            return records.stream().filter(r -> id == r.getId()).findFirst().orElse(null);
+        }
+        if (studentId != null) {
+            long id = Long.parseLong(studentId.toString());
+            return records.stream().filter(r -> r.getStudent() != null && id == r.getStudent().getId()).findFirst().orElse(null);
+        }
+        throw new IllegalArgumentException("Each correction needs recordId or studentId");
+    }
+
+    private AttendanceRecord.AttendanceStatus parseCorrectionStatus(Object value) {
+        if (value == null) throw new IllegalArgumentException("Correction status is required");
+        try {
+            AttendanceRecord.AttendanceStatus status = AttendanceRecord.AttendanceStatus.valueOf(value.toString().trim().toUpperCase());
+            if (!BULK_CORRECTION_TARGETS.contains(status)) {
+                throw new IllegalArgumentException("Bulk correction cannot set REVIEW status");
+            }
+            return status;
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().contains("REVIEW")) throw e;
+            throw new IllegalArgumentException("Unsupported attendance status: " + value);
+        }
+    }
+
     // ── Capture photo warnings ──────────────────────────────────────────────
 
     public static final int OLD_PHOTO_HOURS = 24;

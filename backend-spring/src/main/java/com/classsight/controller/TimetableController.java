@@ -3,9 +3,12 @@ package com.classsight.controller;
 import com.classsight.entity.*;
 import com.classsight.exception.ResourceNotFoundException;
 import com.classsight.repository.*;
+import com.classsight.security.ClientIpResolver;
 import com.classsight.security.TenantContext;
 import com.classsight.security.TenantGuard;
+import com.classsight.service.AuditLogService;
 import com.classsight.service.TimetableService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -51,6 +54,15 @@ public class TimetableController {
     private final HolidayRepository        holidayRepo;
     private final TimetableSlotRepository  slotRepo;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.classsight.service.PlanGuard planGuard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AuditLogService auditLogService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ClientIpResolver clientIpResolver;
+
     public TimetableController(TimetableService timetableService,
                                ClassSessionRepository sessionRepo,
                                AcademicTermRepository termRepo,
@@ -71,6 +83,11 @@ public class TimetableController {
         this.roomRepo         = roomRepo;
         this.holidayRepo      = holidayRepo;
         this.slotRepo         = slotRepo;
+    }
+
+    @ModelAttribute
+    public void requireTimetableFeature() {
+        if (planGuard != null) planGuard.requireFeature("FT06");
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -206,23 +223,43 @@ public class TimetableController {
     /** POST /api/timetable/sessions/{id}/cancel  Body: { "reason": "..." } */
     @PostMapping("/sessions/{id}/cancel")
     public ResponseEntity<Map<String, Object>> cancelSession(@PathVariable Long id,
-                                                              @RequestBody Map<String, String> body) {
+                                                              @RequestBody Map<String, String> body,
+                                                              @AuthenticationPrincipal UserDetails userDetails,
+                                                              HttpServletRequest request) {
         ClassSession cs = sessionRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found: " + id));
+        TenantGuard.requireSameTenant(cs.getTenantId(), "Class session");
+        String reason = body.get("reason") == null || body.get("reason").isBlank()
+                ? "Cancelled by admin" : body.get("reason");
         cs.setStatus(ClassSession.SessionStatus.CANCELLED);
-        cs.setReason(body.getOrDefault("reason", "Cancelled by admin"));
+        cs.setReason(reason);
         sessionRepo.save(cs);
+        auditTimetable("TIMETABLE_SESSION_CANCELLED", cs.getId(), userDetails, request,
+                Map.of("reason", reason));
         return ResponseEntity.ok(Map.of("id", id, "status", "CANCELLED"));
     }
 
     /** POST /api/timetable/sessions/{id}/substitute  Body: { "substituteId": 5, "reason": "..." } */
     @PostMapping("/sessions/{id}/substitute")
     public ResponseEntity<Map<String, Object>> assignSubstitute(@PathVariable Long id,
-                                                                 @RequestBody Map<String, Object> body) {
+                                                                 @RequestBody Map<String, Object> body,
+                                                                 @AuthenticationPrincipal UserDetails userDetails,
+                                                                 HttpServletRequest request) {
         Long subId  = Long.parseLong(body.get("substituteId").toString());
-        String reason = body.getOrDefault("reason", "Substitute assigned").toString();
+        String reason = body.get("reason") == null || body.get("reason").toString().isBlank()
+                ? "Substitute assigned" : body.get("reason").toString();
         ClassSession cs = timetableService.assignSubstitute(id, subId, reason);
+        auditTimetable("TIMETABLE_SUBSTITUTE_ASSIGNED", cs.getId(), userDetails, request,
+                Map.of("substituteTeacherId", subId, "reason", reason));
         return ResponseEntity.ok(Map.of("id", id, "status", cs.getStatus().name()));
+    }
+
+    private void auditTimetable(String action, Long sessionId, UserDetails userDetails,
+                                HttpServletRequest request, Map<String, Object> summary) {
+        if (auditLogService == null || userDetails == null) return;
+        String ip = clientIpResolver == null ? null : clientIpResolver.resolve(request);
+        auditLogService.recordRequest(TenantContext.requireTenantId(), userDetails.getUsername(),
+                action, "class_session", sessionId, summary, ip);
     }
 
     // ──────────────────────────────────────────────────────────────────────────

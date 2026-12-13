@@ -128,6 +128,7 @@ class TimetableServiceTest {
         User subTeacher = new User();
         subTeacher.setId(3L);
         subTeacher.setUsername("sub_teacher");
+        subTeacher.setRole(User.Role.TEACHER);
 
         when(sessionRepo.findById(50L)).thenReturn(Optional.of(cs));
         when(userRepo.findById(3L)).thenReturn(Optional.of(subTeacher));
@@ -138,6 +139,38 @@ class TimetableServiceTest {
         assertEquals(ClassSession.SessionStatus.SUBSTITUTED, updated.getStatus());
         assertEquals(subTeacher, updated.getSubstituteTeacher());
         assertEquals("Covering for Alice", updated.getReason());
+    }
+
+    @Test
+    void testAssignSubstituteRejectsOverlappingLecture() {
+        ClassSession cs = new ClassSession();
+        cs.setId(50L);
+        cs.setStatus(ClassSession.SessionStatus.SCHEDULED);
+        cs.setDate(LocalDate.of(2026, 10, 5));
+        cs.setStartTime(LocalTime.of(9, 0));
+        cs.setEndTime(LocalTime.of(10, 0));
+        User original = new User();
+        original.setId(2L);
+        cs.setTeacher(original);
+
+        User subTeacher = new User();
+        subTeacher.setId(3L);
+        subTeacher.setRole(User.Role.TEACHER);
+
+        ClassSession conflict = new ClassSession();
+        conflict.setStartTime(LocalTime.of(9, 30));
+        conflict.setEndTime(LocalTime.of(10, 30));
+
+        when(sessionRepo.findById(50L)).thenReturn(Optional.of(cs));
+        when(userRepo.findById(3L)).thenReturn(Optional.of(subTeacher));
+        when(sessionRepo.findConflictingSessionsForTeacher(
+                cs.getDate(), 3L, 50L, cs.getStartTime(), cs.getEndTime()))
+                .thenReturn(List.of(conflict));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> timetableService.assignSubstitute(50L, 3L, "Cover"));
+        assertTrue(ex.getMessage().contains("overlapping"));
+        verify(sessionRepo, never()).save(any(ClassSession.class));
     }
 
     @Test

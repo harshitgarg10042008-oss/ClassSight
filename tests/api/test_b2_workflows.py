@@ -221,6 +221,13 @@ def test_b2_plans_notifications_audit_and_two_factor():
         )
         assert recovery_codes[0].replace("-", "") not in stored_hashes
 
+        advanced = requests.put(
+            f"{BACKEND}/owner/tenants/{tenant_id}/plan",
+            json={"planKey": "advanced", "status": "ACTIVE", "reason": "RTC B2 2FA policy test"},
+            headers=owner_headers, timeout=30,
+        )
+        assert advanced.status_code == 200, advanced.text[:250]
+
         policy = requests.put(
             f"{BACKEND}/admin/security/2fa-requirement", json={"required": True},
             headers=admin_headers, timeout=30,

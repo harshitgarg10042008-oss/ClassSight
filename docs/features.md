@@ -53,8 +53,8 @@
 | D14 | Message templates (email/SMS/WhatsApp) | Pro | UI-PREVIEW | Route sweep (`/admin/notifications`) | PASS | `.work/logs/qa_results.json` |
 | D15 | Leave and condonation workflow | Advanced | UI-PREVIEW | Route sweep (`/app/leave`) | PASS | `.work/logs/qa_results.json` |
 | D16 | "I was present" dispute flow | Advanced | UI-PREVIEW | Route sweep (`/app/disputes`) | PASS | `.work/logs/qa_results.json` |
-| D17 | Timetable-driven session start | Pro | UI-PREVIEW | Route sweep (`/app/timetable`) | PASS | `.work/logs/qa_results.json` |
-| D18 | Bulk correction with reason code | Pro | UI-PREVIEW | Route sweep (`/admin/overview`) | PASS | `.work/logs/qa_results.json` |
+| D17 | Timetable-driven session start | Pro | WIRED | `/app/college` schedule panel + `/api/timetable/dashboard/today` | PASS | Route sweep + API suite |
+| D18 | Bulk correction with reason code | Pro | WIRED | `/app/college` corrections panel + `GET/POST /api/attendance-sessions/{id}/bulk-correction` | PASS | `CollegeFlowServiceTest`, API suite |
 | D19 | Consent ledger and guardian tracker | Essential | UI-PREVIEW | Route sweep (`/admin/consent-ledger`) | PASS | `.work/logs/qa_results.json` |
 | D20 | Privacy receipt per student | Essential | UI-PREVIEW | Route sweep (`/portal/privacy-receipt`) | PASS | `.work/logs/qa_results.json` |
 | D21 | Evidence-based accuracy report | Advanced | UI-PREVIEW | Route sweep (`/admin/security`) | PASS | `.work/logs/qa_results.json` |
@@ -88,10 +88,13 @@ The following phrases are strictly enforced across UI components and documentati
 | C05 | Post-finalise Absent→On-duty override with audit | Pro+ | WIRED | `PUT /api/attendance-records/{id}/on-duty` |
 | C06 | Late (>10 min) status, two-step leave approval, disputes | Pro+ | WIRED | AttendanceRecord statuses, leave workflow |
 | C07 | Institution settings (lectures/day, warning %, on-duty-as-present) | All | WIRED | `/api/institution/settings` |
-| C08 | ERP export grid (P/A/L per lecture, CSV+XLSX, formula-injection safe) | All | WIRED | `GET /admin/erp/grid` |
+| C08 | ERP export grid (P/A/L per lecture, CSV+XLSX, formula-injection safe) | All | WIRED | `GET /admin/erp/grid` + `/app/college` export panel |
+| C13 | Substitute assignment with conflict checks + lecture cancellation | Pro+ | WIRED | `/app/college` schedule panel + `/api/timetable/sessions/{id}/substitute|cancel`, FT06 gate |
+| C14 | Audit log export (CSV/JSON, up to 10k rows, formula-injection safe) | Advanced | WIRED | `/app/admin/audit-log` export buttons + `GET /admin/audit-log/export`, FT27 gate |
+| C15 | Per-feature plan gating (FT06/07/08/11/12/13/17/18/21/22/25/26/27/29 + capture/limits) | All | WIRED | `PlanGuard` on controllers, `PlanCatalogTest`, API suite |
 | C09 | Billing lifecycle: manual invoices, pause-a-month, 7-day grace → read-only, renewal + 80% usage emails via outbox | All | WIRED | `/api/billing/*`, `/owner/*`, V36 |
 | C10 | Owner "mark as paid" screen | Owner | WIRED | Owner billing panel on `/owner/subscriptions-invoices` |
 | C11 | Public price bands, per-student cost, calculator, pilot and discount terms | — | WIRED | `/pricing`, `/public/plans`, `/public/plans/calculate` |
 | C12 | Compare page (manual roll call / RFID / fingerprint) | — | WIRED | `/compare` |
 
-Coming soon / NOT BUILT: substitutes, bulk lecture correction UI, ERP grid download button in the UI, per-feature gating for most Pro/Advanced capabilities (only on-duty FT21 and billing read-only are enforced server-side today), real phone-on-Wi-Fi test.
+Coming soon / NOT VERIFIED: real phone-on-Wi-Fi camera test (requires a physical phone on the same network). NOT BUILT: phone-as-camera QR pairing (D07). Everything else in the v0.6.0-beta scope above is wired and covered by the suites listed.
