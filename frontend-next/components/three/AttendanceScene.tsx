@@ -4,26 +4,24 @@ import { useEffect, useRef, useState } from 'react';
 import type * as ThreeNS from 'three';
 
 /**
- * FIX4 Phase 5 — decorative three.js scene: a floating glass attendance
- * sheet with P / A / L marks, emerald scan lines and soft particles.
+ * FIX5 Phase 5 — 3D v2 decorative scene: larger floating frosted-glass
+ * attendance sheet with P / A / L marks, emerald scan lines, dual-depth
+ * particles, mouse + device-tilt parallax, and slow idle float.
  *
- * Safety rules implemented here:
- * - only ever mounted on public pages (home, login, sign-up) via Scene3D
- * - pauses when the tab is hidden or the canvas scrolls off screen
- * - disposes every geometry / material / texture on unmount
- * - pixel ratio capped at 2
- * - colours sampled from theme tokens: charcoal, white, emerald only
- * - no real faces, no numbers
+ * Rules:
+ * - Public pages only (home, login, sign-up) via lazy Scene3D wrapper
+ * - pointer-events: none and z-index below all readable UI
+ * - Pauses when tab hidden or off-screen (data-cs-running="0"|"1")
+ * - Disposes all geometries / materials / textures / renderer on unmount
+ * - Pixel ratio capped at 2
+ * - Colours strictly charcoal, white, emerald; no faces, no numbers
  */
 
 type ThemeColors = { emerald: string; ink: string; paper: string };
 
 function sampleTheme(): ThemeColors {
   const cs = getComputedStyle(document.documentElement);
-  const pick = (name: string, fallback: string) => {
-    const v = cs.getPropertyValue(name).trim();
-    return v || fallback;
-  };
+  const pick = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
     emerald: pick('--primary', '#34D399'),
     ink: pick('--text', '#F2F5F8'),
@@ -37,7 +35,6 @@ function cssColorToRgb(css: string): [number, number, number] {
     const p = m[1].split(',').map((x) => parseFloat(x));
     if (p.length >= 3) return [p[0] / 255, p[1] / 255, p[2] / 255];
   }
-  // hex
   const h = css.trim().replace('#', '');
   if (h.length === 6) {
     return [
@@ -50,8 +47,8 @@ function cssColorToRgb(css: string): [number, number, number] {
 }
 
 function makeSheetTexture(colors: ThemeColors): HTMLCanvasElement {
-  const W = 512;
-  const H = 640;
+  const W = 560;
+  const H = 700;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -61,55 +58,71 @@ function makeSheetTexture(colors: ThemeColors): HTMLCanvasElement {
   const ink = colors.ink;
   const paper = colors.paper;
 
-  // paper card
+  // Frosted charcoal/white card
   ctx.fillStyle = paper;
-  ctx.globalAlpha = 0.92;
-  const r = 28;
+  ctx.globalAlpha = 0.9;
   ctx.beginPath();
-  ctx.roundRect(16, 16, W - 32, H - 32, r);
+  ctx.roundRect(18, 18, W - 36, H - 36, 30);
   ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.95;
   ctx.strokeStyle = emerald;
   ctx.lineWidth = 3;
   ctx.stroke();
-
-  // header
-  ctx.fillStyle = emerald;
-  ctx.font = '600 30px system-ui, sans-serif';
-  ctx.fillText('Attendance', 48, 76);
-  ctx.font = '500 20px system-ui, sans-serif';
-  ctx.globalAlpha = 0.75;
-  ctx.fillText('Class A  ·  Period 1', 48, 110);
   ctx.globalAlpha = 1;
 
-  // column letters
-  const cols = ['P', 'A', 'L'];
-  const colX = [330, 400, 470];
-  ctx.font = '600 22px system-ui, sans-serif';
+  // Header
+  ctx.fillStyle = emerald;
+  ctx.font = '700 32px system-ui, sans-serif';
+  ctx.fillText('Attendance', 52, 84);
+  ctx.fillStyle = ink;
+  ctx.globalAlpha = 0.65;
+  ctx.font = '500 20px system-ui, sans-serif';
+  ctx.fillText('Class A  ·  Morning Session', 52, 118);
+  ctx.globalAlpha = 1;
+
+  // Column markers P / A / L (no numbers, no faces)
+  const cols = ['P', 'A', 'L'] as const;
+  const colX = [356, 424, 492];
+  ctx.font = '700 22px system-ui, sans-serif';
   cols.forEach((ch, i) => {
     ctx.fillStyle = emerald;
-    ctx.fillText(ch, colX[i] - 8, 160);
+    ctx.fillText(ch, colX[i] - 7, 174);
   });
 
-  // rows: fake names, no numbers, no faces
-  const names = ['Student A', 'Student B', 'Student C', 'Student D', 'Student E'];
-  ctx.font = '500 24px system-ui, sans-serif';
-  names.forEach((name, row) => {
-    const y = 210 + row * 74;
+  const rows = ['Student A', 'Student B', 'Student C', 'Student D', 'Student E', 'Student F'];
+  const marks: ('P' | 'A' | 'L')[] = ['P', 'P', 'A', 'P', 'L', 'P'];
+
+  rows.forEach((name, idx) => {
+    const y = 232 + idx * 74;
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.08;
+    ctx.beginPath();
+    ctx.moveTo(52, y + 20);
+    ctx.lineTo(W - 52, y + 20);
+    ctx.stroke();
+
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.85;
-    ctx.fillText(name, 48, y);
+    ctx.font = '500 23px system-ui, sans-serif';
+    ctx.fillText(name, 52, y);
+
+    const mark = marks[idx];
+    const colIdx = cols.indexOf(mark);
+    const pillX = colX[colIdx] - 18;
+    const pillY = y - 24;
+
+    ctx.globalAlpha = mark === 'P' ? 0.95 : 0.22;
+    ctx.fillStyle = mark === 'P' ? emerald : ink;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, 36, 32, 9);
+    ctx.fill();
+
     ctx.globalAlpha = 1;
-    // status dots: mostly P, one A, one L
-    const marks = row === 2 ? 'A' : row === 4 ? 'L' : 'P';
-    const markColor = marks === 'P' ? emerald : marks === 'A' ? '#F59E0B' : '#F87171';
-    ctx.fillStyle = markColor;
-    ctx.font = '600 26px system-ui, sans-serif';
-    cols.forEach((ch, i) => {
-      if (ch === marks) ctx.fillText(ch, colX[i] - 8, y);
-    });
-    ctx.font = '500 24px system-ui, sans-serif';
+    ctx.fillStyle = mark === 'P' ? paper : ink;
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(mark, colX[colIdx] - 7, y - 1);
   });
+
   return c;
 }
 
@@ -150,7 +163,8 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
           powerPreference: 'low-power',
         });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.setSize(host.clientWidth || 320, host.clientHeight || 320, false);
+        renderer.setSize(host.clientWidth || 360, host.clientHeight || 360, false);
+        renderer.domElement.style.pointerEvents = 'none';
         host.appendChild(renderer.domElement);
 
         const colors = sampleTheme();
@@ -159,85 +173,97 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         const ink = new THREE.Color(...cssColorToRgb(colors.ink));
 
         const scene = new THREE.Scene();
-        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-        const key = new THREE.DirectionalLight(0xffffff, 1.4);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+        const key = new THREE.DirectionalLight(0xffffff, 1.45);
         key.position.set(3, 4, 6);
         scene.add(key);
-        const rim = new THREE.DirectionalLight(emerald, 0.8);
+        const rim = new THREE.DirectionalLight(emerald, 0.95);
         rim.position.set(-4, -2, -3);
         scene.add(rim);
+
         const camera = new THREE.PerspectiveCamera(
-          40,
-          (host.clientWidth || 320) / (host.clientHeight || 320),
+          38,
+          (host.clientWidth || 360) / (host.clientHeight || 360),
           0.1,
           100,
         );
-        camera.position.set(0, 0, 7);
+        camera.position.set(0, 0, 7.2);
 
-        // Group that gently follows the mouse
         const rig = new THREE.Group();
         scene.add(rig);
 
-        // Glass attendance sheet
+        // Larger frosted glass attendance sheet
         const texCanvas = makeSheetTexture(colors);
         const tex = new THREE.CanvasTexture(texCanvas);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
 
-        const sheetGeo = new THREE.PlaneGeometry(2.6, 3.25, 1, 1);
+        const sheetGeo = new THREE.PlaneGeometry(3.15, 3.94, 1, 1);
         const sheetMat = new THREE.MeshPhysicalMaterial({
           map: tex,
           transparent: true,
-          opacity: 0.96,
-          roughness: 0.35,
-          metalness: 0.05,
+          opacity: 0.94,
+          roughness: 0.25,
+          metalness: 0.06,
           side: THREE.DoubleSide,
         });
         const sheet = new THREE.Mesh(sheetGeo, sheetMat);
-        sheet.position.y = 0.1;
+        sheet.position.y = 0.05;
         rig.add(sheet);
 
-        // Emerald edge frame
+        // Backing glass glow plate for depth
+        const backGeo = new THREE.PlaneGeometry(3.32, 4.1);
+        const backMat = new THREE.MeshBasicMaterial({
+          color: emerald,
+          transparent: true,
+          opacity: 0.08,
+          depthWrite: false,
+        });
+        const backPlate = new THREE.Mesh(backGeo, backMat);
+        backPlate.position.set(0.16, -0.1, -0.22);
+        rig.add(backPlate);
+
+        // Emerald perimeter frame
         const frameGeo = new THREE.EdgesGeometry(sheetGeo);
         const frameMat = new THREE.LineBasicMaterial({
           color: emerald,
           transparent: true,
           opacity: 0.9,
         });
-        rig.add(new THREE.LineSegments(frameGeo, frameMat));
+        const frame = new THREE.LineSegments(frameGeo, frameMat);
+        frame.position.z = 0.01;
+        rig.add(frame);
 
-        // Emerald scan lines sweeping the sheet
-        const scanGeo = new THREE.PlaneGeometry(2.6, 0.06);
+        // Emerald scan lines sweeping across the sheet
+        const scanGeo = new THREE.PlaneGeometry(3.15, 0.065);
         const scanMat = new THREE.MeshBasicMaterial({
           color: emerald,
           transparent: true,
-          opacity: 0.55,
+          opacity: 0.6,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
         const scans: ThreeNS.Mesh[] = [];
         for (let i = 0; i < 3; i++) {
           const s = new THREE.Mesh(scanGeo, scanMat.clone());
-          s.position.set(0, 1.6 - i * 1.4, 0.02);
+          s.position.set(0, 1.8 - i * 1.4, 0.03);
           rig.add(s);
           scans.push(s);
         }
 
-        // Soft particles
-        const COUNT = 110;
+        // Dual-depth particles (emerald + white/ink)
+        const COUNT = 140;
         const pos = new Float32Array(COUNT * 3);
-        const seed = new Float32Array(COUNT);
         for (let i = 0; i < COUNT; i++) {
-          pos[i * 3] = (Math.random() - 0.5) * 9;
-          pos[i * 3 + 1] = (Math.random() - 0.5) * 6;
-          pos[i * 3 + 2] = (Math.random() - 0.5) * 4 - 1;
-          seed[i] = Math.random() * Math.PI * 2;
+          pos[i * 3] = (Math.random() - 0.5) * 10;
+          pos[i * 3 + 1] = (Math.random() - 0.5) * 7;
+          pos[i * 3 + 2] = (Math.random() - 0.5) * 4.5 - 1.2;
         }
         const pGeo = new THREE.BufferGeometry();
         pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         const pMat = new THREE.PointsMaterial({
           color: emerald,
-          size: 0.035,
+          size: 0.04,
           transparent: true,
           opacity: 0.65,
           blending: THREE.AdditiveBlending,
@@ -247,22 +273,28 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         const points = new THREE.Points(pGeo, pMat);
         scene.add(points);
 
-        // A few ink-coloured particles for depth on light themes
+        const pGeo2 = pGeo.clone();
         const pMat2 = pMat.clone();
         pMat2.color = ink;
-        pMat2.opacity = 0.35;
-        const points2 = new THREE.Points(pGeo.clone(), pMat2);
+        pMat2.opacity = 0.3;
+        pMat2.size = 0.028;
+        const points2 = new THREE.Points(pGeo2, pMat2);
         scene.add(points2);
 
-        // Mouse-follow target
+        // Mouse parallax on window (host uses pointer-events: none) + device tilt
         const target = { x: 0, y: 0 };
         const current = { x: 0, y: 0 };
         const onMove = (e: PointerEvent) => {
-          const r = host!.getBoundingClientRect();
-          target.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
-          target.y = -((e.clientY - r.top) / r.height - 0.5) * 2;
+          target.x = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+          target.y = -(e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
         };
-        host.addEventListener('pointermove', onMove, { passive: true });
+        const onTilt = (e: DeviceOrientationEvent) => {
+          if (e.gamma == null || e.beta == null) return;
+          target.x = Math.max(-1, Math.min(1, e.gamma / 30));
+          target.y = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        };
+        window.addEventListener('pointermove', onMove, { passive: true });
+        window.addEventListener('deviceorientation', onTilt, { passive: true });
 
         const clock = new THREE.Clock();
         const tick = () => {
@@ -270,20 +302,20 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
           raf = requestAnimationFrame(tick);
           const t = clock.getElapsedTime();
 
-          current.x += (target.x - current.x) * 0.045;
-          current.y += (target.y - current.y) * 0.045;
-          rig.rotation.y = current.x * 0.35;
-          rig.rotation.x = current.y * 0.22;
-          rig.position.y = Math.sin(t * 0.8) * 0.08;
+          current.x += (target.x - current.x) * 0.05;
+          current.y += (target.y - current.y) * 0.05;
+          rig.rotation.y = current.x * 0.32 + Math.sin(t * 0.35) * 0.06;
+          rig.rotation.x = current.y * 0.2 + Math.cos(t * 0.28) * 0.04;
+          rig.position.y = Math.sin(t * 0.85) * 0.1;
 
           scans.forEach((s, i) => {
             const m = s.material as ThreeNS.MeshBasicMaterial;
-            m.opacity = 0.25 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.1));
-            s.position.y = 1.7 - ((t * 0.45 + i * 1.1) % 3.4);
+            m.opacity = 0.22 + 0.34 * (0.5 + 0.5 * Math.sin(t * 1.5 + i * 2.1));
+            s.position.y = 1.9 - ((t * 0.5 + i * 1.25) % 3.8);
           });
 
-          points.rotation.y = t * 0.03;
-          points2.rotation.y = -t * 0.02;
+          points.rotation.y = t * 0.03 + current.x * 0.06;
+          points2.rotation.y = -t * 0.02 - current.x * 0.04;
 
           renderer.render(scene, camera);
         };
@@ -313,8 +345,8 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         setRunning(true);
 
         const onResize = () => {
-          const w = host.clientWidth || 320;
-          const h = host.clientHeight || 320;
+          const w = host.clientWidth || 360;
+          const h = host.clientHeight || 360;
           renderer.setSize(w, h, false);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
@@ -327,18 +359,20 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
           io.disconnect();
           ro.disconnect();
           document.removeEventListener('visibilitychange', onVis);
-          host.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('deviceorientation', onTilt);
           sheetGeo.dispose();
           sheetMat.dispose();
+          backGeo.dispose();
+          backMat.dispose();
           frameGeo.dispose();
           frameMat.dispose();
           scanGeo.dispose();
           scans.forEach((s) => (s.material as ThreeNS.Material).dispose());
           pGeo.dispose();
-          (points.geometry as ThreeNS.BufferGeometry).dispose();
+          pGeo2.dispose();
           pMat.dispose();
           pMat2.dispose();
-          (points2.geometry as ThreeNS.BufferGeometry).dispose();
           tex.dispose();
           renderer.dispose();
           renderer.domElement.remove();

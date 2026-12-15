@@ -9,12 +9,97 @@ import {
   Accordion,
   Avatar,
 } from '@/components/ui';
+import {
+  CameraIcon,
+  CheckIcon,
+  CloseIcon,
+  KbdIcon,
+  LockIcon,
+  SearchIcon,
+  AnalyticsIcon,
+  RiskIcon,
+  ReportsIcon,
+  ReviewIcon,
+  StudentsIcon,
+  WarningIcon,
+} from '@/components/ui/Icons';
 import { api, type PublicPlanCatalog } from '@/lib/api';
 import Scene3D from '@/components/three/Scene3D';
+
+type DemoState = {
+  auto: number;
+  review: number;
+  unknown: number;
+  absent: number;
+  rohanStatus: 'REVIEW' | 'AUTO';
+  unknownStatus: 'UNKNOWN' | 'ABSENT';
+  committed: boolean;
+};
+
+const INITIAL_DEMO: DemoState = {
+  auto: 42,
+  review: 3,
+  unknown: 1,
+  absent: 2,
+  rohanStatus: 'REVIEW',
+  unknownStatus: 'UNKNOWN',
+  committed: false,
+};
 
 export default function HomePage() {
   const [audienceTab, setAudienceTab] = useState('teachers');
   const [planCatalog, setPlanCatalog] = useState<PublicPlanCatalog | null>(null);
+  const [demo, setDemo] = useState<DemoState>(INITIAL_DEMO);
+
+  function acceptRohan() {
+    setDemo((d) => (
+      d.rohanStatus === 'AUTO'
+        ? d
+        : { ...d, auto: d.auto + 1, review: Math.max(0, d.review - 1), rohanStatus: 'AUTO', committed: false }
+    ));
+  }
+
+  function markUnknownAbsent() {
+    setDemo((d) => (
+      d.unknownStatus === 'ABSENT'
+        ? d
+        : { ...d, unknown: Math.max(0, d.unknown - 1), absent: d.absent + 1, unknownStatus: 'ABSENT', committed: false }
+    ));
+  }
+
+  function acceptNext() {
+    setDemo((d) => {
+      if (d.review > 0) {
+        return { ...d, review: d.review - 1, auto: d.auto + 1, rohanStatus: 'AUTO', committed: false };
+      }
+      return { ...d, auto: d.auto + 1, committed: false };
+    });
+  }
+
+  function markNextAbsent() {
+    setDemo((d) => {
+      if (d.unknown > 0) {
+        return { ...d, unknown: d.unknown - 1, absent: d.absent + 1, unknownStatus: 'ABSENT', committed: false };
+      }
+      return { ...d, absent: d.absent + 1, committed: false };
+    });
+  }
+
+  function commitDemo() {
+    setDemo((d) => ({ ...d, review: 0, unknown: 0, rohanStatus: 'AUTO', unknownStatus: 'ABSENT', committed: true }));
+  }
+
+  useEffect(() => {
+    function onDemoKey(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      if (event.key.toLowerCase() === 'a') acceptNext();
+      if (event.key.toLowerCase() === 'x') markNextAbsent();
+      if (event.key === 'Enter' && !target?.closest('a, button')) commitDemo();
+    }
+    window.addEventListener('keydown', onDemoKey);
+    return () => window.removeEventListener('keydown', onDemoKey);
+  }, []);
 
   useEffect(() => {
     api.getPublicPlans().then(setPlanCatalog).catch(() => setPlanCatalog(null));
@@ -35,7 +120,7 @@ export default function HomePage() {
         <section className="cs-hero-section">
           <div className="cs-hero-container">
             <div className="cs-hero-copy">
-              <span className="cs-eyebrow-glow">✨ Faculty-First Classroom AI</span>
+              <span className="cs-eyebrow-glow">Faculty-First Classroom AI</span>
               <h1 className="cs-hero-title">
                 Attendance that keeps <span className="cs-gradient-text">faculty in control</span>.
               </h1>
@@ -55,126 +140,154 @@ export default function HomePage() {
                 </Link>
               </div>
               <div className="cs-hero-trust-row">
-                <span className="cs-trust-pill">✓ Teacher confirms every match</span>
-                <span className="cs-trust-pill">⚡ Faculty review before commit</span>
-                <span className="cs-trust-pill">📊 ERP-ready CSV export</span>
+                <span className="cs-trust-pill"><CheckIcon size={14} /> Teacher confirms every match</span>
+                <span className="cs-trust-pill"><ReviewIcon size={14} /> Faculty review before commit</span>
+                <span className="cs-trust-pill"><ReportsIcon size={14} /> ERP-ready CSV export</span>
               </div>
             </div>
 
-            {/* High-Tech CSS Product Mockup with Live Vision Scanner Feed */}
-            <div className="cs-hero-mockup" role="region" aria-label="Interactive Review Screen Mockup">
+            {/* Background 3D stage + CSS 3D layered Interactive Review Mockup */}
+            <div className="cs-hero-visual-stage">
               <div className="cs-hero-scene3d" aria-hidden="true">
                 <Scene3D />
               </div>
-              <div className="cs-mockup-browser-chrome">
-                <div className="cs-browser-dots">
-                  <span className="dot red" />
-                  <span className="dot yellow" />
-                  <span className="dot green" />
-                </div>
-                <div className="cs-browser-address-bar">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  <span>classsight.internal/app/review/session-104</span>
-                </div>
-                <span className="cs-browser-badge">
-                  <span className="cs-live-pulse-dot" /> EXAMPLE ONLY
-                </span>
-              </div>
 
-              {/* Simulated Classroom Vision Camera Feed */}
-              <div className="cs-mockup-camera-feed" aria-hidden="true">
-                <div className="cs-camera-grid-overlay" />
-                <div className="cs-classroom-scene">
-                  <div className="cs-scene-row">
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
+              <div className="cs-hero-mockup" role="region" aria-label="Interactive Review Screen Demo">
+                <div className="cs-mockup-glare" aria-hidden="true" />
+                <div className="cs-mockup-browser-chrome">
+                  <div className="cs-browser-dots">
+                    <span className="dot red" />
+                    <span className="dot yellow" />
+                    <span className="dot green" />
                   </div>
-                  <div className="cs-scene-row">
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
-                    <div className="cs-scene-desk" />
+                  <div className="cs-browser-address-bar">
+                    <LockIcon size={12} />
+                    <span>classsight.internal/app/review/session-104</span>
                   </div>
-                </div>
-
-                {/* Target Bounding Boxes */}
-                <div className="cs-face-box box-1">
-                  <span className="cs-face-box-tag">✓ Aarav P.</span>
-                  <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 96.2%</span>
-                </div>
-
-                <div className="cs-face-box box-2">
-                  <span className="cs-face-box-tag">✓ Priya S.</span>
-                  <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 94.5%</span>
-                </div>
-
-                <div className="cs-face-box box-3">
-                  <span className="cs-face-box-tag">? Rohan G.</span>
-                  <span style={{ fontSize: '9px', opacity: 0.9 }}>REVIEW 81.0%</span>
-                </div>
-
-                <div className="cs-camera-hud">
-                  <span>● CAM-02 FRONT AUDITORIUM • 30 FPS • 1080p</span>
-                  <span>48 / 50 SEATS OCCUPIED (96%)</span>
-                </div>
-              </div>
-
-              {/* Faculty Review Controls */}
-              <div className="cs-mockup-body">
-                <div className="cs-mockup-stream-header">
-                  <div>
-                    <strong>Room 302 • CS-101 Data Structures</strong>
-                    <span className="cs-stat-hint" style={{ display: 'block' }}>Wide-angle camera • 48 students detected</span>
-                  </div>
-                  <div className="cs-tier-chip-summary">
-                    <TierChip status="AUTO" count={42} size="sm" />
-                    <TierChip status="REVIEW" count={3} size="sm" />
-                    <TierChip status="UNKNOWN" count={1} size="sm" />
-                    <TierChip status="ABSENT" count={2} size="sm" />
-                  </div>
-                </div>
-
-                <div className="cs-mockup-cards-grid">
-                  <div className="cs-mockup-student-card is-auto">
-                    <Avatar name="Aarav Patel" size="md" />
-                    <div className="cs-card-info">
-                      <strong>Aarav Patel</strong>
-                      <span className="cs-stat-hint">Roll: 2026-CS-01 • Matched via desk 1A</span>
-                    </div>
-                    <TierChip status="AUTO" label="96%" size="sm" />
-                  </div>
-
-                  <div className="cs-mockup-student-card is-review">
-                    <Avatar name="Rohan Gupta" size="md" />
-                    <div className="cs-card-info">
-                      <strong>Rohan Gupta</strong>
-                      <span className="cs-stat-hint">Roll: 2026-CS-03 • Partial angle (81%)</span>
-                    </div>
-                    <TierChip status="REVIEW" label="81%" size="sm" />
-                  </div>
-
-                  <div className="cs-mockup-student-card is-unknown">
-                    <Avatar name="Unknown Student" size="md" />
-                    <div className="cs-card-info">
-                      <strong>Unmatched Face</strong>
-                      <span className="cs-stat-hint">Row 4, Seat 2 • Low lighting</span>
-                    </div>
-                    <TierChip status="UNKNOWN" label="54%" size="sm" />
-                  </div>
-                </div>
-
-                <div className="cs-mockup-footer">
-                  <span className="cs-keyboard-hint">
-                    Press <kbd>A</kbd> to accept, <kbd>X</kbd> to mark absent, <kbd>↵</kbd> to commit
+                  <span className="cs-browser-badge">
+                    <span className="cs-live-pulse-dot" /> EXAMPLE ONLY · TRY IT
                   </span>
-                  <Link href="/app" className="cs-button button-primary button-sm">
-                    Open Review Screen →
-                  </Link>
+                </div>
+
+                {/* Simulated Classroom Vision Camera Feed */}
+                <div className="cs-mockup-camera-feed" aria-hidden="true">
+                  <div className="cs-camera-grid-overlay" />
+                  <div className="cs-classroom-scene">
+                    <div className="cs-scene-row">
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                    </div>
+                    <div className="cs-scene-row">
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                      <div className="cs-scene-desk" />
+                    </div>
+                  </div>
+
+                  {/* Target Bounding Boxes */}
+                  <div className="cs-face-box box-1">
+                    <span className="cs-face-box-tag">Aarav P.</span>
+                    <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 96.2%</span>
+                  </div>
+
+                  <div className="cs-face-box box-2">
+                    <span className="cs-face-box-tag">Priya S.</span>
+                    <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 94.5%</span>
+                  </div>
+
+                  <div className="cs-face-box box-3">
+                    <span className="cs-face-box-tag">Rohan G.</span>
+                    <span style={{ fontSize: '9px', opacity: 0.9 }}>REVIEW 81.0%</span>
+                  </div>
+
+                  <div className="cs-camera-hud">
+                    <span>CAM-02 FRONT AUDITORIUM · 30 FPS · 1080p</span>
+                    <span>48 / 50 SEATS OCCUPIED (96%)</span>
+                  </div>
+                </div>
+
+                {/* Faculty Review Interactive Demo Controls */}
+                <div className="cs-mockup-body">
+                  <div className="cs-mockup-stream-header">
+                    <div>
+                      <strong>Room 302 · CS-101 Data Structures</strong>
+                      <span className="cs-stat-hint" style={{ display: 'block' }}>
+                        {demo.committed ? 'Example session committed (preview)' : 'Example only — click a card or press A / X / Enter'}
+                      </span>
+                    </div>
+                    <div className="cs-tier-chip-summary">
+                      <TierChip status="AUTO" count={demo.auto} size="sm" />
+                      <TierChip status="REVIEW" count={demo.review} size="sm" />
+                      <TierChip status="UNKNOWN" count={demo.unknown} size="sm" />
+                      <TierChip status="ABSENT" count={demo.absent} size="sm" />
+                    </div>
+                  </div>
+
+                  <div className="cs-mockup-cards-grid">
+                    <button
+                      type="button"
+                      className="cs-mockup-student-card is-auto"
+                      onClick={acceptNext}
+                    >
+                      <Avatar name="Aarav Patel" size="md" />
+                      <div className="cs-card-info">
+                        <strong>Aarav Patel</strong>
+                        <span className="cs-stat-hint">Roll: 2026-CS-01 · Click to confirm next</span>
+                      </div>
+                      <TierChip status="AUTO" label="96%" size="sm" />
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`cs-mockup-student-card ${demo.rohanStatus === 'AUTO' ? 'is-auto' : 'is-review'}`}
+                      onClick={acceptRohan}
+                    >
+                      <Avatar name="Rohan Gupta" size="md" />
+                      <div className="cs-card-info">
+                        <strong>Rohan Gupta</strong>
+                        <span className="cs-stat-hint">
+                          {demo.rohanStatus === 'AUTO' ? 'Confirmed Present (example)' : 'Roll: 2026-CS-03 · Click to accept'}
+                        </span>
+                      </div>
+                      <TierChip status={demo.rohanStatus} label={demo.rohanStatus === 'AUTO' ? 'AUTO' : '81%'} size="sm" />
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`cs-mockup-student-card ${demo.unknownStatus === 'ABSENT' ? 'is-absent' : 'is-unknown'}`}
+                      onClick={markUnknownAbsent}
+                    >
+                      <Avatar name="Unknown Student" size="md" />
+                      <div className="cs-card-info">
+                        <strong>Unmatched Face</strong>
+                        <span className="cs-stat-hint">
+                          {demo.unknownStatus === 'ABSENT' ? 'Marked Absent (example)' : 'Row 4, Seat 2 · Click to mark absent'}
+                        </span>
+                      </div>
+                      <TierChip status={demo.unknownStatus} label={demo.unknownStatus === 'ABSENT' ? 'ABSENT' : '54%'} size="sm" />
+                    </button>
+                  </div>
+
+                  <div className="cs-mockup-footer">
+                    <span className="cs-keyboard-hint">
+                      Press <kbd>A</kbd> accept, <kbd>X</kbd> absent, <kbd>↵</kbd> commit
+                    </span>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="cs-button button-ghost button-sm"
+                        onClick={() => setDemo(INITIAL_DEMO)}
+                      >
+                        Reset
+                      </button>
+                      <Link href="/app" className="cs-button button-primary button-sm">
+                        Open Review Screen →
+                      </Link>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -182,7 +295,7 @@ export default function HomePage() {
         </section>
 
         {/* ── FOUR STEPS WORKFLOW ─────────────────────────────────── */}
-        <section className="cs-landing-section">
+        <section className="cs-landing-section" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">A Clear, Auditable Process</span>
             <h2 className="cs-section-title">Four steps, one accountable record.</h2>
@@ -200,7 +313,7 @@ export default function HomePage() {
                 Biometric templates are stored as face embeddings.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>📸</span>
+                <StudentsIcon size={16} />
                 <span style={{ color: 'var(--muted)' }}>Single group photo setup</span>
               </div>
             </article>
@@ -213,7 +326,7 @@ export default function HomePage() {
                 image of seated students in a single shot.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>⚡</span>
+                <CameraIcon size={16} />
                 <span style={{ color: 'var(--muted)' }}>Wide-angle burst capture</span>
               </div>
             </article>
@@ -226,7 +339,7 @@ export default function HomePage() {
                 Faculty reviews and confirms each one before anything is committed.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>⌨️</span>
+                <KbdIcon size={16} />
                 <span style={{ color: 'var(--muted)' }}>Keyboard speed hotkeys</span>
               </div>
             </article>
@@ -239,15 +352,15 @@ export default function HomePage() {
                 ERP/LMS systems with zero manual re-entry.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>🔒</span>
-                <span style={{ color: 'var(--muted)' }}>Immutable cryptographic lock</span>
+                <LockIcon size={16} />
+                <span style={{ color: 'var(--muted)' }}>Immutable audit trail</span>
               </div>
             </article>
           </div>
         </section>
 
         {/* ── PROBLEM VS SOLUTION ─────────────────────────────────── */}
-        <section className="cs-landing-section cs-bg-subtle">
+        <section className="cs-landing-section cs-bg-subtle" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Why We Built ClassSight</span>
             <h2 className="cs-section-title">The attendance dilemma in modern education.</h2>
@@ -258,10 +371,10 @@ export default function HomePage() {
               <div className="cs-card-badge">The Status Quo</div>
               <h3>Roll Calls & Black-Box Scanners</h3>
               <ul className="cs-comparison-list">
-                <li>❌ <strong>Minutes lost</strong> every single lecture calling out names or passing sign-in sheets.</li>
-                <li>❌ <strong>Buddy punching and proxy attendance</strong> falsifying institutional records.</li>
-                <li>❌ <strong>Opaque AI scanners</strong> making unchecked errors that alienate students and provoke disputes.</li>
-                <li>❌ <strong>No audit trail</strong> when a student contests their attendance percentage at exam time.</li>
+                <li><CloseIcon size={15} className="cs-inline-icon is-bad" /> <span><strong>Minutes lost</strong> every single lecture calling out names or passing sign-in sheets.</span></li>
+                <li><CloseIcon size={15} className="cs-inline-icon is-bad" /> <span><strong>Buddy punching and proxy attendance</strong> falsifying institutional records.</span></li>
+                <li><CloseIcon size={15} className="cs-inline-icon is-bad" /> <span><strong>Opaque AI scanners</strong> making unchecked errors that alienate students and provoke disputes.</span></li>
+                <li><CloseIcon size={15} className="cs-inline-icon is-bad" /> <span><strong>No audit trail</strong> when a student contests their attendance percentage at exam time.</span></li>
               </ul>
             </div>
 
@@ -269,17 +382,17 @@ export default function HomePage() {
               <div className="cs-card-badge cs-badge-brand">The ClassSight Way</div>
               <h3>Faculty-in-the-Loop Vision</h3>
               <ul className="cs-comparison-list">
-                <li>✅ <strong>One photo</strong> captures all present students simultaneously.</li>
-                <li>✅ <strong>Face recognition assists</strong>, but the teacher remains the final authority before ERP lock.</li>
-                <li>✅ <strong>Speed review mode</strong> lets faculty confirm uncertain matches with 3 keyboard taps.</li>
-                <li>✅ <strong>Complete dispute history & privacy receipt (D20)</strong> protecting students and institution.</li>
+                <li><CheckIcon size={15} className="cs-inline-icon is-ok" /> <span><strong>One photo</strong> captures all present students simultaneously.</span></li>
+                <li><CheckIcon size={15} className="cs-inline-icon is-ok" /> <span><strong>Face recognition assists</strong>, but the teacher remains the final authority before ERP lock.</span></li>
+                <li><CheckIcon size={15} className="cs-inline-icon is-ok" /> <span><strong>Speed review mode</strong> lets faculty confirm uncertain matches with 3 keyboard taps.</span></li>
+                <li><CheckIcon size={15} className="cs-inline-icon is-ok" /> <span><strong>Complete dispute history & privacy receipt (D20)</strong> protecting students and institution.</span></li>
               </ul>
             </div>
           </div>
         </section>
 
         {/* ── SIGNATURE FEATURES GRID ─────────────────────────────── */}
-        <section className="cs-landing-section cs-bg-subtle">
+        <section className="cs-landing-section cs-bg-subtle" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Signature Capabilities</span>
             <h2 className="cs-section-title">Built for the real complexities of classroom life.</h2>
@@ -289,19 +402,18 @@ export default function HomePage() {
           </div>
 
           <div className="cs-features-grid">
-            {/* D01 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">🔍</div>
+              <div className="cs-feature-icon"><SearchIcon size={20} /></div>
               <h3>Explain-This-Match (D01)</h3>
               <p>Inspect feature confidence against threshold gauges, face angle, and quality scores to know exactly why a student was flagged for review.</p>
               <div className="cs-feature-widget">
                 <span className="cs-sample-tag">Example</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginTop: '6px' }}>
                   <span>Match Confidence</span>
-                  <strong style={{ color: '#10b981' }}>85.4%</strong>
+                  <strong style={{ color: 'var(--primary, #047857)' }}>85.4%</strong>
                 </div>
                 <div className="cs-meter-track">
-                  <div className="cs-meter-fill" style={{ width: '85.4%', background: '#10b981' }} />
+                  <div className="cs-meter-fill" style={{ width: '85.4%', background: 'var(--primary, #047857)' }} />
                 </div>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
                   Confidence vs. acceptance threshold
@@ -310,24 +422,22 @@ export default function HomePage() {
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
             </div>
 
-            {/* D02 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">💡</div>
+              <div className="cs-feature-icon"><CameraIcon size={20} /></div>
               <h3>Capture Coach (D02)</h3>
               <p>Pre-capture environmental checklist detects backlighting, low resolution, camera tilt, and cropped faces before you shoot.</p>
               <div className="cs-feature-widget">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', color: 'var(--muted)' }}>
-                  <span style={{ color: '#10b981' }}>✓ Room Illuminance: 420 Lux (Optimal)</span>
-                  <span style={{ color: '#10b981' }}>✓ Camera Horizon: 0.0° Level</span>
-                  <span style={{ color: '#10b981' }}>✓ Focus Sharpness: 4K Crisp</span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', color: 'var(--primary, #047857)' }}>
+                  <span>✓ Room Illuminance: 420 Lux (Optimal)</span>
+                  <span>✓ Camera Horizon: 0.0° Level</span>
+                  <span>✓ Focus Sharpness: 4K Crisp</span>
                 </div>
               </div>
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
             </div>
 
-            {/* D04 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">⌨️</div>
+              <div className="cs-feature-icon"><KbdIcon size={20} /></div>
               <h3>Keyboard Speed Review (D04)</h3>
               <p>Rapid review hotkeys: press A to confirm, X for absent, U for unknown, arrow keys to navigate, Z to undo.</p>
               <div className="cs-feature-widget" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -338,35 +448,33 @@ export default function HomePage() {
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
             </div>
 
-            {/* D05 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">🪑</div>
+              <div className="cs-feature-icon"><AnalyticsIcon size={20} /></div>
               <h3>Seat-Map with Absentee Heat (D05)</h3>
               <p>Visual classroom layout shows empty desks and absentee heat patterns across lecture hall rows.</p>
               <div className="cs-feature-widget">
                 <span style={{ color: 'var(--muted)', display: 'block', marginBottom: '6px' }}>Auditorium Desk Map</span>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px' }}>
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#10b981' }} />
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#10b981' }} />
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#ef4444' }} />
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#10b981' }} />
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#10b981' }} />
-                  <span style={{ height: '8px', borderRadius: '2px', background: '#10b981' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--primary, #047857)' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--primary, #047857)' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--tier-absent)' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--primary, #047857)' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--primary, #047857)' }} />
+                  <span style={{ height: '8px', borderRadius: '2px', background: 'var(--primary, #047857)' }} />
                 </div>
               </div>
               <span className="cs-plan-badge cs-plan-badge-pro" style={{ width: 'fit-content' }}>Pro</span>
             </div>
 
-            {/* D09 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">🧮</div>
+              <div className="cs-feature-icon"><ReportsIcon size={20} /></div>
               <h3>Eligibility Calculator (D09)</h3>
               <p>Answers the student question: "How many classes can I still miss before falling below the attendance cutoff?"</p>
               <div className="cs-feature-widget">
                 <span className="cs-sample-tag">Example</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
                   <span style={{ color: 'var(--muted)' }}>Current Status:</span>
-                  <strong style={{ color: '#10b981' }}>Buffer classes remaining</strong>
+                  <strong style={{ color: 'var(--primary, #047857)' }}>Buffer classes remaining</strong>
                 </div>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
                   Live percentage vs. your institution's cutoff
@@ -375,13 +483,14 @@ export default function HomePage() {
               <span className="cs-plan-badge cs-plan-badge-advanced" style={{ width: 'fit-content' }}>Advanced</span>
             </div>
 
-            {/* D10 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">📡</div>
+              <div className="cs-feature-icon"><WarningIcon size={20} /></div>
               <h3>Risk Radar (D10)</h3>
               <p>Early-warning alerts highlight students whose attendance is trending downward before they become debarred defaulters.</p>
               <div className="cs-feature-widget">
-                <span style={{ color: '#f59e0b', display: 'block' }}>⚠️ Students approaching cutoff</span>
+                <span style={{ color: 'var(--tier-review)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <WarningIcon size={14} /> Students approaching cutoff
+                </span>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
                   Configurable guardian notifications
                 </span>
@@ -389,13 +498,14 @@ export default function HomePage() {
               <span className="cs-plan-badge cs-plan-badge-pro" style={{ width: 'fit-content' }}>Pro</span>
             </div>
 
-            {/* D19 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">📜</div>
+              <div className="cs-feature-icon"><LockIcon size={20} /></div>
               <h3>Consent Ledger (D19)</h3>
               <p>Comprehensive tracker for student and guardian consent status, withdrawal requests, and minor flags.</p>
               <div className="cs-feature-widget">
-                <span style={{ color: '#10b981' }}>🔒 Guardian consent status tracked</span>
+                <span style={{ color: 'var(--primary, #047857)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <LockIcon size={14} /> Guardian consent status tracked
+                </span>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
                   Withdrawal and minor flags recorded
                 </span>
@@ -403,9 +513,8 @@ export default function HomePage() {
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
             </div>
 
-            {/* D20 */}
             <div className="cs-feature-card">
-              <div className="cs-feature-icon">🛡️</div>
+              <div className="cs-feature-icon"><RiskIcon size={20} /></div>
               <h3>Privacy Receipt & Erasure (D20)</h3>
               <p>Transparent summary showing each student what biometric data is held, since when, and one-click erasure workflows.</p>
               <div className="cs-feature-widget">
@@ -413,7 +522,7 @@ export default function HomePage() {
                 <span style={{ fontSize: '10px', color: 'var(--accent)', fontFamily: 'monospace' }}>
                   [0.128, -0.452, 0.901...]
                 </span>
-                <span style={{ fontSize: '10px', color: '#ef4444', display: 'block', marginTop: '2px' }}>
+                <span style={{ fontSize: '10px', color: 'var(--tier-absent)', display: 'block', marginTop: '2px' }}>
                   1-Click Right to Erasure Supported
                 </span>
               </div>
@@ -423,7 +532,7 @@ export default function HomePage() {
         </section>
 
         {/* ── AUDIENCE VALUE TABS ─────────────────────────────────── */}
-        <section className="cs-landing-section">
+        <section className="cs-landing-section" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Tailored For Every Role</span>
             <h2 className="cs-section-title">One source of truth across campus.</h2>
@@ -567,7 +676,7 @@ export default function HomePage() {
         </section>
 
         {/* ── PRIVACY AND TRUST SECTION ───────────────────────────── */}
-        <section className="cs-landing-section cs-bg-subtle">
+        <section className="cs-landing-section cs-bg-subtle" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Privacy & Engineering Integrity</span>
             <h2 className="cs-section-title">Built with honest boundaries, not marketing claims.</h2>
@@ -597,7 +706,7 @@ export default function HomePage() {
         </section>
 
         {/* ── PLANS PREVIEW ───────────────────────────────────────── */}
-        <section className="cs-landing-section">
+        <section className="cs-landing-section" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Transparent Packaging</span>
             <h2 className="cs-section-title">Plans that scale with your institution.</h2>
@@ -629,7 +738,7 @@ export default function HomePage() {
         </section>
 
         {/* ── FAQ ACCORDION ───────────────────────────────────────── */}
-        <section className="cs-landing-section cs-bg-subtle">
+        <section className="cs-landing-section cs-bg-subtle" data-reveal>
           <div className="cs-section-header">
             <span className="cs-eyebrow-glow">Frequently Asked Questions</span>
             <h2 className="cs-section-title">Everything you need to know.</h2>
@@ -669,7 +778,7 @@ export default function HomePage() {
         </section>
 
         {/* ── FINAL CTA ───────────────────────────────────────────── */}
-        <section className="cs-landing-cta-section">
+        <section className="cs-landing-cta-section" data-reveal>
           <div className="cs-cta-box">
             <h2>Ready to modernize classroom attendance with human oversight?</h2>
             <p>

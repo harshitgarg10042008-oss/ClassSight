@@ -15,9 +15,9 @@ await context.route('http://localhost:8080/api/analytics', async (route) => {
 const loginResponse = await fetch('http://127.0.0.1:8080/auth/login', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ usernameOrEmail: 'teacher', password: 'teacher123' }),
+  body: JSON.stringify({ usernameOrEmail: process.env.ROUTE_SMOKE_USER || '', password: process.env.ROUTE_SMOKE_PASSWORD || '' }),
 });
-assert.equal(loginResponse.status, 200, 'teacher login API');
+assert.equal(loginResponse.status, 200, 'login API');
 const loginBody = await loginResponse.json();
 await context.addInitScript((token) => {
   window.localStorage.setItem('classsight_token', token);
@@ -25,8 +25,8 @@ await context.addInitScript((token) => {
 const login = await context.newPage();
 await login.goto('http://localhost:3000/app', { waitUntil: 'networkidle' });
 if (await login.locator('.login-card').count()) {
-  await login.locator("input:not([type]), input[type='text']").first().fill('teacher');
-  await login.locator("input[type='password']").fill('teacher123');
+  await login.locator("input:not([type]), input[type='text']").first().fill(process.env.ROUTE_SMOKE_USER || '');
+  await login.locator("input[type='password']").fill(process.env.ROUTE_SMOKE_PASSWORD || '');
   await login.locator('button.login-btn').click();
   await login.waitForTimeout(1200);
 }

@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {
+  PRICING_BANDS,
+  DURATION_MULTIPLIERS,
+  PILOT_RULES,
+  SERVICE_FEES,
+  calculateLockedQuote,
+} from '../config/pricing.ts';
 
 const source = readFileSync('../backend-spring/src/main/resources/plans.yml', 'utf8').replace(/\r\n/g, '\n');
 assert.match(source, /^version:\s*1/m);
@@ -39,7 +46,6 @@ function price(key, period) {
   return Number(entry[1]);
 }
 
-// Canonical monthly price matrix (INR, "up to N students").
 const EXPECTED_BUNDLES = [
   [100, 1999, 2999, 3999],
   [300, 2999, 4499, 5999],
@@ -67,7 +73,6 @@ assert.ok(advanced.includes('FT20'));
 assert.equal(limit('essential', 'students'), 500);
 assert.equal(limit('pro', 'monthlyCaptures'), 10000);
 assert.equal(limit('advanced', 'students'), null);
-// plans.*.prices mirror the smallest band (100 students).
 assert.equal(price('essential', 'monthly'), 1999);
 assert.equal(price('pro', 'monthly'), 2999);
 assert.equal(price('advanced', 'monthly'), 3999);
@@ -75,17 +80,49 @@ assert.equal(price('essential', 'yearly'), 21599);
 assert.equal(price('pro', 'yearly'), 32399);
 assert.equal(price('advanced', 'yearly'), 43199);
 
-// billing.bundles must equal the canonical matrix exactly.
 const bundlesBlock = source.match(/bundles:\n((?:    - bandStudents:[\s\S]*?)(?=  durations:))/);
 assert.ok(bundlesBlock, 'billing.bundles block missing');
 const bundleRows = [...bundlesBlock[1].matchAll(/- bandStudents: (\d+)\n\s+essential: (\d+)\n\s+pro: (\d+)\n\s+advanced: (\d+)/g)]
   .map((m) => m.slice(1).map(Number));
 assert.deepEqual(bundleRows, EXPECTED_BUNDLES, 'billing.bundles drifted from canonical matrix');
 
-// No legacy discounts anywhere in the file.
+// Verify frontend/config/pricing.ts matches plans.yml for EVERY band, plan, and duration (incl. rounding rule).
+const durationsBlock = source.match(/durations:\n((?:    - months:[\s\S]*?)(?=  extraStudentMultiplier:))/);
+assert.ok(durationsBlock, 'durations block missing');
+const durationRows = [...durationsBlock[1].matchAll(/- months: (\d+)\n\s+multiplier: ([0-9.]+)/g)]
+  .map((m) => [Number(m[1]), Number(m[2])]);
+
+assert.equal(PRICING_BANDS.length, bundleRows.length, 'PRICING_BANDS length mismatch');
+for (let i = 0; i < bundleRows.length; i++) {
+  const [bandStudents, essPrice, proPrice, advPrice] = bundleRows[i];
+  const cfg = PRICING_BANDS[i];
+  assert.deepEqual(
+    [cfg.bandStudents, cfg.essential, cfg.pro, cfg.advanced],
+    [bandStudents, essPrice, proPrice, advPrice],
+    `band ${bandStudents} mismatch in config/pricing.ts`
+  );
+
+  for (const [months, multiplier] of durationRows) {
+    assert.equal(DURATION_MULTIPLIERS[months], multiplier, `multiplier mismatch for ${months}m`);
+    for (const [planKey, monthly] of [['essential', essPrice], ['pro', proPrice], ['advanced', advPrice]]) {
+      const expectedTotal = months === 1 ? monthly : Math.ceil((monthly * months * multiplier) / 100) * 100 - 1;
+      const quote = calculateLockedQuote({ plan: planKey, students: bandStudents, months });
+      assert.equal(quote.totalRupees, expectedTotal, `${planKey} ${bandStudents} ${months}m total mismatch`);
+      assert.equal(quote.monthlyBandRupees, monthly);
+      assert.equal(quote.customQuote, false);
+    }
+  }
+}
+
+// Custom quote above 50,000
+assert.equal(calculateLockedQuote({ plan: 'pro', students: 50001, months: 1 }).customQuote, true);
+assert.equal(PILOT_RULES.freeDays, 14);
+assert.equal(SERVICE_FEES.setupHelp, 5000);
+assert.equal(SERVICE_FEES.trainingPerSession, 2000);
+
 for (const banned of ['founding', 'publicRural', 'referralPercent', 'quarterlyDiscountPercent',
   'semesterDiscountPercent', 'yearlyDiscountPercent', 'flexibleMultiplier']) {
   assert.ok(!source.includes(banned), `removed discount/config key still present: ${banned}`);
 }
 
-console.log('Canonical plans.yml contract passed: 29 features, limits, entitlements, and price matrix.');
+console.log('Canonical plans.yml + config/pricing.ts contract passed: 29 features, 10 bands x 3 plans x 4 durations verified.');

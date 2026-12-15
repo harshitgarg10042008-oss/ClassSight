@@ -7,6 +7,8 @@ import { ThemeToggle } from '../ui/ThemeToggle';
 import { LanguageSwitch } from '../ui/ToolsAndBadges';
 import { Logo } from '../brand/Logo';
 import { useI18n } from '@/lib/i18n';
+import { PublicEffects } from '../public/PublicEffects';
+import { CloseIcon } from '../ui/Icons';
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const { t } = useI18n();
@@ -15,6 +17,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="cs-public-shell">
+      <PublicEffects />
       {/* Sticky Header */}
       <header className="cs-public-header">
         <div className="cs-public-nav-container">
@@ -81,7 +84,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
               aria-label={mobileMenuOpen ? t('pubMenuClose') : t('pubMenuOpen')}
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? '✕' : '☰'}
+              {mobileMenuOpen ? <CloseIcon size={18} /> : (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              )}
             </button>
           </div>
         </div>

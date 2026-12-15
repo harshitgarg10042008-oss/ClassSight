@@ -25,19 +25,53 @@ export function Tabs({
   className = '',
   variant = 'underline',
 }: TabsProps) {
+  const btnRefs = React.useRef<(HTMLButtonElement | null)[]>([]);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
+    const count = tabs.length;
+    if (!count) return;
+    let next = idx;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      next = (idx + 1) % count;
+      while (tabs[next]?.disabled && next !== idx) next = (next + 1) % count;
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      next = (idx - 1 + count) % count;
+      while (tabs[next]?.disabled && next !== idx) next = (next - 1 + count) % count;
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      next = 0;
+      while (tabs[next]?.disabled && next < count - 1) next++;
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      next = count - 1;
+      while (tabs[next]?.disabled && next > 0) next--;
+    } else {
+      return;
+    }
+    if (!tabs[next]?.disabled) {
+      btnRefs.current[next]?.focus();
+      onChange(tabs[next].id);
+    }
+  }
+
   return (
     <div className={`cs-tabs cs-tabs-${variant} ${className}`} role="tablist">
-      {tabs.map((tab) => {
+      {tabs.map((tab, idx) => {
         const isActive = tab.id === activeId;
         return (
           <button
             key={tab.id}
+            ref={(el) => { btnRefs.current[idx] = el; }}
             role="tab"
             type="button"
             aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
             disabled={tab.disabled}
             className={`cs-tab-btn ${isActive ? 'is-active' : ''}`}
             onClick={() => onChange(tab.id)}
+            onKeyDown={(e) => onKeyDown(e, idx)}
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && (
