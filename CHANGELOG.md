@@ -5,6 +5,23 @@ All notable changes to the ClassSight project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.8.0-beta.1] - 2026-12-15
+
+### Added
+- **Platform Owner Console** (`/owner`): separate console with its own layout, sidebar and pages — Overview, Institutions (filters + detail), Plans & payments, Faculty & students counts, Pilots, Profit, Usage & health, Audit log, Support. Owner-only `/api/owner/**` endpoints with role checks, pagination, and no student photos, face data, embeddings or names in responses. Teachers/admins opening `/owner/*` get a friendly "Not allowed" page; owners opening `/app/*` are redirected to `/owner`.
+- **Hindi i18n coverage**: ~615-key en/hi dictionary with a build-time parity gate (`scripts/check-i18n.mjs`, fails the build on missing/empty keys). Wired into AppShell, command palette, auth pages, owner console, public chrome, errors, toasts and empty states. English fallback for missing keys; "Partial" badge now reflects real coverage.
+- **Split auth layout**: shared left-form/right-context-panel design for login and sign-up with headline, benefits, fake P/A/L sample sheet and pilot line; context panel hidden below 1024px.
+- **Optional 3D scene** (`three@0.180.0`, pinned): decorative floating glass attendance sheet with P/A/L marks, emerald scan lines and particles on home, login and sign-up only. Lazy-loaded after idle, static SVG fallback (no WebGL / reduced-motion / save-data / low-memory / error), pauses when hidden or off-screen, full disposal, pixel ratio ≤ 2. Toggle: `NEXT_PUBLIC_ENABLE_3D`.
+
+### Fixed
+- **Logo contrast**: `tone="auto"` wordmark no longer renders white-on-white in the light theme; icon tile uses theme-safe ink colors.
+- **Signup stepper**: 5-step bar stays inside the card from 320px up; compact labels, no stray overflow.
+- **Home page claims**: removed unmeasured marketing claims; audience tabs show equal columns, balanced headings, strong tab contrast, and sample cards built only from true-by-design facts.
+- **Workspace errors**: friendly error state with navigation instead of bare "Forbidden" text.
+
+### Tests
+- New permanent Playwright suites: `test_auth_split_layout.py` (6 widths × 2 themes × 2 langs), `test_scene3d.py` (fallbacks, pause/resume, chunk budget, TTI), plus existing public-layout and signup/2FA flows.
+
 ## [v0.4.0] - 2026-11-10
 
 ### Added
