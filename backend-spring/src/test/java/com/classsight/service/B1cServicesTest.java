@@ -174,6 +174,34 @@ class B1cServicesTest {
     }
 
     @Test
+    void signupSameNameDifferentEmailCreatesAccountWithSuffixedUsername() {
+        SignupService service = new SignupService(
+                tenantRepository, userRepository, verificationTokenRepository,
+                emailOutboxService, authEventService, passwordUpgradeService,
+                transactionManager, clock);
+
+        when(userRepository.findByEmail("second@school.edu")).thenReturn(Optional.empty());
+        // Base username "same-name" is taken by an unrelated account; suffix must be used.
+        when(userRepository.existsByUsername("same-name")).thenReturn(true);
+        when(userRepository.existsByUsername("same-name-1")).thenReturn(false);
+
+        Tenant tenant = new Tenant();
+        tenant.setId(56L);
+        tenant.setName("Second Inst");
+        tenant.setSlug("second-inst-xyz");
+        tenant.setStatus(Tenant.TenantStatus.ACTIVE);
+        when(tenantRepository.saveAndFlush(any(Tenant.class))).thenReturn(tenant);
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SignupService.SignupResult result = service.signup(
+                "Second Inst", "Same Name", "second@school.edu", "SecondStrong1!", "1.2.3.4", "UA");
+
+        assertEquals(SignupService.SignupKind.CREATED, result.kind());
+        verify(userRepository).save(argThat(u -> "same-name-1".equals(u.getUsername())));
+        verify(emailOutboxService).enqueue(eq(56L), eq("second@school.edu"), eq("verification"), anyMap(), any());
+    }
+
+    @Test
     void signupRejectsWeakPassword() {
         SignupService service = new SignupService(
                 tenantRepository, userRepository, verificationTokenRepository,

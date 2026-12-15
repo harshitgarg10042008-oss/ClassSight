@@ -242,7 +242,7 @@ public class AuthController {
     @PostMapping("/2fa/setup")
     public ResponseEntity<?> startTwoFactorSetup(@Valid @RequestBody TwoFactorSetupRequest body) {
         Optional<User> userOpt = twoFactorService.userForLoginChallenge(body.challengeToken());
-        if (userOpt.isEmpty() || userOpt.get().getRole() != User.Role.PLATFORM_OWNER) {
+        if (userOpt.isEmpty() || !twoFactorService.isRequired(userOpt.get())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
         }
         TwoFactorService.Enrollment enrollment = twoFactorService.startEnrollment(userOpt.get());
@@ -256,7 +256,7 @@ public class AuthController {
         String ip = clientIpResolver.resolve(request);
         String userAgent = request.getHeader("User-Agent");
         Optional<User> userOpt = twoFactorService.userForLoginChallenge(body.challengeToken());
-        if (userOpt.isEmpty() || userOpt.get().getRole() != User.Role.PLATFORM_OWNER) {
+        if (userOpt.isEmpty() || !twoFactorService.isRequired(userOpt.get())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(GENERIC_LOGIN_ERROR);
         }
         User user = userOpt.get();

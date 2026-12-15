@@ -90,17 +90,13 @@ public class SignupService {
         String normName = adminName == null ? "" : adminName.trim();
         String normInstitution = institutionName == null ? "" : institutionName.trim();
 
+        // Dedupe is by email only. Usernames are name-derived, so two different
+        // people can share a name; allocateUsername() suffixes collisions instead
+        // of silently treating the second signup as a duplicate.
         Optional<User> existingByEmail = userRepository.findByEmail(normEmail);
-        Optional<User> existingByUsername = Optional.empty();
-        if (existingByEmail.isEmpty()) {
-            // The signup username is derived deterministically; if that exact username
-            // is already taken we treat it as a duplicate (spec: duplicate username is
-            // not revealed — an account-exists notice goes to the existing address).
-            existingByUsername = userRepository.findByUsername(usernameBase(normName, normEmail));
-        }
 
-        if (existingByEmail.isPresent() || existingByUsername.isPresent()) {
-            User existing = existingByEmail.orElseGet(existingByUsername::get);
+        if (existingByEmail.isPresent()) {
+            User existing = existingByEmail.get();
             // Timing parity with the success path (which performs a real BCrypt encode).
             passwordUpgradeService.runDummyMatch(password);
             emailOutboxService.enqueue(existing.getTenantId(), existing.getEmail(), "account-exists",
