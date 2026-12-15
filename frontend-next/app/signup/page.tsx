@@ -49,6 +49,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell
+      centered
       badge="Onboarding Wizard"
       title="Create your institution account"
       subtitle="Set up faculty-in-the-loop classroom attendance for your department."

@@ -58,6 +58,7 @@ export const routes: Route[] = [
   { path: '/changelog', purpose: 'Changelog', kind: 'STATIC' },
   { path: '/sitemap', purpose: 'Human sitemap', kind: 'STATIC' },
   { path: '/privacy', purpose: 'Privacy draft', kind: 'STATIC' },
+  { path: '/data-deletion', purpose: 'Data deletion request info', kind: 'STATIC' },
   { path: '/terms', purpose: 'Terms draft', kind: 'STATIC' },
   { path: '/cookies', purpose: 'Cookies draft', kind: 'STATIC' },
   { path: '/dpa', purpose: 'DPA draft', kind: 'STATIC' },

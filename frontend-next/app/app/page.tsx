@@ -138,6 +138,9 @@ function friendlyError(raw: string): string {
     break;
   }
   const lower = value.toLowerCase();
+  if (value.includes('"PLAN_FEATURE"')) return 'This feature is not included in your current plan. Upgrade in Plan and billing to use it.';
+  if (value.includes('"PLAN_LIMIT"')) return 'Plan limit reached. Upgrade your plan in Plan and billing to continue.';
+  if (value.includes('"BILLING_READ_ONLY"')) return 'Your subscription is past due. Update billing to restore access.';
   if (lower.includes('no face')) return 'No face found. Move closer and face the camera.';
   if (lower.includes('multiple') && lower.includes('face')) return 'More than one face found. Capture one student at a time.';
   if (lower.includes('camera') && lower.includes('busy')) return 'Camera is busy in another app or browser tab. Close it and try again.';

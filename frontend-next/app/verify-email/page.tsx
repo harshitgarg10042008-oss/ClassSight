@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/shell/AuthShell';
@@ -20,9 +20,11 @@ function VerifyEmailContent() {
   const [resendBusy, setResendBusy] = useState(false);
   const [resendDone, setResendDone] = useState(false);
   const [error, setError] = useState('');
+  const started = useRef(false);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || started.current) return;
+    started.current = true;
     let active = true;
     api.verifyEmail(token)
       .then(() => { if (active) setState('verified'); })

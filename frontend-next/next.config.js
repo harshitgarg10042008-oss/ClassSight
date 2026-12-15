@@ -1,3 +1,11 @@
+const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || '';
+let apiOrigin = '';
+try {
+  if (apiBaseUrl) apiOrigin = new URL(apiBaseUrl).origin;
+} catch {
+  apiOrigin = '';
+}
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -7,7 +15,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
-      "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
+      `connect-src 'self' ${apiOrigin} https://api.razorpay.com https://lumberjack.razorpay.com`.replace(/\s+/g, ' ').trim(),
       "frame-src https://api.razorpay.com https://checkout.razorpay.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",

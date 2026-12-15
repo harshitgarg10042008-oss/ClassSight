@@ -13,15 +13,17 @@ export function AuthShell({
   title,
   subtitle,
   footerLink,
+  centered = false,
 }: {
   children: React.ReactNode;
   badge?: string;
   title: string;
   subtitle?: string;
   footerLink?: { text: string; href: string; actionText: string };
+  centered?: boolean;
 }) {
   return (
-    <div className="cs-auth-shell">
+    <div className={centered ? 'cs-auth-shell cs-auth-shell--centered' : 'cs-auth-shell'}>
       {/* Brand Panel (Left) */}
       <aside className="cs-auth-brand-panel">
         <div className="cs-auth-brand-header">
@@ -64,6 +66,17 @@ export function AuthShell({
 
       {/* Form Panel (Right) */}
       <main id="main-content" className="cs-auth-form-panel">
+        {centered && (
+          <div className="cs-auth-centered-bar">
+            <Link href="/" className="cs-brand-link" aria-label="ClassSight Home">
+              <Logo variant="lockup" tone="auto" size={28} decorative />
+            </Link>
+            <div className="cs-auth-theme-tools">
+              <LanguageSwitch />
+              <ThemeToggle />
+            </div>
+          </div>
+        )}
         <div className="cs-auth-card-container">
           <div className="cs-auth-card-header">
             <span className="cs-eyebrow">{badge}</span>

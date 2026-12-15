@@ -57,7 +57,7 @@ export default function TwoFactorSetupPage() {
         } catch { /* optional browser storage */ }
         return;
       }
-      window.location.assign('/owner');
+      window.location.assign(auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Verification failed. Try again.');
     } finally {
@@ -66,7 +66,10 @@ export default function TwoFactorSetupPage() {
   }
 
   function finish() {
-    window.location.assign('/owner');
+    // Role is stored during confirm; default to the staff workspace.
+    let role = '';
+    try { role = localStorage.getItem('classsight_role') || ''; } catch { /* optional */ }
+    window.location.assign(role === 'PLATFORM_OWNER' ? '/owner' : '/app');
   }
 
   if (recoveryCodes) {

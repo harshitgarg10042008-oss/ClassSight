@@ -333,6 +333,12 @@ function normalizedApiError(status:number, raw:string): string {
   if(payload?.code==='CONSENT_REQUIRED'||lower.includes('consent'))return 'Biometric consent is required before saving face data.';
   if(payload?.code==='REFRESH_RACE')return 'Session refresh is already in progress. Please retry.';
   if(payload?.code==='DUPLICATE_ROLL_NUMBER'||status===409)return 'A student with this roll number already exists in the roster.';
+  if(lower.includes('password does not meet the policy')){
+    if(lower.includes('too_short'))return 'Password must be at least 10 characters.';
+    if(lower.includes('common_password'))return 'That password is too common. Choose a less guessable one.';
+    if(lower.includes('matches_email')||lower.includes('matches_username'))return 'Password must not match your email or username.';
+    return 'Password does not meet the security policy.';
+  }
   if(lower.includes('no face')||lower.includes('no human face'))return 'No face found. Reposition the camera and try again.';
   if(lower.includes('multiple face'))return 'Multiple faces were detected. Use Quick Class Enrollment or capture one student at a time.';
   if(lower.includes('class')&&lower.includes('required'))return 'Choose a class and subject before capturing or enrolling.';

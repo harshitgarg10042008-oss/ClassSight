@@ -1486,11 +1486,15 @@
 .cs-auth-form-panel {
   background-color: var(--paper);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 40px 24px;
+  min-width: 0;
 }
 .cs-auth-card-container {
   width: min(440px, 100%);
+  max-width: 100%;
+  min-width: 0;
   background-color: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -1523,6 +1527,32 @@
   color: var(--lagoon-600);
   font-weight: 600;
   text-decoration: none;
+}
+
+/* Centered single-card auth layout (signup and similar flows) */
+.cs-auth-shell--centered {
+  display: block;
+}
+.cs-auth-shell--centered .cs-auth-brand-panel {
+  display: none;
+}
+.cs-auth-shell--centered .cs-auth-form-panel {
+  min-height: 100vh;
+  padding: 48px 16px;
+}
+.cs-auth-shell--centered .cs-auth-card-container {
+  width: min(520px, 100%);
+}
+.cs-auth-centered-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(520px, 100%);
+  margin: 0 auto 20px;
+}
+.cs-auth-centered-bar .cs-auth-theme-tools {
+  display: flex;
+  gap: 8px;
 }
 
 /* ── Layout Shells: AppShell ─────────────────────────────────── */
@@ -2240,6 +2270,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.cs-browser-address-bar > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :root.dark .cs-browser-address-bar,
@@ -4046,6 +4082,23 @@
 
 .cs-required-mark {
   color: var(--coral-500) !important;
+}
+
+@media (max-width: 640px) {
+  .cs-stepper-list {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .cs-step-item {
+    flex: 0 0 auto;
+  }
+  .cs-step-line {
+    display: none;
+  }
+  .cs-step-button {
+    gap: 6px;
+    padding: 4px;
+  }
 }
 
 /* 480px responsive constraints for auth & forms */
