@@ -2,6 +2,25 @@
 
 import React, { useId } from 'react';
 
+// ─── Shared FieldLabel ────────────────────────────────────────────────────────
+export function FieldLabel({
+  htmlFor,
+  label,
+  required,
+}: {
+  htmlFor: string;
+  label?: React.ReactNode;
+  required?: boolean;
+}) {
+  if (!label) return null;
+  return (
+    <label htmlFor={htmlFor} className="cs-label">
+      <span className="cs-label-text">{label}</span>
+      {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
+    </label>
+  );
+}
+
 // ─── Input ────────────────────────────────────────────────────────────────────
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -29,11 +48,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
 
   return (
     <div className={`cs-form-field ${error ? 'has-error' : ''}`}>
-      {label && (
-        <label htmlFor={id} className="cs-label">
-          {label} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
-        </label>
-      )}
+      <FieldLabel htmlFor={id} label={label} required={required} />
       <div className="cs-input-wrapper">
         {leftAddon && <span className="cs-addon cs-addon-left">{leftAddon}</span>}
         <input
@@ -78,11 +93,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(({
 
   return (
     <div className={`cs-form-field ${error ? 'has-error' : ''}`}>
-      {label && (
-        <label htmlFor={id} className="cs-label">
-          {label} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
-        </label>
-      )}
+      <FieldLabel htmlFor={id} label={label} required={required} />
       <textarea
         ref={ref}
         id={id}
@@ -132,11 +143,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(({
 
   return (
     <div className={`cs-form-field ${error ? 'has-error' : ''}`}>
-      {label && (
-        <label htmlFor={id} className="cs-label">
-          {label} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
-        </label>
-      )}
+      <FieldLabel htmlFor={id} label={label} required={required} />
       <div className="cs-select-wrapper">
         <select
           ref={ref}

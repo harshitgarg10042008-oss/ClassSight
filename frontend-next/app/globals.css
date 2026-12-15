@@ -643,7 +643,7 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow
 .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
 
-label, .form-label {
+label:not(.cs-label), .form-label {
   display: grid;
   gap: 7px;
   font-size: 12px;

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { LanguageSwitch } from '../ui/ToolsAndBadges';
@@ -8,10 +8,12 @@ import { Logo } from '../brand/Logo';
 import { useI18n } from '@/lib/i18n';
 import Scene3D from '../three/Scene3D';
 
+type Mark = 'P' | 'A' | 'L';
+const NEXT_MARK: Record<Mark, Mark> = { P: 'A', A: 'L', L: 'P' };
+
 /**
- * Shared split auth layout: form on the left, context panel on the right.
- * The context panel is hidden below tablet width (see components.css
- * @media max-width:1024px) and the form goes full width.
+ * Shared split auth layout: form on the left, sticky context panel on the right.
+ * Context panel is hidden below 1024px; on desktop (/signup) right panel stays sticky at 100dvh.
  */
 export function AuthShell({
   children,
@@ -29,13 +31,26 @@ export function AuthShell({
   const { t } = useI18n();
   const resolvedBadge = badge ?? t('authEyebrow');
 
-  // Fake sample sheet — no real faces, names or photos.
-  const sampleRows: { name: string; marks: ('P' | 'A' | 'L')[] }[] = [
+  const [sampleRows, setSampleRows] = useState<{ name: string; marks: Mark[] }[]>([
     { name: 'Student A', marks: ['P', 'P', 'P'] },
     { name: 'Student B', marks: ['P', 'A', 'P'] },
     { name: 'Student C', marks: ['P', 'L', 'P'] },
-  ];
-  const markLabel = { P: t('authSheetMarkP'), A: t('authSheetMarkA'), L: t('authSheetMarkL') };
+  ]);
+  const markLabel: Record<Mark, string> = {
+    P: t('authSheetMarkP'),
+    A: t('authSheetMarkA'),
+    L: t('authSheetMarkL'),
+  };
+
+  function cycleCell(rowIdx: number, colIdx: number) {
+    setSampleRows((rows) =>
+      rows.map((r, rI) =>
+        rI !== rowIdx
+          ? r
+          : { ...r, marks: r.marks.map((m, cI) => (cI === colIdx ? NEXT_MARK[m] : m)) }
+      )
+    );
+  }
 
   return (
     <div className="cs-auth-shell">
@@ -78,7 +93,7 @@ export function AuthShell({
         <p className="cs-auth-mobile-tagline">{t('authFormTagline')}</p>
       </main>
 
-      {/* Context Panel (Right) — hidden below tablet width */}
+      {/* Context Panel (Right) — sticky 100dvh on desktop, hidden below 1024px */}
       <aside className="cs-auth-brand-panel">
         <div className="cs-auth-scene3d" aria-hidden="true">
           <Scene3D />
@@ -110,12 +125,19 @@ export function AuthShell({
                 </tr>
               </thead>
               <tbody>
-                {sampleRows.map((row) => (
+                {sampleRows.map((row, rIdx) => (
                   <tr key={row.name}>
                     <td>{row.name}</td>
-                    {row.marks.map((m, i) => (
-                      <td key={i} className={m === 'P' ? 'cs-sheet-p' : m === 'A' ? 'cs-sheet-a' : 'cs-sheet-l'}>
-                        {markLabel[m]}
+                    {row.marks.map((m, cIdx) => (
+                      <td key={cIdx} className={m === 'P' ? 'cs-sheet-p' : m === 'A' ? 'cs-sheet-a' : 'cs-sheet-l'}>
+                        <button
+                          type="button"
+                          className="cs-sheet-cell-btn"
+                          onClick={() => cycleCell(rIdx, cIdx)}
+                          aria-label={`${row.name} period ${cIdx + 1}: ${markLabel[m]}`}
+                        >
+                          {markLabel[m]}
+                        </button>
                       </td>
                     ))}
                   </tr>

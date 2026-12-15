@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { FieldLabel } from './FormControls';
 
 export interface PasswordInputProps {
   id: string;
@@ -72,11 +73,7 @@ export function PasswordInput({
   return (
     <div className={`cs-form-field ${error ? 'has-error' : ''} ${className}`}>
       <div className="cs-label-row">
-        {(label ?? t('pwLabel')) && (
-          <label htmlFor={id} className="cs-label">
-            {label ?? t('pwLabel')} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
-          </label>
-        )}
+        <FieldLabel htmlFor={id} label={label ?? t('pwLabel')} required={required} />
       </div>
 
       <div className="cs-password-wrapper">

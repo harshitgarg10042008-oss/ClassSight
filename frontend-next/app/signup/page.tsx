@@ -9,6 +9,7 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Stepper } from '@/components/ui/NavigationAndFeedback';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { CheckIcon } from '@/components/ui/Icons';
 import { useI18n } from '@/lib/i18n';
 
 export default function SignupPage() {
@@ -224,7 +225,9 @@ export default function SignupPage() {
 
         {step === 4 && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '36px', marginBottom: '12px' }}>📋</div>
+            <div style={{ display: 'inline-flex', padding: 10, borderRadius: 999, background: 'var(--success-bg)', color: 'var(--primary, #047857)', marginBottom: 12 }} aria-hidden="true">
+              <CheckIcon size={24} />
+            </div>
             <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('signupCheckEmail')}</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
               {t('signupVerifySent', { email })}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { LockIcon } from '@/components/ui/Icons';
 import { useI18n } from '@/lib/i18n';
 
 function ResetPasswordContent() {
@@ -55,7 +56,9 @@ function ResetPasswordContent() {
       <div style={{ marginTop: '20px' }}>
         {done ? (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔒</div>
+            <div style={{ display: 'inline-flex', padding: 10, borderRadius: 999, background: 'var(--success-bg)', color: 'var(--primary, #047857)', marginBottom: 12 }} aria-hidden="true">
+              <LockIcon size={24} />
+            </div>
             <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('rpUpdated')}</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
               {t('rpUpdatedBody')}
