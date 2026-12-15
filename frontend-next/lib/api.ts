@@ -1348,6 +1348,60 @@ export class ApiClient {
     if (!res.ok) throw new Error(`Export failed (${res.status})`);
     return res.blob();
   }
+
+  async ownerProfitReport(params: { month?: string; from?: string; to?: string }): Promise<any> {
+    const qs = new URLSearchParams();
+    if (params.month) qs.set('month', params.month);
+    if (params.from) qs.set('from', params.from);
+    if (params.to) qs.set('to', params.to);
+    return this.ownerJson(`/api/owner/profit?${qs}`);
+  }
+
+  async ownerProfitSaveSettings(feePct: number, feeGstPct: number): Promise<any> {
+    return this.ownerJson('/api/owner/profit/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feePct, feeGstPct }),
+    });
+  }
+
+  async ownerProfitCosts(): Promise<any[]> {
+    return this.ownerJson('/api/owner/profit/costs');
+  }
+
+  async ownerProfitAddCost(body: any): Promise<any> {
+    return this.ownerJson('/api/owner/profit/costs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async ownerProfitUpdateCost(id: number, body: any): Promise<any> {
+    return this.ownerJson(`/api/owner/profit/costs/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async ownerProfitDeleteCost(id: number): Promise<any> {
+    return this.ownerJson(`/api/owner/profit/costs/${id}`, { method: 'DELETE' });
+  }
+
+  async ownerProfitAddExamples(): Promise<any[]> {
+    return this.ownerJson('/api/owner/profit/costs/examples', { method: 'POST' });
+  }
+
+  async ownerProfitExportCsv(params: { month?: string; from?: string; to?: string }): Promise<Blob> {
+    const qs = new URLSearchParams();
+    if (params.month) qs.set('month', params.month);
+    if (params.from) qs.set('from', params.from);
+    if (params.to) qs.set('to', params.to);
+    const res = await this.rawFetch(`/api/owner/profit/export.csv?${qs}`);
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    return res.blob();
+  }
 }
 
 // Singleton instance
