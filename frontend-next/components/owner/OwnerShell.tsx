@@ -24,6 +24,7 @@ import {
   LockIcon,
   SignOutIcon,
   ChevronDownIcon,
+  TrashIcon,
 } from '../ui/Icons';
 
 type TranslationKey = keyof typeof translations.en;
@@ -33,10 +34,12 @@ const PLATFORM_NAV: { href: string; labelKey: TranslationKey; icon: React.Compon
   { href: '/owner/institutions', labelKey: 'ocNavInstitutions', icon: SessionsIcon },
   { href: '/owner/payments', labelKey: 'ocNavPayments', icon: ReportsIcon },
   { href: '/owner/faculty-students', labelKey: 'ocNavFacultyStudents', icon: StudentsIcon },
+  { href: '/owner/users', labelKey: 'ocNavUsers', icon: EnrollIcon },
   { href: '/owner/pilots', labelKey: 'ocNavPilots', icon: EnrollIcon },
   { href: '/owner/profit', labelKey: 'ocNavProfit', icon: AnalyticsIcon },
   { href: '/owner/usage', labelKey: 'ocNavUsage', icon: RiskIcon },
   { href: '/owner/audit', labelKey: 'ocNavAudit', icon: ReportsIcon },
+  { href: '/owner/trash', labelKey: 'ocNavTrash', icon: TrashIcon },
   { href: '/owner/support', labelKey: 'ocNavSupport', icon: BellIcon },
 ];
 
@@ -67,7 +70,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   const [paletteQuery, setPaletteQuery] = useState('');
   const [paletteIdx, setPaletteIdx] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [toasts, setToasts] = useState<{ id: number; message: string; tone: 'ok' | 'error' }[]>([]);
+  const [toasts, setToasts] = useState<{ id: number; message: string; tone: 'ok' | 'error'; action?: { label: string; onClick: () => void } }[]>([]);
   const menuRef = useRef<HTMLDivElement>(null);
   const paletteInputRef = useRef<HTMLInputElement>(null);
 
@@ -82,13 +85,13 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     function onToast(e: Event) {
-      const detail = (e as CustomEvent<{ message: string; tone?: 'ok' | 'error' }>).detail;
+      const detail = (e as CustomEvent<{ message: string; tone?: 'ok' | 'error'; action?: { label: string; onClick: () => void } }>).detail;
       if (!detail?.message) return;
       const id = Date.now() + Math.random();
-      setToasts((prev) => [...prev.slice(-3), { id, message: detail.message, tone: detail.tone || 'ok' }]);
+      setToasts((prev) => [...prev.slice(-3), { id, message: detail.message, tone: detail.tone || 'ok', action: detail.action }]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 3600);
+      }, 6000);
     }
     window.addEventListener('classsight-owner-toast', onToast);
     return () => window.removeEventListener('classsight-owner-toast', onToast);
@@ -365,7 +368,21 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
         <div className="oc-toast-stack" aria-live="polite">
           {toasts.map((toast) => (
             <div key={toast.id} className={`oc-toast oc-toast-${toast.tone}`}>
-              {toast.message}
+              <div className="oc-toast-row">
+                <span>{toast.message}</span>
+                {toast.action && (
+                  <button
+                    type="button"
+                    className="oc-btn oc-btn-sm"
+                    onClick={() => {
+                      toast.action?.onClick();
+                      setToasts((prev) => prev.filter((item) => item.id !== toast.id));
+                    }}
+                  >
+                    {toast.action.label}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

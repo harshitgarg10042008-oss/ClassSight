@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar, Pager, fmtDateTime, fmtInr, type Page } from '@/components/owner/ownerUi';
+import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 import { useI18n } from '@/lib/i18n';
 
 type Payment = {
@@ -14,6 +15,7 @@ type Payment = {
 export default function OwnerPaymentsPage() {
   const { t } = useI18n();
   const [page, setPage] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const size = 20;
   const { data, loading, error, reload, lastUpdated } = useOwnerData<Page<Payment>>(`/payments?page=${page}&size=${size}`);
 
@@ -32,7 +34,7 @@ export default function OwnerPaymentsPage() {
           <div className="oc-table-wrap">
             <table className="oc-table oc-table-sticky">
               <thead>
-                <tr><th>{t('ocThInstitution')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThPaidAt')}</th><th>{t('ocThMode')}</th></tr>
+                <tr><th>{t('ocThInstitution')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThPaidAt')}</th><th>{t('ocThMode')}</th><th></th></tr>
               </thead>
               <tbody>
                 {data.items.map((p) => (
@@ -44,15 +46,28 @@ export default function OwnerPaymentsPage() {
                     <td><span className={`oc-chip oc-chip-${p.status === 'PAID' ? 'ok' : p.status === 'FAILED' ? 'bad' : 'warn'}`}>{p.status}</span></td>
                     <td>{fmtDateTime(p.paidAt)}</td>
                     <td>{p.mode === 'test' ? t('ocModeTest') : t('ocModeManual')}</td>
+                    <td className="oc-row-actions">
+                      {p.mode === 'test' && (
+                        <button
+                          type="button"
+                          className="oc-btn oc-btn-sm oc-btn-danger-outline"
+                          onClick={() => setDeleteTarget({ entityType: 'PAYMENT', entityId: p.id })}
+                        >
+                          {t('ocDelete')}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
-                {data.items.length === 0 && <tr><td colSpan={7} className="oc-muted">{t('ocNoPaymentsYet')}</td></tr>}
+                {data.items.length === 0 && <tr><td colSpan={8} className="oc-muted">{t('ocNoPaymentsYet')}</td></tr>}
               </tbody>
             </table>
           </div>
           <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />
         </>
       )}
+
+      <OwnerDeleteModal target={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={reload} />
     </div>
   );
 }

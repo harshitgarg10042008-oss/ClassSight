@@ -76,9 +76,14 @@ BEGIN
         DELETE FROM public.join_requests WHERE tenant_id = tid;
         DELETE FROM public.auth_events WHERE tenant_id = tid;
         DELETE FROM public.refresh_tokens WHERE tenant_id = tid;
+        DELETE FROM public.trash_items WHERE tenant_id = tid;
         DELETE FROM public.users WHERE tenant_id = tid;
         DELETE FROM public.tenants WHERE id = tid;
     END LOOP;
+
+    DELETE FROM public.trash_items
+        WHERE display_name LIKE 'RTC_%'
+           OR display_name LIKE '%RTC_%';
 
     DELETE FROM public.email_outbox
         WHERE to_address ILIKE 'rtc_%' OR payload->>'requesterEmail' ILIKE 'rtc_%';

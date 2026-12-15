@@ -17,10 +17,12 @@ OWNER_ROUTES = [
     "/owner/institutions",
     "/owner/payments",
     "/owner/faculty-students",
+    "/owner/users",
     "/owner/pilots",
     "/owner/profit",
     "/owner/usage",
     "/owner/audit",
+    "/owner/trash",
     "/owner/support",
     "/owner/settings",
 ]

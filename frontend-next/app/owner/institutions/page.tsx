@@ -4,6 +4,7 @@ import React, { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
+import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 import { useI18n, translations } from '@/lib/i18n';
 
 type Institution = {
@@ -24,17 +25,20 @@ function InstitutionsContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get('status') || '';
   const initialPlan = searchParams.get('plan') || '';
+  const initialQ = searchParams.get('q') || '';
 
   const [plan, setPlan] = useState(initialPlan);
   const [status, setStatus] = useState(initialStatus);
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [type, setType] = useState('');
-  const [q, setQ] = useState('');
-  const [applied, setApplied] = useState({ plan: initialPlan, status: initialStatus, city: '', state: '', type: '', q: '' });
+  const [q, setQ] = useState(initialQ);
+  const [applied, setApplied] = useState({ plan: initialPlan, status: initialStatus, city: '', state: '', type: '', q: initialQ });
   const [page, setPage] = useState(0);
   const [sortBy, setSortBy] = useState<SortKey>('createdAt');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const size = 20;
 
   const params = new URLSearchParams({ page: String(page), size: String(size) });
@@ -72,6 +76,18 @@ function InstitutionsContent() {
   const ariaSort = (key: SortKey): 'ascending' | 'descending' | 'none' =>
     sortBy === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
 
+  const visibleIds = sortedItems.map((i) => i.id);
+  const allChecked = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+
+  function toggleAll() {
+    if (allChecked) setSelectedIds([]);
+    else setSelectedIds(visibleIds);
+  }
+
+  function toggleOne(id: number) {
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  }
+
   return (
     <div className="oc-page">
       <header className="oc-page-head">
@@ -107,6 +123,24 @@ function InstitutionsContent() {
         <button type="submit" className="oc-btn oc-btn-primary">{t('ocFilter')}</button>
       </form>
 
+      {selectedIds.length > 0 && (
+        <div className="oc-bulk-bar">
+          <strong>{t('ocSelectedCount', { count: selectedIds.length })}</strong>
+          <div className="oc-row-actions">
+            <button type="button" className="oc-btn oc-btn-sm" onClick={() => setSelectedIds([])}>
+              {t('ocClearSelection')}
+            </button>
+            <button
+              type="button"
+              className="oc-btn oc-btn-sm oc-btn-danger"
+              onClick={() => setDeleteTarget({ entityType: 'INSTITUTION', entityIds: selectedIds })}
+            >
+              {t('ocDeleteSelected', { count: selectedIds.length })}
+            </button>
+          </div>
+        </div>
+      )}
+
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
         data.items.length === 0 ? (
           <OwnerEmptyState kind="institutions" />
@@ -116,6 +150,7 @@ function InstitutionsContent() {
               <table className="oc-table oc-table-sticky">
                 <thead>
                   <tr>
+                    <th style={{ width: 36 }}><input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label={t('ocNavInstitutions')} /></th>
                     <th aria-sort={ariaSort('name')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('name')}>{t('ocThInstitution')}{sortArrow('name')}</button></th>
                     <th aria-sort={ariaSort('planKey')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('planKey')}>{t('ocThPlan')}{sortArrow('planKey')}</button></th>
                     <th aria-sort={ariaSort('status')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('status')}>{t('ocThStatus')}{sortArrow('status')}</button></th>
@@ -130,6 +165,7 @@ function InstitutionsContent() {
                 <tbody>
                   {sortedItems.map((i) => (
                     <tr key={i.id}>
+                      <td><input type="checkbox" checked={selectedIds.includes(i.id)} onChange={() => toggleOne(i.id)} aria-label={i.name} /></td>
                       <td><strong>{i.name}</strong><br /><span className="oc-muted">{i.slug}</span></td>
                       <td>{i.planKey}</td>
                       <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_KEYS[i.status] ? t(STATUS_KEYS[i.status]) : i.status}</span></td>
@@ -138,7 +174,16 @@ function InstitutionsContent() {
                       <td>{i.studentCount}</td>
                       <td>{i.facultyCount}</td>
                       <td>{fmtDate(i.createdAt)}</td>
-                      <td className="oc-row-actions"><Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link></td>
+                      <td className="oc-row-actions">
+                        <Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link>
+                        <button
+                          type="button"
+                          className="oc-btn oc-btn-sm oc-btn-danger-outline"
+                          onClick={() => setDeleteTarget({ entityType: 'INSTITUTION', entityId: i.id })}
+                        >
+                          {t('ocDelete')}
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -148,6 +193,12 @@ function InstitutionsContent() {
           </>
         )
       )}
+
+      <OwnerDeleteModal
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={() => { setSelectedIds([]); reload(); }}
+      />
     </div>
   );
 }

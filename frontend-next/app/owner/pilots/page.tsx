@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, fmtDate } from '@/components/owner/ownerUi';
+import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 import { useI18n } from '@/lib/i18n';
 
 type Pilot = { tenantId: number; institutionName: string; slug: string; planKey: string; startedAt: string; daysLeft: number };
@@ -12,6 +13,7 @@ export default function OwnerPilotsPage() {
   const { data, loading, error, reload, lastUpdated } = useOwnerData<Pilot[]>('/pilots');
   const [q, setQ] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   const rows = useMemo(() => {
     const list = (data ?? []).filter((p) =>
@@ -62,7 +64,16 @@ export default function OwnerPilotsPage() {
                     <td>{p.planKey}</td>
                     <td>{fmtDate(p.startedAt)}</td>
                     <td><span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : 'oc-chip-ok'}`}>{t(p.daysLeft === 1 ? 'ocDayCount' : 'ocDaysCount', { count: p.daysLeft })}</span></td>
-                    <td className="oc-row-actions"><Link href={`/owner/institutions/${p.tenantId}`} className="oc-link">{t('ocDetail')}</Link></td>
+                    <td className="oc-row-actions">
+                      <Link href={`/owner/institutions/${p.tenantId}`} className="oc-link">{t('ocDetail')}</Link>
+                      <button
+                        type="button"
+                        className="oc-btn oc-btn-sm oc-btn-danger-outline"
+                        onClick={() => setDeleteTarget({ entityType: 'PILOT', entityId: p.tenantId })}
+                      >
+                        {t('ocDelete')}
+                      </button>
+                    </td>
                   </tr>
                 ))}
                 {rows.length === 0 && <tr><td colSpan={5} className="oc-muted">{t('ocNoPilotsRunning')}</td></tr>}
@@ -71,6 +82,8 @@ export default function OwnerPilotsPage() {
           </div>
         )
       )}
+
+      <OwnerDeleteModal target={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={reload} />
     </div>
   );
 }

@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useOwnerData, OwnerError, OwnerLoading, fmtDate, fmtDateTime, fmtInr } from '@/components/owner/ownerUi';
+import { useParams, useRouter } from 'next/navigation';
+import { useOwnerData, OwnerError, OwnerLoading, fmtDate, fmtDateTime, fmtInr, notifyOwnerToast } from '@/components/owner/ownerUi';
+import { OwnerDeleteModal, downloadInstitutionExport, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
+import { DownloadIcon } from '@/components/ui/Icons';
 import { useI18n } from '@/lib/i18n';
 
 type Detail = {
@@ -18,8 +20,10 @@ type Detail = {
 export default function OwnerInstitutionDetailPage() {
   const { t } = useI18n();
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const id = params?.id ?? '';
   const { data, loading, error, reload } = useOwnerData<Detail>(`/institutions/${encodeURIComponent(id)}`);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   if (error === 'not-allowed') return <OwnerError error={error} />;
   if (error) return <OwnerError error={error} onRetry={reload} />;
@@ -50,6 +54,39 @@ export default function OwnerInstitutionDetailPage() {
           <h1>{data.name}</h1>
           <p className="oc-sub">{data.slug} · {t('ocDetailCounts')}</p>
         </div>
+        <div className="oc-row-actions">
+          <button
+            type="button"
+            className="oc-btn oc-btn-sm"
+            onClick={() => downloadInstitutionExport(data.id).then(() => notifyOwnerToast(t('ocExportDone')))}
+          >
+            <DownloadIcon size={14} />
+            <span>{t('ocExportDataFirst')}</span>
+          </button>
+          <button
+            type="button"
+            className="oc-btn oc-btn-sm oc-btn-danger-outline"
+            onClick={() => setDeleteTarget({ entityType: 'ATTENDANCE', entityId: data.id })}
+          >
+            {t('ocDeleteAttendance')}
+          </button>
+          {data.derivedStatus === 'PILOT' && data.subscription && (
+            <button
+              type="button"
+              className="oc-btn oc-btn-sm oc-btn-danger-outline"
+              onClick={() => setDeleteTarget({ entityType: 'PILOT', entityId: data.id })}
+            >
+              {t('ocDeletePilot')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="oc-btn oc-btn-sm oc-btn-danger"
+            onClick={() => setDeleteTarget({ entityType: 'INSTITUTION', entityId: data.id })}
+          >
+            {t('ocDeleteInstitution')}
+          </button>
+        </div>
       </header>
 
       <section className="oc-panel">
@@ -66,7 +103,7 @@ export default function OwnerInstitutionDetailPage() {
         <div className="oc-table-wrap">
           <table className="oc-table">
             <thead>
-              <tr><th>{t('ocThDate')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThMode')}</th></tr>
+              <tr><th>{t('ocThDate')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThMode')}</th><th></th></tr>
             </thead>
             <tbody>
               {data.payments.map((p) => (
@@ -77,13 +114,36 @@ export default function OwnerInstitutionDetailPage() {
                   <td>{fmtInr(p.amountInr)} {p.currency}</td>
                   <td>{p.status}</td>
                   <td>{p.mode}</td>
+                  <td className="oc-row-actions">
+                    {p.mode === 'test' && (
+                      <button
+                        type="button"
+                        className="oc-btn oc-btn-sm oc-btn-danger-outline"
+                        onClick={() => setDeleteTarget({ entityType: 'PAYMENT', entityId: p.id })}
+                      >
+                        {t('ocDelete')}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
-              {data.payments.length === 0 && <tr><td colSpan={6} className="oc-muted">{t('ocNoPayments')}</td></tr>}
+              {data.payments.length === 0 && <tr><td colSpan={7} className="oc-muted">{t('ocNoPayments')}</td></tr>}
             </tbody>
           </table>
         </div>
       </section>
+
+      <OwnerDeleteModal
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={(res) => {
+          if (deleteTarget?.entityType === 'INSTITUTION' && !res?.restored) {
+            router.push('/owner/institutions');
+          } else {
+            reload();
+          }
+        }}
+      />
     </div>
   );
 }

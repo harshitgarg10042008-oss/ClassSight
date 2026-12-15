@@ -6,10 +6,14 @@ import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { RefreshIcon } from '@/components/ui/Icons';
 
-/** Emit a toast notification inside the owner console. */
-export function notifyOwnerToast(message: string, tone: 'ok' | 'error' = 'ok') {
+/** Emit a toast notification inside the owner console (with optional Undo callback). */
+export function notifyOwnerToast(
+  message: string,
+  tone: 'ok' | 'error' = 'ok',
+  action?: { label: string; onClick: () => void },
+) {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent('classsight-owner-toast', { detail: { message, tone } }));
+  window.dispatchEvent(new CustomEvent('classsight-owner-toast', { detail: { message, tone, action } }));
 }
 
 /** GET helper for /api/owner/** — throws on non-2xx with a friendly message. */

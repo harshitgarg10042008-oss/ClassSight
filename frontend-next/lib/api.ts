@@ -1275,6 +1275,79 @@ export class ApiClient {
   async ownerLoginHistory(): Promise<LoginHistoryResponse> {
     return this.fetch('/api/owner/settings/login-history').then(r => r.json());
   }
+
+  private async ownerJson(path: string, opts: RequestInit = {}): Promise<any> {
+    const res = await this.rawFetch(path, opts);
+    const text = await res.text();
+    let payload: any = {};
+    try { payload = text ? JSON.parse(text) : {}; } catch {}
+    if (!res.ok) {
+      throw new Error(payload?.message || payload?.error || `Request failed (${res.status})`);
+    }
+    return payload;
+  }
+
+  async ownerTrash(status?: string): Promise<{ items: any[] }> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.ownerJson(`/api/owner/trash${qs}`);
+  }
+
+  async ownerTrashPreview(entityType: string, entityId?: number, entityIds?: number[]): Promise<any> {
+    return this.ownerJson('/api/owner/trash/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entityType, entityId, entityIds }),
+    });
+  }
+
+  async ownerTrashSoftDelete(body: {
+    entityType: string;
+    entityId?: number;
+    entityIds?: number[];
+    confirmName: string;
+    password?: string;
+    code?: string;
+  }): Promise<any> {
+    return this.ownerJson('/api/owner/trash', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async ownerTrashUndo(id: number): Promise<any> {
+    return this.ownerJson(`/api/owner/trash/${id}/undo`, { method: 'POST' });
+  }
+
+  async ownerTrashUndoGroup(groupKey: string): Promise<any> {
+    return this.ownerJson(`/api/owner/trash/group/${encodeURIComponent(groupKey)}/undo`, { method: 'POST' });
+  }
+
+  async ownerTrashPurge(id: number, password?: string, code?: string): Promise<any> {
+    return this.ownerJson(`/api/owner/trash/${id}/purge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, code }),
+    });
+  }
+
+  async ownerUsers(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.ownerJson(`/api/owner/users?${qs}`);
+  }
+
+  async ownerStudents(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.ownerJson(`/api/owner/students?${qs}`);
+  }
+
+  async ownerExportInstitution(id: number): Promise<Blob> {
+    const res = await this.rawFetch(`/api/owner/institutions/${encodeURIComponent(String(id))}/export`);
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    return res.blob();
+  }
 }
 
 // Singleton instance
