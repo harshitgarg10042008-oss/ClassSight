@@ -80,8 +80,13 @@ spec:
   template:
     metadata: {labels: {app: postgres}}
     spec:
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: postgres
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: postgres:16-alpine
         ports: [{containerPort: 5432}]
         envFrom: [{secretRef: {name: classsight-secrets}}]
@@ -107,8 +112,13 @@ spec:
   template:
     metadata: {labels: {app: minio}}
     spec:
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: minio
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: minio/minio:latest
         args: [server, /data, --console-address, ':9001']
         ports: [{containerPort: 9000}, {containerPort: 9001}]
@@ -135,8 +145,13 @@ spec:
   template:
     metadata: {labels: {app: rabbitmq}}
     spec:
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: rabbitmq
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: rabbitmq:3-management-alpine
         ports: [{containerPort: 5672}, {containerPort: 15672}]
         envFrom: [{secretRef: {name: classsight-secrets}}]
@@ -160,8 +175,14 @@ spec:
   template:
     metadata: {labels: {app: face-service}}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: face-service
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: classsight-face-service-fastapi:latest
         imagePullPolicy: Never
         ports: [{containerPort: 8000}]
@@ -189,8 +210,14 @@ spec:
   template:
     metadata: {labels: {app: backend-spring}}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: backend-spring
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: classsight-backend-spring:latest
         imagePullPolicy: Never
         ports: [{containerPort: 8080}]
@@ -220,8 +247,14 @@ spec:
   template:
     metadata: {labels: {app: frontend-next}}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
       containers:
       - name: frontend-next
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
         image: classsight-frontend-next:latest
         imagePullPolicy: Never
         ports: [{containerPort: 3000}]

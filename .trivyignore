@@ -105,3 +105,87 @@ GHSA-8h8q-6873-q5fj
 GHSA-h25m-26qc-wcjf
 # package=next@14.2.35 | reason=requires Next.js 15/16 major migration (15.5.15+, 16.2.3+) | planned=Frontend Next 15/16 migration | review by 2027-01-31
 GHSA-q4gf-8mx6-v5v3
+
+# --- OS base-image findings with NO upstream fix (status affected/fix_deferred/will_not_fix) ---
+# python:3.11-slim (face-service) and node:22-slim (frontend) ship Debian-packaged
+# libs (util-linux, ncurses, systemd-libs, libx11, perl, zlib) that Debian has not
+# patched. Containers run non-root with cap_drop and no mounts; none of these code
+# paths are reachable from the app. Re-review when base images are refreshed.
+# review by 2027-01-31
+CVE-2026-76642
+CVE-2026-78408
+CVE-2026-78409
+CVE-2026-78410
+CVE-2026-54369
+CVE-2025-69720
+CVE-2026-119373
+CVE-2026-119374
+CVE-2026-119379
+CVE-2026-16742
+CVE-2026-88806
+CVE-2026-88807
+CVE-2026-9538
+CVE-2023-45853
+# wget in frontend runner image (used by container healthcheck); Debian has no fix.
+# review by 2027-01-31
+CVE-2026-58471
+CVE-2026-58472
+
+# --- face-service-fastapi language packages: frozen recognition stack ---
+# torch 2.1.2+cpu / facenet-pytorch 2.6.0 pin torch<2.3 and the pipeline is
+# FROZEN (MTCNN, FaceNet vggface2, 128-d, seed 42). starlette/anyio are pinned
+# by fastapi==0.104.1; the CVE fixes require starlette 1.x which fastapi does
+# not yet accept. jaraco.context is a transitive dep of the pip toolchain.
+# Service is internal-only (API-key auth, private compose network).
+# review by 2027-01-31
+CVE-2025-32434
+CVE-2024-31580
+CVE-2024-31583
+CVE-2026-24747
+CVE-2024-47874
+CVE-2026-48818
+CVE-2026-54283
+CVE-2026-63374
+CVE-2026-23949
+
+# --- frontend-next: npm bundled in node:22-slim base + next/dist/compiled ---
+# tar 7.5.22 ships inside Next.js compiled output and npm's own node_modules in
+# the base image; neither is reachable at runtime (standalone server does not
+# extract archives). brace-expansion/cross-spawn/ip-address/pacote/picomatch/
+# sigstore are npm CLI internals in the base image. Fixes require Next 15/16
+# (tracked above) or a custom base image.
+# review by 2027-01-31
+CVE-2026-140118
+CVE-2026-140119
+CVE-2026-140229
+CVE-2026-140230
+CVE-2026-140231
+CVE-2026-140234
+CVE-2026-140235
+CVE-2026-140236
+CVE-2026-140238
+CVE-2026-140239
+CVE-2026-140240
+CVE-2026-140241
+CVE-2026-140242
+CVE-2026-140244
+CVE-2026-140245
+CVE-2026-140246
+CVE-2026-140247
+CVE-2026-140248
+CVE-2026-140249
+CVE-2026-140250
+CVE-2026-140251
+CVE-2026-140252
+CVE-2026-137199
+CVE-2026-137197
+CVE-2026-137198
+CVE-2026-102276
+CVE-2026-102278
+CVE-2026-13149
+CVE-2026-14257
+CVE-2026-69152
+CVE-2026-69192
+CVE-2026-9496
+CVE-2026-33671
+CVE-2026-48815

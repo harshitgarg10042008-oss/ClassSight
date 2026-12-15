@@ -1,13 +1,13 @@
 FROM python:3.11-slim
 
 # Install system dependencies for opencv-headless and facenet-pytorch (torch CPU)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends \
     libglib2.0-0 \
     libsm6 \
     libxrender1 \
     libxext6 \
     libgomp1 \
-    wget \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

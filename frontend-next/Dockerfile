@@ -28,6 +28,7 @@ ENV PORT=3000
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends wget \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 1001 nodejs \

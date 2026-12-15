@@ -5,7 +5,8 @@ COPY src ./src
 RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:17-jre-alpine
-RUN apk add --no-cache ffmpeg \
+RUN apk upgrade --no-cache \
+ && apk add --no-cache ffmpeg \
  && addgroup -S -g 10001 app \
  && adduser -S -D -H -u 10001 -G app app
 WORKDIR /app
