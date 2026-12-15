@@ -36,6 +36,16 @@ public class Tenant {
     @Column(name = "require_2fa_for_admin", nullable = false)
     private Boolean requireTwoFactorForAdmin = false;
 
+    /** college | coaching | school — collected at signup, nullable for older tenants. */
+    @Column(name = "institution_type", length = 32)
+    private String institutionType;
+
+    @Column(name = "city", length = 120)
+    private String city;
+
+    @Column(name = "state", length = 120)
+    private String state;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -73,6 +83,15 @@ public class Tenant {
 
     public Boolean getRequireTwoFactorForAdmin() { return requireTwoFactorForAdmin; }
     public void setRequireTwoFactorForAdmin(Boolean requireTwoFactorForAdmin) { this.requireTwoFactorForAdmin = requireTwoFactorForAdmin; }
+
+    public String getInstitutionType() { return institutionType; }
+    public void setInstitutionType(String institutionType) { this.institutionType = institutionType; }
+
+    public String getCity() { return city; }
+    public void setCity(String city) { this.city = city; }
+
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -31,7 +31,10 @@ public class AuthAccountController {
             @NotBlank String institutionName,
             @NotBlank String adminName,
             @NotBlank String email,
-            @NotBlank String password) {}
+            @NotBlank String password,
+            String institutionType,
+            String city,
+            String state) {}
 
     public record TokenRequest(@NotBlank String token) {}
 
@@ -89,7 +92,8 @@ public class AuthAccountController {
         // Always 201 {"status":"accepted"} for success AND duplicates (no enumeration).
         // Password-policy violations surface as 400 — they reveal nothing about accounts.
         signupService.signup(body.institutionName(), body.adminName(), body.email(),
-                body.password(), ip, request.getHeader("User-Agent"));
+                body.password(), ip, request.getHeader("User-Agent"),
+                body.institutionType(), body.city(), body.state());
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("status", "accepted"));
     }
 

@@ -86,6 +86,13 @@ public class SignupService {
     @Transactional
     public SignupResult signup(String institutionName, String adminName, String email,
                                String password, String ip, String userAgent) {
+        return signup(institutionName, adminName, email, password, ip, userAgent, null, null, null);
+    }
+
+    @Transactional
+    public SignupResult signup(String institutionName, String adminName, String email,
+                               String password, String ip, String userAgent,
+                               String institutionType, String city, String state) {
         String normEmail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
         String normName = adminName == null ? "" : adminName.trim();
         String normInstitution = institutionName == null ? "" : institutionName.trim();
@@ -114,7 +121,7 @@ public class SignupService {
             throw new IllegalArgumentException("Password does not meet the policy (" + policyViolation + ")");
         }
 
-        Tenant tenant = createTenantWithRetry(normInstitution);
+        Tenant tenant = createTenantWithRetry(normInstitution, institutionType, city, state);
         if (planService != null) planService.initializeTenant(tenant.getId(), "essential");
 
         User admin = new User();
@@ -141,7 +148,7 @@ public class SignupService {
      * Creates the tenant in its own REQUIRES_NEW transaction, retrying with a fresh
      * random slug suffix on unique-violation so concurrent signups cannot collide.
      */
-    private Tenant createTenantWithRetry(String institutionName) {
+    private Tenant createTenantWithRetry(String institutionName, String institutionType, String city, String state) {
         RuntimeException lastFailure = null;
         for (int attempt = 0; attempt < 10; attempt++) {
             String slug = candidateSlug(institutionName);
@@ -151,6 +158,9 @@ public class SignupService {
                     tenant.setName(institutionName.isEmpty() ? "New Institution" : institutionName);
                     tenant.setSlug(slug);
                     tenant.setStatus(Tenant.TenantStatus.ACTIVE);
+                    tenant.setInstitutionType(blankToNull(institutionType));
+                    tenant.setCity(blankToNull(city));
+                    tenant.setState(blankToNull(state));
                     return tenantRepository.saveAndFlush(tenant);
                 });
             } catch (DataIntegrityViolationException | org.springframework.transaction.TransactionSystemException e) {
@@ -234,6 +244,12 @@ public class SignupService {
             sb.append(SLUG_ALPHABET.charAt(RANDOM.nextInt(SLUG_ALPHABET.length())));
         }
         return sb.toString();
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private LocalDateTime nowUtc() {

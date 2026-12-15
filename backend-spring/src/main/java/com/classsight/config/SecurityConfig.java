@@ -68,7 +68,7 @@ public class SecurityConfig {
                         "/auth/invite-info", "/auth/institutions/lookup", "/auth/join-request",
                         "/auth/password-change/complete", "/auth/2fa/setup", "/auth/2fa/setup-confirm").permitAll()
                 .requestMatchers("/auth/me", "/auth/change-password", "/auth/logout-all", "/auth/2fa/**").authenticated()
-                .requestMatchers("/owner/**").hasRole("PLATFORM_OWNER")
+                .requestMatchers("/owner/**", "/api/owner/**").hasRole("PLATFORM_OWNER")
                 .requestMatchers("/api/v1/external/**").permitAll()
                 .requestMatchers("/admin/users/*/unlock", "/admin/auth-events", "/admin/audit-log", "/admin/plan", "/admin/security/2fa-requirement", "/admin/notification-preferences").hasRole("INSTITUTION_ADMIN")
                 .requestMatchers("/admin/portal-claims/**", "/admin/guardian-links/**",
