@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, type Page } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, useCountUp, type Page } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type Overview = {
@@ -16,22 +16,123 @@ type Overview = {
 type Pilot = { tenantId: number; institutionName: string; planKey: string; startedAt: string; daysLeft: number };
 type Institution = { id: number; name: string; status: string; planKey: string; studentCount: number; facultyCount: number };
 
+const DEFAULT_ORDER = ['institutions', 'pilots', 'paying', 'students', 'faculty'];
+const ORDER_KEY = 'classsight-owner-kpi-order';
+
+function AnimatedStatCard({
+  label,
+  value,
+  href,
+  tip,
+  idx,
+  total,
+  onMove,
+  onDragStart,
+  onDropCard,
+  moveLeftLabel,
+  moveRightLabel,
+}: {
+  label: string;
+  value: number;
+  href: string;
+  tip: string;
+  idx: number;
+  total: number;
+  onMove: (delta: -1 | 1) => void;
+  onDragStart: () => void;
+  onDropCard: () => void;
+  moveLeftLabel: string;
+  moveRightLabel: string;
+}) {
+  const animated = useCountUp(value);
+  return (
+    <div
+      className="oc-stat-wrap"
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDropCard}
+    >
+      <Link href={href} className="oc-stat" title={tip}>
+        <span className="oc-stat-label">{label}</span>
+        <strong className="oc-stat-value">{animated}</strong>
+      </Link>
+      <div className="oc-card-move-controls">
+        <button
+          type="button"
+          className="oc-card-move-btn"
+          disabled={idx === 0}
+          onClick={() => onMove(-1)}
+          aria-label={`${moveLeftLabel}: ${label}`}
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          className="oc-card-move-btn"
+          disabled={idx === total - 1}
+          onClick={() => onMove(1)}
+          aria-label={`${moveRightLabel}: ${label}`}
+        >
+          →
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function OwnerOverviewPage() {
   const { t } = useI18n();
   const overview = useOwnerData<Overview>('/overview');
   const pilots = useOwnerData<Pilot[]>('/pilots');
   const institutions = useOwnerData<Page<Institution>>('/institutions?size=5');
+  const [order, setOrder] = useState<string[]>(DEFAULT_ORDER);
+  const [dragKey, setDragKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ORDER_KEY) || '[]');
+      if (Array.isArray(saved) && saved.length === DEFAULT_ORDER.length) {
+        setOrder(saved);
+      }
+    } catch {}
+  }, []);
 
   if (overview.error) return <OwnerError error={overview.error} onRetry={overview.reload} />;
   if (overview.loading || !overview.data) return <OwnerLoading />;
 
-  const cards = [
-    { label: t('ocCardInstitutions'), value: overview.data.institutions, href: '/owner/institutions', tip: t('ocInstSub') },
-    { label: t('ocCardPilots'), value: overview.data.activePilots, href: '/owner/pilots', tip: t('ocPilotsSub') },
-    { label: t('ocCardPaying'), value: overview.data.payingPlans, href: '/owner/institutions?status=ACTIVE', tip: t('ocPaySub') },
-    { label: t('ocCardStudents'), value: overview.data.totalStudents, href: '/owner/faculty-students', tip: t('ocFsSub') },
-    { label: t('ocCardFaculty'), value: overview.data.totalFaculty, href: '/owner/faculty-students', tip: t('ocFsSub') },
-  ];
+  const cardMap: Record<string, { label: string; value: number; href: string; tip: string }> = {
+    institutions: { label: t('ocCardInstitutions'), value: overview.data.institutions, href: '/owner/institutions', tip: t('ocInstSub') },
+    pilots: { label: t('ocCardPilots'), value: overview.data.activePilots, href: '/owner/pilots', tip: t('ocPilotsSub') },
+    paying: { label: t('ocCardPaying'), value: overview.data.payingPlans, href: '/owner/institutions?status=ACTIVE', tip: t('ocPaySub') },
+    students: { label: t('ocCardStudents'), value: overview.data.totalStudents, href: '/owner/faculty-students', tip: t('ocFsSub') },
+    faculty: { label: t('ocCardFaculty'), value: overview.data.totalFaculty, href: '/owner/faculty-students', tip: t('ocFsSub') },
+  };
+
+  function persistOrder(next: string[]) {
+    setOrder(next);
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(next)); } catch {}
+  }
+
+  function moveCard(idx: number, delta: -1 | 1) {
+    const targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= order.length) return;
+    const next = [...order];
+    [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+    persistOrder(next);
+  }
+
+  function dropOn(targetKey: string) {
+    if (!dragKey || dragKey === targetKey) return;
+    const from = order.indexOf(dragKey);
+    const to = order.indexOf(targetKey);
+    if (from < 0 || to < 0) return;
+    const next = [...order];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    persistOrder(next);
+    setDragKey(null);
+  }
 
   function reloadAll() {
     overview.reload();
@@ -50,12 +151,26 @@ export default function OwnerOverviewPage() {
       </header>
 
       <div className="oc-stat-grid">
-        {cards.map((c) => (
-          <Link key={c.label} href={c.href} className="oc-stat" title={c.tip}>
-            <span className="oc-stat-label">{c.label}</span>
-            <strong className="oc-stat-value">{c.value}</strong>
-          </Link>
-        ))}
+        {order.map((key, idx) => {
+          const c = cardMap[key];
+          if (!c) return null;
+          return (
+            <AnimatedStatCard
+              key={key}
+              label={c.label}
+              value={c.value}
+              href={c.href}
+              tip={c.tip}
+              idx={idx}
+              total={order.length}
+              onMove={(delta) => moveCard(idx, delta)}
+              onDragStart={() => setDragKey(key)}
+              onDropCard={() => dropOn(key)}
+              moveLeftLabel={t('ocMoveLeft')}
+              moveRightLabel={t('ocMoveRight')}
+            />
+          );
+        })}
       </div>
 
       <div className="oc-grid-2">

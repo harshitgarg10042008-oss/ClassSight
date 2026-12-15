@@ -27,15 +27,38 @@ export function PublicEffects() {
 
     if (reduced) {
       document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-revealed'));
+      document.querySelectorAll<HTMLElement>('[data-countup]').forEach((el) => {
+        const target = el.dataset.countup;
+        if (target != null) el.textContent = target;
+      });
       return () => window.removeEventListener('scroll', onScroll);
     }
 
-    // Scroll reveal
+    // Scroll reveal + number count-up
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-revealed');
+            entry.target.querySelectorAll<HTMLElement>('[data-countup]').forEach((el) => {
+              if (el.dataset.counted) return;
+              el.dataset.counted = '1';
+              const raw = el.dataset.countup || '';
+              const num = parseFloat(raw.replace(/[^0-9.]/g, ''));
+              const suffix = raw.replace(/[0-9.]/g, '');
+              if (!Number.isFinite(num)) return;
+              const decimals = raw.includes('.') ? (raw.split('.')[1]?.replace(/[^0-9]/g, '').length || 0) : 0;
+              const start = performance.now();
+              const dur = 600;
+              const tick = (now: number) => {
+                const p = Math.min(1, (now - start) / dur);
+                const val = num * (1 - Math.pow(1 - p, 3));
+                el.textContent = `${val.toFixed(decimals)}${suffix}`;
+                if (p < 1) requestAnimationFrame(tick);
+                else el.textContent = raw;
+              };
+              requestAnimationFrame(tick);
+            });
             io.unobserve(entry.target);
           }
         }

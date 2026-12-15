@@ -55,18 +55,154 @@ export function useOwnerData<T>(path: string, deps: unknown[] = []) {
   return { data, loading, error, reload, lastUpdated };
 }
 
+export function useCountUp(target: number, durationMs = 450): number {
+  const [val, setVal] = useState(target);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setVal(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / durationMs);
+      setVal(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else setVal(target);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, durationMs]);
+  return val;
+}
+
 export function LastUpdatedBar({ lastUpdated, loading, onRefresh }: { lastUpdated: Date | null; loading?: boolean; onRefresh: () => void }) {
   const { t } = useI18n();
+  const [autoRefresh, setAutoRefresh] = useState(false);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = window.setInterval(onRefresh, 30000);
+    return () => window.clearInterval(id);
+  }, [autoRefresh, onRefresh]);
+
   const timeText = lastUpdated
     ? lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : '—';
   return (
     <div className="oc-updated-bar">
       <span className="oc-muted">{t('ocLastUpdated', { time: timeText })}</span>
+      <button
+        type="button"
+        className={`oc-btn oc-btn-sm ${autoRefresh ? 'oc-btn-primary' : ''}`}
+        aria-pressed={autoRefresh}
+        onClick={() => setAutoRefresh((v) => !v)}
+      >
+        {autoRefresh ? t('ocAutoRefreshOn') : t('ocAutoRefresh')}
+      </button>
       <button type="button" className="oc-btn oc-btn-sm" onClick={onRefresh} disabled={loading} aria-label={t('ocRefresh')}>
         <RefreshIcon size={14} />
         <span>{t('ocRefresh')}</span>
       </button>
+    </div>
+  );
+}
+
+export type SavedFilterView<F> = { id: string; name: string; filters: F };
+
+export function OwnerTableTools<F>({
+  storageKey,
+  columns,
+  hiddenCols,
+  onToggleCol,
+  currentFilters,
+  onApplyFilters,
+}: {
+  storageKey: string;
+  columns: { key: string; label: string }[];
+  hiddenCols: string[];
+  onToggleCol: (key: string) => void;
+  currentFilters: F;
+  onApplyFilters: (filters: F) => void;
+}) {
+  const { t } = useI18n();
+  const [colOpen, setColOpen] = useState(false);
+  const [viewName, setViewName] = useState('');
+  const [views, setViews] = useState<SavedFilterView<F>[]>([]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`${storageKey}:views`);
+      if (raw) setViews(JSON.parse(raw));
+    } catch {}
+  }, [storageKey]);
+
+  function persistViews(next: SavedFilterView<F>[]) {
+    setViews(next);
+    try { localStorage.setItem(`${storageKey}:views`, JSON.stringify(next)); } catch {}
+  }
+
+  function saveView(e: React.FormEvent) {
+    e.preventDefault();
+    const name = viewName.trim();
+    if (!name) return;
+    persistViews([...views.filter((v) => v.name !== name), { id: String(Date.now()), name, filters: currentFilters }]);
+    setViewName('');
+  }
+
+  return (
+    <div className="oc-table-tools">
+      <div className="oc-saved-views">
+        <form onSubmit={saveView} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          <input
+            className="oc-input"
+            style={{ maxWidth: 150, padding: '5px 10px', fontSize: 12.5 }}
+            placeholder={t('ocViewNamePh')}
+            value={viewName}
+            onChange={(e) => setViewName(e.target.value)}
+            aria-label={t('ocViewNamePh')}
+          />
+          <button type="submit" className="oc-btn oc-btn-sm">{t('ocSaveView')}</button>
+        </form>
+        {views.map((v) => (
+          <span key={v.id} className="oc-view-chip">
+            <button type="button" onClick={() => onApplyFilters(v.filters)}>{v.name}</button>
+            <button
+              type="button"
+              aria-label={`Remove ${v.name}`}
+              onClick={() => persistViews(views.filter((x) => x.id !== v.id))}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+
+      <div className="oc-col-menu-wrap">
+        <button
+          type="button"
+          className="oc-btn oc-btn-sm"
+          aria-expanded={colOpen}
+          onClick={() => setColOpen((v) => !v)}
+        >
+          {t('ocColumns')}
+        </button>
+        {colOpen && (
+          <div className="oc-col-menu" role="group" aria-label={t('ocColumns')}>
+            {columns.map((c) => (
+              <label key={c.key}>
+                <input
+                  type="checkbox"
+                  checked={!hiddenCols.includes(c.key)}
+                  onChange={() => onToggleCol(c.key)}
+                />
+                <span>{c.label}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -56,7 +56,7 @@ function AuditLogsContent() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   // Clear logs dialog state
-  const [clearOpen, setClearOpen] = useState(false);
+  const [clearOpen, setClearOpen] = useState(searchParams.get('openClear') === '1');
   const [clearType, setClearType] = useState<LogType>(validInitial);
   const [cutoffMode, setCutoffMode] = useState<'30d' | '90d' | '180d' | 'custom' | 'all'>('30d');
   const [cutoffDate, setCutoffDate] = useState('');

@@ -851,6 +851,18 @@ export const translations = {
     ocRetentionKeepForever: 'Keep forever',
     ocRetentionDaysSuffix: '{days} days',
     ocRetentionSaved: 'Retention policy updated.',
+    // Phase 5: More interactivity
+    ocAutoRefresh: 'Auto-refresh',
+    ocAutoRefreshOn: 'Auto-refresh on (30s)',
+    ocColumns: 'Columns',
+    ocSavedViews: 'Saved views',
+    ocSaveView: 'Save view',
+    ocViewNamePh: 'View name',
+    ocMoveLeft: 'Move card left',
+    ocMoveRight: 'Move card right',
+    ocActionAddCost: 'Action: Add cost',
+    ocActionClearLogs: 'Action: Clear logs',
+    authSheetTotals: 'Present: {p} · Absent: {a} · Late: {l}',
   },
   hi: {
     // Navigation
@@ -1697,6 +1709,18 @@ export const translations = {
     ocRetentionKeepForever: 'हमेशा रखें',
     ocRetentionDaysSuffix: '{days} दिन',
     ocRetentionSaved: 'प्रतिधारण नीति अपडेट की गई।',
+    // Phase 5: More interactivity
+    ocAutoRefresh: 'स्वतः रीफ़्रेश',
+    ocAutoRefreshOn: 'स्वतः रीफ़्रेश चालू (30s)',
+    ocColumns: 'कॉलम',
+    ocSavedViews: 'सहेजे गए दृश्य',
+    ocSaveView: 'दृश्य सहेजें',
+    ocViewNamePh: 'दृश्य का नाम',
+    ocMoveLeft: 'कार्ड बाएं ले जाएं',
+    ocMoveRight: 'कार्ड दाएं ले जाएं',
+    ocActionAddCost: 'क्रिया: लागत जोड़ें',
+    ocActionClearLogs: 'क्रिया: लॉग साफ़ करें',
+    authSheetTotals: 'उपस्थित: {p} · अनुपस्थित: {a} · विलंब: {l}',
   },
 };
 

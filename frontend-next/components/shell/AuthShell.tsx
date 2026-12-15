@@ -32,6 +32,7 @@ export function AuthShell({
 }) {
   const { t } = useI18n();
   const resolvedBadge = badge ?? t('authEyebrow');
+  const [typingFocus, setTypingFocus] = useState(false);
 
   const [sampleRows, setSampleRows] = useState<{ name: string; marks: Mark[] }[]>([
     { name: 'Student A', marks: ['P', 'P', 'P'] },
@@ -43,6 +44,13 @@ export function AuthShell({
     A: t('authSheetMarkA'),
     L: t('authSheetMarkL'),
   };
+  const totals = sampleRows.reduce(
+    (acc, r) => {
+      for (const m of r.marks) acc[m]++;
+      return acc;
+    },
+    { P: 0, A: 0, L: 0 },
+  );
 
   function cycleCell(rowIdx: number, colIdx: number) {
     setSampleRows((rows) =>
@@ -58,7 +66,7 @@ export function AuthShell({
     <div className="cs-auth-shell">
       {/* Context Panel (Left / inline-start) — sticky 100dvh on desktop, hidden below 1024px */}
       <aside className="cs-auth-brand-panel">
-        <div className="cs-auth-scene3d" aria-hidden="true">
+        <div className={`cs-auth-scene3d ${typingFocus ? 'is-typing-focus' : ''}`} aria-hidden="true">
           <Scene3D />
         </div>
         <div className="cs-auth-brand-content">
@@ -70,7 +78,7 @@ export function AuthShell({
             {t('authShellSubtext')}
           </p>
 
-          <ul className="cs-auth-benefits">
+          <ul className="cs-auth-benefits cs-auth-benefits-animated">
             <li>{t('authBenefit1')}</li>
             <li>{t('authBenefit2')}</li>
             <li>{t('authBenefit3')}</li>
@@ -107,6 +115,9 @@ export function AuthShell({
                 ))}
               </tbody>
             </table>
+            <div className="cs-sheet-totals" aria-live="polite">
+              <span>{t('authSheetTotals', { p: totals.P, a: totals.A, l: totals.L })}</span>
+            </div>
           </figure>
 
           <p className="cs-auth-pilot-line">{t('authPilotLine')}</p>
@@ -119,7 +130,15 @@ export function AuthShell({
       </aside>
 
       {/* Form Panel (Right / inline-end) */}
-      <main id="main-content" className="cs-auth-form-panel">
+      <main
+        id="main-content"
+        className="cs-auth-form-panel"
+        onFocusCapture={(e) => {
+          const tag = (e.target as HTMLElement)?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') setTypingFocus(true);
+        }}
+        onBlurCapture={() => setTypingFocus(false)}
+      >
         <div className="cs-auth-topbar">
           <Link href="/" className="cs-brand-link" aria-label={t('authHomeAria')}>
             <Logo variant="lockup" tone="auto" size={28} decorative />

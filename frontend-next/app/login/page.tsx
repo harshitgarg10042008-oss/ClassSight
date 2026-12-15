@@ -115,7 +115,7 @@ export default function LoginPage() {
     >
       {error && (
         <div
-          className="cs-banner cs-banner-error"
+          className="cs-banner cs-banner-error cs-form-shake"
           role="alert"
           aria-live="assertive"
           style={{

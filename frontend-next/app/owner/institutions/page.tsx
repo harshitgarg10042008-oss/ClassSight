@@ -1,9 +1,9 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, OwnerTableTools, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
 import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 import { useI18n, translations } from '@/lib/i18n';
 
@@ -39,7 +39,24 @@ function InstitutionsContent() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [hiddenCols, setHiddenCols] = useState<string[]>([]);
   const size = 20;
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('oc:inst:cols') || '[]');
+      if (Array.isArray(saved)) setHiddenCols(saved);
+    } catch {}
+  }, []);
+
+  function toggleCol(key: string) {
+    setHiddenCols((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      try { localStorage.setItem('oc:inst:cols', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }
+  const showCol = (key: string) => !hiddenCols.includes(key);
 
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   for (const [k, v] of Object.entries(applied)) if (v) params.set(k, v);
@@ -141,6 +158,25 @@ function InstitutionsContent() {
         </div>
       )}
 
+      <OwnerTableTools
+        storageKey="oc:inst"
+        columns={[
+          { key: 'type', label: t('ocThType') },
+          { key: 'location', label: t('ocThLocation') },
+          { key: 'students', label: t('ocThStudents') },
+          { key: 'faculty', label: t('ocThFaculty') },
+          { key: 'since', label: t('ocThSince') },
+        ]}
+        hiddenCols={hiddenCols}
+        onToggleCol={toggleCol}
+        currentFilters={{ plan, status, city, state, type, q }}
+        onApplyFilters={(f) => {
+          setPlan(f.plan); setStatus(f.status); setCity(f.city); setState(f.state); setType(f.type); setQ(f.q);
+          setApplied(f);
+          setPage(0);
+        }}
+      />
+
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
         data.items.length === 0 ? (
           <OwnerEmptyState kind="institutions" />
@@ -154,11 +190,11 @@ function InstitutionsContent() {
                     <th aria-sort={ariaSort('name')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('name')}>{t('ocThInstitution')}{sortArrow('name')}</button></th>
                     <th aria-sort={ariaSort('planKey')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('planKey')}>{t('ocThPlan')}{sortArrow('planKey')}</button></th>
                     <th aria-sort={ariaSort('status')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('status')}>{t('ocThStatus')}{sortArrow('status')}</button></th>
-                    <th>{t('ocThType')}</th>
-                    <th>{t('ocThLocation')}</th>
-                    <th aria-sort={ariaSort('studentCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('studentCount')}>{t('ocThStudents')}{sortArrow('studentCount')}</button></th>
-                    <th aria-sort={ariaSort('facultyCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('facultyCount')}>{t('ocThFaculty')}{sortArrow('facultyCount')}</button></th>
-                    <th aria-sort={ariaSort('createdAt')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('createdAt')}>{t('ocThSince')}{sortArrow('createdAt')}</button></th>
+                    {showCol('type') && <th>{t('ocThType')}</th>}
+                    {showCol('location') && <th>{t('ocThLocation')}</th>}
+                    {showCol('students') && <th aria-sort={ariaSort('studentCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('studentCount')}>{t('ocThStudents')}{sortArrow('studentCount')}</button></th>}
+                    {showCol('faculty') && <th aria-sort={ariaSort('facultyCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('facultyCount')}>{t('ocThFaculty')}{sortArrow('facultyCount')}</button></th>}
+                    {showCol('since') && <th aria-sort={ariaSort('createdAt')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('createdAt')}>{t('ocThSince')}{sortArrow('createdAt')}</button></th>}
                     <th></th>
                   </tr>
                 </thead>
@@ -169,11 +205,11 @@ function InstitutionsContent() {
                       <td><strong>{i.name}</strong><br /><span className="oc-muted">{i.slug}</span></td>
                       <td>{i.planKey}</td>
                       <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_KEYS[i.status] ? t(STATUS_KEYS[i.status]) : i.status}</span></td>
-                      <td>{i.institutionType ?? '—'}</td>
-                      <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>
-                      <td>{i.studentCount}</td>
-                      <td>{i.facultyCount}</td>
-                      <td>{fmtDate(i.createdAt)}</td>
+                      {showCol('type') && <td>{i.institutionType ?? '—'}</td>}
+                      {showCol('location') && <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>}
+                      {showCol('students') && <td>{i.studentCount}</td>}
+                      {showCol('faculty') && <td>{i.facultyCount}</td>}
+                      {showCol('since') && <td>{fmtDate(i.createdAt)}</td>}
                       <td className="oc-row-actions">
                         <Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link>
                         <button

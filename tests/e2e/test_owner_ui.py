@@ -92,23 +92,40 @@ def test_owner_console_and_settings_ui():
         page.keyboard.press("Escape")
         assert page.locator("#oc-shortcuts-heading").count() == 0
 
-        # Ctrl+K command palette lists owner pages and Settings
+        # Ctrl+K command palette lists owner pages, Settings, Trash, Costs, Logs & actions
         page.keyboard.press("Control+k")
         assert page.locator("#oc-palette-input").is_visible()
         palette_text = page.locator(".cs-palette-results").inner_text()
         assert "Settings" in palette_text and "Institutions" in palette_text
+        assert "Trash" in palette_text and "Costs" in palette_text
+        assert "Add cost" in palette_text and "Clear logs" in palette_text
         page.keyboard.press("Escape")
 
-        # KPI card click-through on Overview
+        # KPI card reorder keyboard buttons + click-through on Overview
         page.goto(f"{FRONTEND}/owner", wait_until="networkidle", timeout=30000)
-        page.locator(".oc-stat").first.click()
-        page.wait_for_url("**/owner/institutions", timeout=15000)
+        assert page.get_by_role("button", name="Auto-refresh").is_visible()
+        first_label_before = page.locator(".oc-stat-label").first.inner_text()
+        page.locator(".oc-card-move-btn").nth(1).click()
+        page.wait_for_timeout(150)
+        first_label_after = page.locator(".oc-stat-label").first.inner_text()
+        assert first_label_after != first_label_before, "KPI card move right did not reorder cards"
+        # Move back so state stays clean
+        page.locator(".oc-card-move-btn").nth(2).click()
 
-        # Sorting on /owner/institutions
+        page.locator(".oc-stat").first.click()
+        page.wait_for_url("**/owner/**", timeout=15000)
+
+        # Sorting, Column chooser, and Saved views on /owner/institutions
+        page.goto(f"{FRONTEND}/owner/institutions", wait_until="networkidle", timeout=30000)
         sort_btn = page.locator(".oc-th-sort").first
         sort_btn.click()
         page.wait_for_timeout(200)
         assert sort_btn.locator("..").get_attribute("aria-sort") in ("ascending", "descending")
+        page.get_by_role("button", name="Columns").click()
+        assert page.locator(".oc-col-menu").is_visible()
+        page.get_by_placeholder("View name").fill("RTC View")
+        page.get_by_role("button", name="Save view").click()
+        assert page.locator(".oc-view-chip", has_text="RTC View").is_visible()
 
         assert not bad_responses, f"HTTP >=400 on /owner sweep: {bad_responses[:5]}"
         assert not console_errors, f"Console errors on /owner sweep: {console_errors[:5]}"

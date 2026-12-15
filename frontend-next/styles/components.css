@@ -4632,6 +4632,173 @@ a.oc-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .oc-field label { font-weight: 600; color: var(--text); }
 .oc-modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .oc-toast-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* ── FIX 6 Phase 5: Light interactivity (reduced-motion safe, no 3D on tables/owner) ── */
+@keyframes cs-scan-beam {
+  0% { transform: translateY(-100%); opacity: 0.15; }
+  40% { opacity: 0.85; }
+  100% { transform: translateY(220%); opacity: 0.1; }
+}
+.cs-scan-sweep {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 46%;
+  pointer-events: none;
+  z-index: 6;
+  background: linear-gradient(180deg, transparent, rgba(52, 211, 153, 0.34), transparent);
+  border-bottom: 2px solid var(--primary, #34D399);
+  animation: cs-scan-beam 0.9s ease-in-out;
+}
+.cs-tour-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cs-tour-pill {
+  border: 1px solid var(--line);
+  background: var(--surface-subtle, rgba(255,255,255,0.04));
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cs-tour-pill.is-active {
+  border-color: var(--primary, #047857);
+  color: var(--primary, #34D399);
+  background: rgba(52, 211, 153, 0.12);
+}
+.cs-sheet-totals {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cs-auth-scene3d.is-typing-focus {
+  border-color: var(--primary, #34D399);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22);
+}
+@keyframes cs-benefit-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.cs-auth-benefits-animated li {
+  animation: cs-benefit-in 0.4s ease both;
+}
+.cs-auth-benefits-animated li:nth-child(2) { animation-delay: 0.08s; }
+.cs-auth-benefits-animated li:nth-child(3) { animation-delay: 0.16s; }
+@keyframes cs-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+.cs-form-shake {
+  animation: cs-shake 0.32s ease;
+}
+.cs-tab-btn {
+  position: relative;
+}
+.cs-tab-btn::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 0;
+  height: 2px;
+  background: var(--primary, #047857);
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+.cs-tab-btn.is-active::after {
+  transform: scaleX(1);
+}
+.oc-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.oc-col-menu-wrap { position: relative; }
+.oc-col-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 190px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 6px;
+}
+.oc-col-menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.oc-saved-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.oc-view-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+}
+.oc-view-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font: inherit;
+  font-weight: 600;
+}
+.oc-stat-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.oc-card-move-controls {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+  justify-content: flex-end;
+}
+.oc-card-move-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.oc-card-move-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .cs-scan-sweep,
+  .cs-auth-benefits-animated li,
+  .cs-form-shake { animation: none !important; }
+  .cs-tab-btn::after { transition: none !important; }
+}
 .oc-table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .oc-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
 .oc-table th { text-align: left; padding: 10px 14px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--line); background: var(--card-2, var(--surface)); }

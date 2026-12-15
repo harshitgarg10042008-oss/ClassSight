@@ -8,6 +8,7 @@ import {
   Tabs,
   Accordion,
   Avatar,
+  ProgressRing,
 } from '@/components/ui';
 import {
   CameraIcon,
@@ -50,9 +51,46 @@ export default function HomePage() {
   const [audienceTab, setAudienceTab] = useState('teachers');
   const [planCatalog, setPlanCatalog] = useState<PublicPlanCatalog | null>(null);
   const [demo, setDemo] = useState<DemoState>(INITIAL_DEMO);
+  const [history, setHistory] = useState<DemoState[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [tourStep, setTourStep] = useState<'scan' | 'review' | 'commit'>('scan');
+
+  function updateDemo(updater: (d: DemoState) => DemoState) {
+    setDemo((prev) => {
+      const next = updater(prev);
+      if (next !== prev) setHistory((h) => [...h.slice(-19), prev]);
+      return next;
+    });
+  }
+
+  function undoDemo() {
+    setHistory((h) => {
+      if (h.length === 0) return h;
+      const prev = h[h.length - 1];
+      setDemo(prev);
+      return h.slice(0, -1);
+    });
+  }
+
+  function resetDemo() {
+    setDemo(INITIAL_DEMO);
+    setHistory([]);
+    setTourStep('scan');
+    setScanning(false);
+  }
+
+  function triggerScan() {
+    setTourStep('scan');
+    setScanning(true);
+    window.setTimeout(() => {
+      setScanning(false);
+      setTourStep('review');
+    }, 900);
+  }
 
   function acceptRohan() {
-    setDemo((d) => (
+    setTourStep('review');
+    updateDemo((d) => (
       d.rohanStatus === 'AUTO'
         ? d
         : { ...d, auto: d.auto + 1, review: Math.max(0, d.review - 1), rohanStatus: 'AUTO', committed: false }
@@ -60,7 +98,8 @@ export default function HomePage() {
   }
 
   function markUnknownAbsent() {
-    setDemo((d) => (
+    setTourStep('review');
+    updateDemo((d) => (
       d.unknownStatus === 'ABSENT'
         ? d
         : { ...d, unknown: Math.max(0, d.unknown - 1), absent: d.absent + 1, unknownStatus: 'ABSENT', committed: false }
@@ -68,7 +107,8 @@ export default function HomePage() {
   }
 
   function acceptNext() {
-    setDemo((d) => {
+    setTourStep('review');
+    updateDemo((d) => {
       if (d.review > 0) {
         return { ...d, review: d.review - 1, auto: d.auto + 1, rohanStatus: 'AUTO', committed: false };
       }
@@ -77,7 +117,8 @@ export default function HomePage() {
   }
 
   function markNextAbsent() {
-    setDemo((d) => {
+    setTourStep('review');
+    updateDemo((d) => {
       if (d.unknown > 0) {
         return { ...d, unknown: d.unknown - 1, absent: d.absent + 1, unknownStatus: 'ABSENT', committed: false };
       }
@@ -86,15 +127,19 @@ export default function HomePage() {
   }
 
   function commitDemo() {
-    setDemo((d) => ({ ...d, review: 0, unknown: 0, rohanStatus: 'AUTO', unknownStatus: 'ABSENT', committed: true }));
+    setTourStep('commit');
+    updateDemo((d) => ({ ...d, review: 0, unknown: 0, rohanStatus: 'AUTO', unknownStatus: 'ABSENT', committed: true }));
   }
 
   useEffect(() => {
     function onDemoKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-      if (event.key.toLowerCase() === 'a') acceptNext();
-      if (event.key.toLowerCase() === 'x') markNextAbsent();
+      const k = event.key.toLowerCase();
+      if (k === 's') triggerScan();
+      if (k === 'a') acceptNext();
+      if (k === 'x') markNextAbsent();
+      if (k === 'z') undoDemo();
       if (event.key === 'Enter' && !target?.closest('a, button')) commitDemo();
     }
     window.addEventListener('keydown', onDemoKey);
@@ -171,6 +216,7 @@ export default function HomePage() {
 
                 {/* Simulated Classroom Vision Camera Feed */}
                 <div className="cs-mockup-camera-feed" aria-hidden="true">
+                  {scanning && <div className="cs-scan-sweep" />}
                   <div className="cs-camera-grid-overlay" />
                   <div className="cs-classroom-scene">
                     <div className="cs-scene-row">
@@ -211,18 +257,36 @@ export default function HomePage() {
 
                 {/* Faculty Review Interactive Demo Controls */}
                 <div className="cs-mockup-body">
+                  <div className="cs-tour-pills" role="group" aria-label="Guided 3-step tour (Example only)">
+                    <button type="button" className={`cs-tour-pill ${tourStep === 'scan' ? 'is-active' : ''}`} onClick={triggerScan}>
+                      1. Scan
+                    </button>
+                    <button type="button" className={`cs-tour-pill ${tourStep === 'review' ? 'is-active' : ''}`} onClick={() => setTourStep('review')}>
+                      2. Review
+                    </button>
+                    <button type="button" className={`cs-tour-pill ${tourStep === 'commit' ? 'is-active' : ''}`} onClick={commitDemo}>
+                      3. Commit
+                    </button>
+                  </div>
                   <div className="cs-mockup-stream-header">
                     <div>
                       <strong>Room 302 · CS-101 Data Structures</strong>
                       <span className="cs-stat-hint" style={{ display: 'block' }}>
-                        {demo.committed ? 'Example session committed (preview)' : 'Example only — click a card or press A / X / Enter'}
+                        {demo.committed ? 'Example session committed (preview)' : 'Example only — click a card or press S / A / X / Z / Enter'}
                       </span>
                     </div>
-                    <div className="cs-tier-chip-summary">
-                      <TierChip status="AUTO" count={demo.auto} size="sm" />
-                      <TierChip status="REVIEW" count={demo.review} size="sm" />
-                      <TierChip status="UNKNOWN" count={demo.unknown} size="sm" />
-                      <TierChip status="ABSENT" count={demo.absent} size="sm" />
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <ProgressRing
+                        value={Math.min(100, Math.round(((demo.auto + demo.absent) / Math.max(1, demo.auto + demo.review + demo.unknown + demo.absent)) * 100))}
+                        size={44}
+                        strokeWidth={5}
+                      />
+                      <div className="cs-tier-chip-summary">
+                        <TierChip status="AUTO" count={demo.auto} size="sm" />
+                        <TierChip status="REVIEW" count={demo.review} size="sm" />
+                        <TierChip status="UNKNOWN" count={demo.unknown} size="sm" />
+                        <TierChip status="ABSENT" count={demo.absent} size="sm" />
+                      </div>
                     </div>
                   </div>
 
@@ -273,13 +337,28 @@ export default function HomePage() {
 
                   <div className="cs-mockup-footer">
                     <span className="cs-keyboard-hint">
-                      Press <kbd>A</kbd> accept, <kbd>X</kbd> absent, <kbd>↵</kbd> commit
+                      <kbd>S</kbd> scan · <kbd>A</kbd> accept · <kbd>X</kbd> absent · <kbd>Z</kbd> undo · <kbd>↵</kbd> commit
                     </span>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="cs-button button-outline button-sm"
+                        onClick={triggerScan}
+                      >
+                        Scan
+                      </button>
                       <button
                         type="button"
                         className="cs-button button-ghost button-sm"
-                        onClick={() => setDemo(INITIAL_DEMO)}
+                        onClick={undoDemo}
+                        disabled={history.length === 0}
+                      >
+                        Undo
+                      </button>
+                      <button
+                        type="button"
+                        className="cs-button button-ghost button-sm"
+                        onClick={resetDemo}
                       >
                         Reset
                       </button>
@@ -410,7 +489,7 @@ export default function HomePage() {
                 <span className="cs-sample-tag">Example</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginTop: '6px' }}>
                   <span>Match Confidence</span>
-                  <strong style={{ color: 'var(--primary, #047857)' }}>85.4%</strong>
+                  <strong style={{ color: 'var(--primary, #047857)' }} data-countup="85.4%">85.4%</strong>
                 </div>
                 <div className="cs-meter-track">
                   <div className="cs-meter-fill" style={{ width: '85.4%', background: 'var(--primary, #047857)' }} />

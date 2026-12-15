@@ -150,7 +150,9 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   }
 
   const paletteTargets: PaletteTarget[] = [
-    ...PLATFORM_NAV.map((item) => ({ id: item.href, label: t(item.labelKey), href: item.href, icon: item.icon })),
+    ...PLATFORM_NAV.map((item) => ({ id: item.href, label: item.href === '/owner/profit' ? `${t(item.labelKey)} / ${t('pfCostsTitle')}` : item.href === '/owner/audit' ? `${t(item.labelKey)} / Logs` : t(item.labelKey), href: item.href, icon: item.icon })),
+    { id: '/owner/action-add-cost', label: t('ocActionAddCost'), href: '/owner/profit#pf-cost-name', icon: AnalyticsIcon },
+    { id: '/owner/action-clear-logs', label: t('ocActionClearLogs'), href: '/owner/audit?openClear=1', icon: TrashIcon },
     { id: '/owner/settings', label: `${t('ocNavSettings')} — ${t('ocSetSecProfile')}`, href: '/owner/settings', icon: SettingsIcon },
     { id: '/owner/settings-pw', label: `${t('ocNavSettings')} — ${t('ocSetSecPassword')}`, href: '/owner/settings?section=password', icon: LockIcon },
     { id: '/owner/settings-2fa', label: `${t('ocNavSettings')} — ${t('ocSetSecTwoFactor')}`, href: '/owner/settings?section=two-factor', icon: LockIcon },
