@@ -83,7 +83,7 @@ jobs:
     needs: [frontend, backend, face-service, dependency-scan]
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
       - name: Validate hardened compose
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.prod.example config --quiet
       - name: Build backend image (no push)
