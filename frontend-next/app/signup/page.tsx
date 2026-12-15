@@ -57,7 +57,6 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      centered
       badge={t('signupBadge')}
       title={t('signupTitle')}
       subtitle={t('signupSubtitle')}

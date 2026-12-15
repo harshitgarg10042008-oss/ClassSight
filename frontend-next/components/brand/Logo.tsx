@@ -104,7 +104,11 @@ const SYSTEM_FONT =
   "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 
 function Wordmark({ tone, capHeight }: { tone: LogoProps['tone']; capHeight: number }) {
-  const classColor = tone === 'onLight' ? '#1C1F24' : tone === 'mono' ? 'currentColor' : '#FFFFFF';
+  const classColor =
+    tone === 'onLight' ? '#1C1F24'
+    : tone === 'mono' ? 'currentColor'
+    : tone === 'auto' ? 'var(--text, #1C1F24)'
+    : '#FFFFFF';
   const sightColor =
     tone === 'onLight' ? '#047857' : tone === 'mono' ? 'currentColor' : 'var(--logo-ring, #34D399)';
   const fontSize = capHeight * 1.4; // cap-height ≈ 72% of font-size; tune so cap-height ≈ capHeight
@@ -161,8 +165,8 @@ export function Logo({
 
   if (variant === 'icon') {
     const tile = tileColor(tone);
-    const iconRing = tone === 'onLight' ? '#FFFFFF' : ring;
-    const iconDot = dot;
+    const iconRing = tone === 'onLight' ? '#FFFFFF' : tone === 'auto' ? '#34D399' : ring;
+    const iconDot = tone === 'auto' ? '#F5F7FA' : dot;
     return (
       <svg
         {...ariaProps}

@@ -224,6 +224,16 @@ export const translations = {
     authShellPrivacy1: 'Face embeddings are encrypted at rest (AES-256-GCM, key held outside the database). Captured photos are stored in object storage without application-level encryption.',
     authShellPrivacy2: 'Designed to support consent workflows; legal text needs lawyer review.',
     authHomeAria: 'ClassSight Home',
+    authBenefit1: 'The teacher confirms every uncertain face match — nothing is marked silently.',
+    authBenefit2: 'Consent-first biometric enrollment with guardian workflows for minors.',
+    authBenefit3: 'Official registers, defaulter lists and exportable reports per class.',
+    authSheetCaption: 'Sample attendance sheet',
+    authSheetStudent: 'Student',
+    authSheetMarkP: 'P',
+    authSheetMarkA: 'A',
+    authSheetMarkL: 'L',
+    authPilotLine: 'Free pilot: 14 days, 1 class, 60 students',
+    authFormTagline: 'Secure sign-in for faculty, admins and owners',
 
     // Login page extras
     loginUsernameOrEmail: 'Username or Email',
@@ -867,6 +877,16 @@ export const translations = {
     authShellPrivacy1: 'चेहरा एम्बेडिंग पर एन्क्रिप्टेड रहती है (AES-256-GCM, कुंजी डेटाबेस के बाहर रखी गई)। कैप्चर की गई तस्वीरें बिना एप्लिकेशन-स्तरीय एन्क्रिप्शन के ऑब्जेक्ट स्टोरेज में रहती हैं।',
     authShellPrivacy2: 'सहमति कार्यप्रवाह का समर्थन करने के लिए डिज़ाइन किया गया; कानूनी पाठ को वकील की समीक्षा चाहिए।',
     authHomeAria: 'ClassSight होम',
+    authBenefit1: 'शिक्षक हर अनिश्चित चेहरे की मिलान की पुष्टि करता है — कुछ भी चुपचाप चिन्हित नहीं होता।',
+    authBenefit2: 'नाबालिगों के लिए अभिभावक वर्कफ़्लो के साथ सहमति-प्रथम बायोमेट्रिक नामांकन।',
+    authBenefit3: 'प्रत्येक कक्षा के लिए आधिकारिक रजिस्टर, डिफॉल्टर सूचियां और निर्यात योग्य रिपोर्ट।',
+    authSheetCaption: 'नमूना उपस्थिति पत्रक',
+    authSheetStudent: 'छात्र',
+    authSheetMarkP: 'P',
+    authSheetMarkA: 'A',
+    authSheetMarkL: 'L',
+    authPilotLine: 'मुफ्त पायलट: 14 दिन, 1 कक्षा, 60 छात्र',
+    authFormTagline: 'संकाय, एडमिन और मालिकों के लिए सुरक्षित साइन-इन',
 
     // Login page extras
     loginUsernameOrEmail: 'उपयोगकर्ता नाम या ईमेल',

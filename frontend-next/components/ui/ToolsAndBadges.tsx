@@ -99,10 +99,9 @@ export function LanguageSwitch() {
           className={`cs-lang-btn ${lang === 'hi' ? 'is-active' : ''}`}
           onClick={() => switchLang('hi')}
           aria-label="Switch to Hindi (हिन्दी)"
-          title={t('translationPartialTitle')}
+          title={partial ? t('translationPartialTitle') : undefined}
         >
           हिन्दी
-          {partial && <span className="cs-lang-partial" title={t('translationPartialTitle')}>*</span>}
         </button>
       </div>
       {lang === 'hi' && partial && (

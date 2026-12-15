@@ -659,6 +659,7 @@
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
 }
 .cs-step-button {
   display: flex;
@@ -669,6 +670,11 @@
   padding: 6px;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
+  width: 100%;
+}
+.cs-step-text {
+  min-width: 0;
 }
 .cs-step-indicator {
   width: 28px;
@@ -708,6 +714,15 @@
   height: 2px;
   background-color: var(--line);
   margin: 0 12px;
+  min-width: 8px;
+}
+/* Compact stepper inside narrow cards (e.g. signup at tablet widths) */
+@media (max-width: 720px) {
+  .cs-step-button { gap: 6px; padding: 4px; }
+  .cs-step-indicator { width: 24px; height: 24px; font-size: 11px; }
+  .cs-step-label { font-size: 11px; line-height: 1.25; }
+  .cs-step-desc { display: none; }
+  .cs-step-line { margin: 0 6px; }
 }
 .cs-step-item.is-completed .cs-step-line {
   background-color: var(--tier-auto);
@@ -1401,7 +1416,103 @@
 .cs-auth-shell {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr minmax(360px, 500px);
+  grid-template-columns: 1fr 1fr;
+}
+.cs-auth-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: min(440px, 100%);
+  margin: 0 auto 20px;
+}
+.cs-auth-mobile-tagline {
+  display: none;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 16px;
+}
+.cs-auth-benefits {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cs-auth-benefits li {
+  position: relative;
+  padding-left: 26px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #dbe4ee;
+}
+.cs-auth-benefits li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+}
+.cs-auth-benefits li::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 6px;
+  height: 3px;
+  border-left: 2px solid var(--lagoon-400);
+  border-bottom: 2px solid var(--lagoon-400);
+  transform: rotate(-45deg);
+}
+.cs-auth-sheet {
+  margin: 0 0 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.cs-auth-sheet-caption {
+  font-size: 12px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+}
+.cs-auth-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.cs-auth-sheet-table th,
+.cs-auth-sheet-table td {
+  padding: 6px 8px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cs-auth-sheet-table th:first-child,
+.cs-auth-sheet-table td:first-child {
+  text-align: left;
+  color: #e2e8f0;
+}
+.cs-auth-sheet-table td.cs-sheet-p { color: var(--lagoon-400); font-weight: 700; }
+.cs-auth-sheet-table td.cs-sheet-a { color: #fbbf24; font-weight: 700; }
+.cs-auth-sheet-table td.cs-sheet-l { color: #f87171; font-weight: 700; }
+.cs-auth-pilot-line {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: var(--lagoon-300, #6ee7b7);
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0;
 }
 .cs-auth-brand-panel {
   background: linear-gradient(135deg, var(--ink-950), var(--ink-900));
@@ -1527,6 +1638,18 @@
   color: var(--lagoon-600);
   font-weight: 600;
   text-decoration: none;
+}
+.cs-auth-legal {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.cs-auth-legal .cs-auth-footer-link {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Centered single-card auth layout (signup and similar flows) */
@@ -1817,11 +1940,18 @@
   .cs-footer-grid {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* Auth split layout: context panel hidden below 1024px (form goes full width) */
+@media (max-width: 1023px) {
   .cs-auth-shell {
     grid-template-columns: 1fr;
   }
   .cs-auth-brand-panel {
     display: none;
+  }
+  .cs-auth-mobile-tagline {
+    display: block;
   }
 }
 
@@ -3005,20 +3135,94 @@
 
 /* ── Audience Tabs Panel ────────────────────────────────────────────────────── */
 .cs-audience-panel {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  max-width: 960px;
+  display: block;
+  max-width: 1100px;
   margin: 0 auto;
-  align-items: center;
 }
 
 .cs-audience-content {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 40px;
+  gap: 48px;
   align-items: center;
 }
+
+/* Balanced headings — no lonely word on the last line */
+.cs-section-title,
+.cs-section-subtitle,
+.cs-audience-content h3 {
+  text-wrap: balance;
+}
+
+.cs-audience-cta {
+  white-space: nowrap;
+  padding: 12px 24px;
+}
+
+.cs-audience-content ul li {
+  text-wrap: pretty;
+}
+
+/* Role sample cards (right side of each audience tab) */
+.cs-sample-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cs-sample-tag {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.cs-sample-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cs-sample-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cs-sample-rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-subtle);
+  font-size: 13px;
+  color: var(--text);
+}
+.cs-sample-rows li:last-child { border-bottom: none; }
+.cs-sample-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cs-sheet-p { color: var(--tier-auto-text); font-weight: 700; }
+.cs-sheet-a { color: var(--tier-review-text); font-weight: 700; }
+.cs-sheet-l { color: var(--tier-absent-text); font-weight: 700; }
+.cs-sheet-q { color: var(--tier-unknown-text); font-weight: 700; }
+:root.dark .cs-sheet-p { color: var(--lagoon-400); }
+:root.dark .cs-sheet-a { color: #fbbf24; }
+:root.dark .cs-sheet-l { color: #f87171; }
+:root.dark .cs-sheet-q { color: #94a3b8; }
 
 .cs-audience-content h3 {
   font-size: 22px;
@@ -3347,6 +3551,36 @@
 .cs-tab-badge.is-active {
   background-color: var(--lagoon-500);
   color: #ffffff;
+}
+
+/* Pill variant — strong contrast in both themes */
+.cs-tabs-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  border-bottom: none !important;
+  margin-bottom: 0 !important;
+}
+.cs-tabs-pills .cs-tab-btn {
+  border: 1px solid var(--line);
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 999px;
+  padding: 10px 20px;
+  margin-bottom: 0;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.cs-tabs-pills .cs-tab-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-color: var(--line-strong);
+}
+.cs-tabs-pills .cs-tab-btn.is-active,
+.cs-tabs-pills .cs-tab-btn.is-active:hover {
+  background: var(--lagoon-600);
+  border-color: var(--lagoon-600);
+  color: #ffffff !important;
 }
 
 /* Sidebar branding & grouped items */
@@ -4086,11 +4320,12 @@
 
 @media (max-width: 640px) {
   .cs-stepper-list {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     row-gap: 8px;
   }
   .cs-step-item {
-    flex: 0 0 auto;
+    flex: 1 1 0;
+    min-width: 0;
   }
   .cs-step-line {
     display: none;
@@ -4098,14 +4333,19 @@
   .cs-step-button {
     gap: 6px;
     padding: 4px;
+    width: 100%;
+    justify-content: center;
+  }
+  /* Compact stepper on small screens: numbered dots only, labels hidden
+     so the bar always stays inside the card at 320px+. */
+  .cs-step-label,
+  .cs-step-desc {
+    display: none;
   }
 }
 
 /* 480px responsive constraints for auth & forms */
 @media (max-width: 480px) {
-  .cs-step-title {
-    display: none !important;
-  }
   .cs-step-button {
     gap: 4px !important;
     padding: 4px !important;
@@ -4362,3 +4602,124 @@ a.oc-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
 .route-state-error-icon { font-size: 28px; margin-bottom: 8px; }
 .route-state-error h2 { margin: 0 0 6px; font-size: 17px; color: var(--text); }
 .route-state-error p { margin: 0 0 16px; color: var(--text-muted); font-size: 13.5px; }
+
+/* ── FIX4 Phase 5: decorative 3D scene + fallback ─────────────────────────── */
+.cs-scene3d-host {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.cs-scene3d-host canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.cs-scene3d-fallback {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Home hero: floating glass sheet overlapping the mockup corner */
+.cs-hero-scene3d {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  width: min(44%, 280px);
+  aspect-ratio: 4 / 5;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 40px rgba(4, 120, 87, 0.25));
+}
+.cs-hero-scene3d > div {
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 900px) {
+  .cs-hero-scene3d { width: 38%; right: 12px; bottom: 12px; }
+}
+
+/* Auth context panel: scene strip at the top of the brand panel */
+.cs-auth-scene3d {
+  position: relative;
+  height: 230px;
+  margin: 0 0 8px;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 120% at 20% 0%, rgba(52, 211, 153, 0.10), transparent 55%),
+    var(--surface);
+  border: 1px solid var(--line);
+}
+.cs-auth-scene3d > div {
+  width: 100%;
+  height: 100%;
+}
+
+/* ── FIX4 Phase 5: CSS depth, press states, scroll-in (public pages) ──────── */
+@keyframes cs-rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cs-landing-main section > * {
+  animation: cs-rise-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.cs-landing-main section > *:nth-child(2) { animation-delay: 0.05s; }
+.cs-landing-main section > *:nth-child(3) { animation-delay: 0.1s; }
+.cs-landing-main section > *:nth-child(4) { animation-delay: 0.15s; }
+.cs-landing-main section > *:nth-child(5) { animation-delay: 0.2s; }
+.cs-landing-main section > *:nth-child(n+6) { animation-delay: 0.25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-landing-main section > * { animation: none; }
+}
+
+/* Press-down on buttons */
+.cs-landing-main .cs-button:active,
+.cs-landing-main .button-glow-primary:active,
+.cs-landing-main a.button-lg:active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 0.08s;
+}
+
+/* Light tilt + lift on public-page cards */
+@media (prefers-reduced-motion: no-preference) {
+  .cs-landing-main .cs-feature-card,
+  .cs-landing-main .cs-comparison-card,
+  .cs-landing-main .cs-step-card {
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s;
+  }
+  .cs-landing-main .cs-feature-card:hover,
+  .cs-landing-main .cs-comparison-card:hover {
+    transform: perspective(900px) rotateX(1.6deg) translateY(-3px);
+  }
+}
+
+/* Thin emerald edge + glass on public cards */
+.cs-landing-main .cs-feature-card,
+.cs-landing-main .cs-comparison-card {
+  border: 1px solid var(--line);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 22, 0.04),
+    0 12px 32px -16px rgba(4, 120, 87, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+:root.dark .cs-landing-main .cs-feature-card,
+:root.dark .cs-landing-main .cs-comparison-card,
+[data-theme="dark"] .cs-landing-main .cs-feature-card,
+[data-theme="dark"] .cs-landing-main .cs-comparison-card {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 16px 40px -18px rgba(52, 211, 153, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Signup stepper: card is ~440px max, so step descriptions never fit — keep labels compact */
+.cs-auth-card-container .cs-step-desc { display: none; }
+.cs-auth-card-container .cs-step-label { font-size: 12px; }
+@media (max-width: 720px) {
+  .cs-auth-card-container .cs-step-button { gap: 6px; padding: 4px; }
+  .cs-auth-card-container .cs-step-indicator { width: 24px; height: 24px; font-size: 11px; }
+  .cs-auth-card-container .cs-step-label { font-size: 11px; }
+}
