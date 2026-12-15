@@ -9,6 +9,7 @@ import { Avatar } from '../ui/NavigationAndFeedback';
 import { Breadcrumbs, Crumb } from '../ui/NavigationAndFeedback';
 import { CommandPalette } from './CommandPalette';
 import { useApp } from '../AppContext';
+import { useI18n, isFullyTranslated, translations } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { Logo } from '../brand/Logo';
 import {
@@ -88,64 +89,59 @@ function writeSidebarPref(collapsed: boolean) {
 // ── Route → breadcrumb map ────────────────────────────────────────────────────
 // B4 fix: derive breadcrumbs from pathname so they always match the page
 
-const ROUTE_LABELS: { pattern: RegExp; label: string }[] = [
-  { pattern: /^\/app\/teacher(\/.*)?$/,    label: 'Take Attendance'  },
-  { pattern: /^\/app\/today$/,             label: 'Today'            },
-  { pattern: /^\/app\/review$/,            label: 'Review Queue'     },
-  { pattern: /^\/app\/sessions(\/.*)?$/,   label: 'Sessions'         },
-  { pattern: /^\/app\/classes(\/.*)?$/,    label: 'Classes'          },
-  { pattern: /^\/app\/enrollment$/,        label: 'Enrollment'       },
-  { pattern: /^\/app\/students(\/.*)?$/,   label: 'Students'         },
-  { pattern: /^\/app\/timetable$/,         label: 'Timetable'        },
-  { pattern: /^\/app\/cameras$/,           label: 'Cameras'          },
-  { pattern: /^\/app\/analytics(\/.*)?$/,  label: 'Analytics'        },
-  { pattern: /^\/app\/reports$/,           label: 'Reports'          },
-  { pattern: /^\/app\/risk$/,              label: 'Risk Radar'       },
-  { pattern: /^\/app\/leave$/,             label: 'Leave'            },
-  { pattern: /^\/app\/disputes$/,          label: 'Disputes'         },
-  { pattern: /^\/app\/notifications$/,     label: 'Notifications'    },
-  { pattern: /^\/app\/settings(\/.*)?$/,   label: 'Settings'         },
-  { pattern: /^\/app\/help$/,              label: 'Help'             },
-  { pattern: /^\/app\/hod(\/.*)?$/,        label: 'HOD Dashboard'    },
-  { pattern: /^\/app\/admin\/invites(\/.*)?$/, label: 'Invites'      },
-  { pattern: /^\/app\/admin\/join-requests(\/.*)?$/, label: 'Join requests' },
-  { pattern: /^\/app\/admin\/auth-events(\/.*)?$/, label: 'Auth events' },
-  { pattern: /^\/app\/admin\/users(\/.*)?$/, label: 'Users'          },
-  { pattern: /^\/app\/admin(\/.*)?$/,     label: 'Administration'   },
-  { pattern: /^\/app\/student(\/.*)?$/,    label: 'My Attendance'    },
-  { pattern: /^\/app$/,                    label: 'Dashboard'        },
+type TranslationKey = keyof typeof translations.en;
+
+const ROUTE_LABELS: { pattern: RegExp; labelKey: TranslationKey }[] = [
+  { pattern: /^\/app\/teacher(\/.*)?$/,    labelKey: 'navTakeAttendance' },
+  { pattern: /^\/app\/today$/,             labelKey: 'navToday'         },
+  { pattern: /^\/app\/review$/,            labelKey: 'navReviewQueue'   },
+  { pattern: /^\/app\/sessions(\/.*)?$/,   labelKey: 'navSessions'      },
+  { pattern: /^\/app\/classes(\/.*)?$/,    labelKey: 'navClasses'       },
+  { pattern: /^\/app\/enrollment$/,        labelKey: 'navEnrollment'    },
+  { pattern: /^\/app\/students(\/.*)?$/,   labelKey: 'navStudents'      },
+  { pattern: /^\/app\/timetable$/,         labelKey: 'navTimetable'     },
+  { pattern: /^\/app\/cameras$/,           labelKey: 'navCameras'       },
+  { pattern: /^\/app\/analytics(\/.*)?$/,  labelKey: 'navAnalytics'     },
+  { pattern: /^\/app\/reports$/,           labelKey: 'navReports'       },
+  { pattern: /^\/app\/risk$/,              labelKey: 'navRiskRadar'     },
+  { pattern: /^\/app\/leave$/,             labelKey: 'navLeave'         },
+  { pattern: /^\/app\/disputes$/,          labelKey: 'navDisputes'      },
+  { pattern: /^\/app\/notifications$/,     labelKey: 'navNotifications' },
+  { pattern: /^\/app\/settings(\/.*)?$/,   labelKey: 'navSettings'      },
+  { pattern: /^\/app\/help$/,              labelKey: 'navHelp'          },
+  { pattern: /^\/app\/hod(\/.*)?$/,        labelKey: 'roleHod'          },
+  { pattern: /^\/app\/admin\/invites(\/.*)?$/, labelKey: 'navInvites'   },
+  { pattern: /^\/app\/admin\/join-requests(\/.*)?$/, labelKey: 'navJoinRequests' },
+  { pattern: /^\/app\/admin\/auth-events(\/.*)?$/, labelKey: 'navAuthEvents' },
+  { pattern: /^\/app\/admin\/users(\/.*)?$/, labelKey: 'navUsers'       },
+  { pattern: /^\/app\/admin(\/.*)?$/,     labelKey: 'navGroupAdministration' },
+  { pattern: /^\/app\/student(\/.*)?$/,    labelKey: 'navMyAttendance'  },
+  { pattern: /^\/app$/,                    labelKey: 'navDashboard'     },
 ];
 
-function routeLabel(pathname: string): string {
-  for (const { pattern, label } of ROUTE_LABELS) {
-    if (pattern.test(pathname)) return label;
+function routeLabelKey(pathname: string): TranslationKey {
+  for (const { pattern, labelKey } of ROUTE_LABELS) {
+    if (pattern.test(pathname)) return labelKey;
   }
-  return 'Workspace';
+  return 'shellWorkspace';
 }
 
-function derivecrumbs(pathname: string): Crumb[] {
-  if (pathname === '/app') return [{ label: 'Workspace' }];
-  const label = routeLabel(pathname);
-  return [{ label: 'Workspace', href: '/app' }, { label }];
+function derivecrumbs(pathname: string, t: (k: TranslationKey) => string): Crumb[] {
+  if (pathname === '/app') return [{ label: t('shellWorkspace') }];
+  return [{ label: t('shellWorkspace'), href: '/app' }, { label: t(routeLabelKey(pathname)) }];
 }
 
-// ── Component ─────────────────────────────────────────────────────────────────
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  PLATFORM_OWNER: 'rolePlatformOwner',
+  INSTITUTION_ADMIN: 'roleInstitutionAdmin',
+  HOD: 'roleHod',
+  TEACHER: 'roleTeacher',
+  STUDENT: 'roleStudent',
+  PARENT: 'roleParent',
+};
 
-function formatRoleLabel(role: string): string {
-  switch (role) {
-    case 'PLATFORM_OWNER':
-      return 'Platform Owner';
-    case 'INSTITUTION_ADMIN':
-      return 'Institution Admin';
-    case 'HOD':
-      return 'HOD';
-    case 'TEACHER':
-      return 'Teacher';
-    case 'STUDENT':
-      return 'Student';
-    default:
-      return role;
-  }
+function roleLabelKey(role: string): TranslationKey | null {
+  return ROLE_LABEL_KEYS[role] ?? null;
 }
 
 export function AppShell({
@@ -168,6 +164,11 @@ export function AppShell({
     setCommandPaletteOpen,
     isDev,
   } = useApp();
+  const { t } = useI18n();
+  const formatRoleLabel = (role: string) => {
+    const key = roleLabelKey(role);
+    return key ? t(key) : role;
+  };
 
   // Verify cookie session on protected /app/* subpages (triggers single-flight refresh or redirects to /login?next=...)
   useEffect(() => {
@@ -286,39 +287,39 @@ export function AppShell({
   // Sidebar navigation
   const navGroups: NavGroup[] = [
     {
-      name: 'Workspace',
+      name: t('navGroupWorkspace'),
       items: [
-        { href: '/app', label: 'Dashboard', icon: <DashboardIcon size={18} /> },
-        { href: '/app/today', label: 'Today', icon: <TodayIcon size={18} /> },
-        { href: '/app/teacher', label: 'Take Attendance', icon: <CameraIcon size={18} /> },
+        { href: '/app', label: t('navDashboard'), icon: <DashboardIcon size={18} /> },
+        { href: '/app/today', label: t('navToday'), icon: <TodayIcon size={18} /> },
+        { href: '/app/teacher', label: t('navTakeAttendance'), icon: <CameraIcon size={18} /> },
         {
           href: '/app/review',
-          label: 'Review queue',
+          label: t('navReviewQueue'),
           icon: <ReviewIcon size={18} />,
           badge: '1',
           badgeTone: 'amber',
         },
-        { href: '/app/sessions', label: 'Sessions', icon: <SessionsIcon size={18} /> },
+        { href: '/app/sessions', label: t('navSessions'), icon: <SessionsIcon size={18} /> },
       ],
     },
     {
-      name: 'Classes',
+      name: t('navGroupClasses'),
       items: [
-        { href: '/app/classes', label: 'Classes', icon: <ClassesIcon size={18} /> },
-        { href: '/app/enrollment', label: 'Enrollment', icon: <EnrollIcon size={18} /> },
-        { href: '/app/students', label: 'Students', icon: <StudentsIcon size={18} /> },
-        { href: '/app/timetable', label: 'Timetable', icon: <TimetableIcon size={18} /> },
-        { href: '/app/cameras', label: 'Cameras', icon: <CamerasIcon size={18} /> },
+        { href: '/app/classes', label: t('navClasses'), icon: <ClassesIcon size={18} /> },
+        { href: '/app/enrollment', label: t('navEnrollment'), icon: <EnrollIcon size={18} /> },
+        { href: '/app/students', label: t('navStudents'), icon: <StudentsIcon size={18} /> },
+        { href: '/app/timetable', label: t('navTimetable'), icon: <TimetableIcon size={18} /> },
+        { href: '/app/cameras', label: t('navCameras'), icon: <CamerasIcon size={18} /> },
       ],
     },
     {
-      name: 'Insights',
+      name: t('navGroupInsights'),
       items: [
-        { href: '/app/analytics', label: 'Analytics', icon: <AnalyticsIcon size={18} /> },
-        { href: '/app/reports', label: 'Reports', icon: <ReportsIcon size={18} /> },
+        { href: '/app/analytics', label: t('navAnalytics'), icon: <AnalyticsIcon size={18} /> },
+        { href: '/app/reports', label: t('navReports'), icon: <ReportsIcon size={18} /> },
         {
           href: '/app/risk',
-          label: 'Risk Radar',
+          label: t('navRiskRadar'),
           icon: <RiskIcon size={18} />,
           badge: 'Pro',
           badgeTone: 'purple',
@@ -327,59 +328,59 @@ export function AppShell({
       ],
     },
     {
-      name: 'Requests',
+      name: t('navGroupRequests'),
       items: [
         {
           href: '/app/leave',
-          label: 'Leave',
+          label: t('navLeave'),
           icon: <LeaveIcon size={18} />,
           badge: 'Adv',
           badgeTone: 'purple',
           planGate: 'Advanced',
         },
-        { href: '/app/disputes', label: 'Disputes', icon: <DisputesIcon size={18} /> },
+        { href: '/app/disputes', label: t('navDisputes'), icon: <DisputesIcon size={18} /> },
       ],
     },
     ...(['STUDENT', 'PARENT'].includes(user.role) ? [{
-      name: 'Portal',
-      items: [{ href: '/portal', label: 'My portal', icon: <StudentsIcon size={18} /> }],
+      name: t('navGroupPortal'),
+      items: [{ href: '/portal', label: t('navMyPortal'), icon: <StudentsIcon size={18} /> }],
     }] : []),
     // B1d: tenant administration — only for roles the backend allows on /admin/**
     ...(['INSTITUTION_ADMIN', 'HOD'].includes(user.role) ? [{
-      name: 'Administration',
+      name: t('navGroupAdministration'),
       items: [
-        { href: '/app/admin', label: 'Admin home', icon: <SettingsIcon size={18} /> },
-        { href: '/app/college', label: 'College operations', icon: <StudentsIcon size={18} /> },
-        { href: '/app/admin/invites', label: 'Invites', icon: <UserIcon size={18} /> },
-        { href: '/app/admin/join-requests', label: 'Join requests', icon: <ReviewIcon size={18} /> },
-        { href: '/app/admin/auth-events', label: 'Auth events', icon: <BellIcon size={18} /> },
+        { href: '/app/admin', label: t('navAdminHome'), icon: <SettingsIcon size={18} /> },
+        { href: '/app/college', label: t('navCollegeOps'), icon: <StudentsIcon size={18} /> },
+        { href: '/app/admin/invites', label: t('navInvites'), icon: <UserIcon size={18} /> },
+        { href: '/app/admin/join-requests', label: t('navJoinRequests'), icon: <ReviewIcon size={18} /> },
+        { href: '/app/admin/auth-events', label: t('navAuthEvents'), icon: <BellIcon size={18} /> },
         ...(user.role === 'INSTITUTION_ADMIN' ? [
-          { href: '/app/admin/audit-log', label: 'Audit log', icon: <ReviewIcon size={18} /> },
-          { href: '/app/admin/plan', label: 'Plan and billing', icon: <SettingsIcon size={18} /> },
-          { href: '/app/admin/integrations', label: 'Portals & integrations', icon: <StudentsIcon size={18} /> },
+          { href: '/app/admin/audit-log', label: t('navAuditLog'), icon: <ReviewIcon size={18} /> },
+          { href: '/app/admin/plan', label: t('navPlanBilling'), icon: <SettingsIcon size={18} /> },
+          { href: '/app/admin/integrations', label: t('navIntegrations'), icon: <StudentsIcon size={18} /> },
         ] : []),
-        { href: '/app/admin/users', label: 'Users', icon: <StudentsIcon size={18} /> },
+        { href: '/app/admin/users', label: t('navUsers'), icon: <StudentsIcon size={18} /> },
       ],
     }] : []),
     {
-      name: 'Account',
+      name: t('navGroupAccount'),
       items: [
         {
           href: '/app/notifications',
-          label: 'Notifications',
+          label: t('navNotifications'),
           icon: <BellIcon size={18} />,
           badge: unreadCount > 0 ? String(unreadCount) : undefined,
           badgeTone: 'blue',
         },
-        { href: '/app/settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
-        { href: '/app/settings/two-factor', label: 'Two-factor security', icon: <SettingsIcon size={18} /> },
-        { href: '/app/help', label: 'Help', icon: <HelpIcon size={18} /> },
+        { href: '/app/settings', label: t('navSettings'), icon: <SettingsIcon size={18} /> },
+        { href: '/app/settings/two-factor', label: t('navTwoFactorSecurity'), icon: <SettingsIcon size={18} /> },
+        { href: '/app/help', label: t('navHelp'), icon: <HelpIcon size={18} /> },
       ],
     },
   ];
 
   // B4 fix: breadcrumbs derived from pathname unless explicitly supplied
-  const resolvedCrumbs: Crumb[] = crumbs ?? derivecrumbs(pathname);
+  const resolvedCrumbs: Crumb[] = crumbs ?? derivecrumbs(pathname, t);
 
   const filteredNotifications = notifications.filter((n) =>
     notifFilter === 'unread' ? !n.read : true
@@ -387,7 +388,7 @@ export function AppShell({
 
   // ── Sidebar inner content ───────────────────────────────────────────────────
   const sidebarNav = (
-    <nav className="cs-sidebar-nav" aria-label="Interior Sections">
+    <nav className="cs-sidebar-nav" aria-label={t('shellInteriorSections')}>
       {navGroups.map((group) => (
         <div key={group.name} className="cs-sidebar-group">
           {!collapsed && <div className="cs-sidebar-group-title">{group.name}</div>}
@@ -415,7 +416,7 @@ export function AppShell({
                   <>
                     <span className="cs-sidebar-label">{item.label}</span>
                     {item.planGate && (
-                      <span className="cs-lock-indicator" title={`Available on ${item.planGate} plan`}>
+                      <span className="cs-lock-indicator" title={t('shellAvailableOnPlan', { plan: item.planGate })}>
                         <LockIcon size={12} />
                       </span>
                     )}
@@ -442,7 +443,7 @@ export function AppShell({
   const sidebar = (
     <aside
       className={`cs-app-sidebar ${collapsed ? 'is-collapsed' : ''} ${mobileDrawerOpen ? 'is-mobile-open' : ''}`}
-      aria-label="Faculty Navigation"
+      aria-label={t('shellFacultyNavigation')}
     >
       {/* B3 fix: use Logo component instead of old "C" tile */}
       <div className="cs-sidebar-header">
@@ -450,7 +451,7 @@ export function AppShell({
           href="/app"
           className="cs-brand-link"
           onClick={() => setMobileDrawerOpen(false)}
-          aria-label="ClassSight — go to dashboard"
+          aria-label={t('navDashboard')}
         >
           {collapsed ? (
             /* B1 fix: clicking mark in collapsed rail expands sidebar */
@@ -458,7 +459,7 @@ export function AppShell({
               onClick={(e) => { e.preventDefault(); toggleCollapsed(); }}
               style={{ cursor: 'pointer', display: 'flex' }}
               role="button"
-              aria-label="Expand sidebar"
+              aria-label={t('shellExpandSidebar')}
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCollapsed(); } }}
             >
@@ -473,9 +474,9 @@ export function AppShell({
           type="button"
           className="cs-sidebar-collapse-btn"
           onClick={toggleCollapsed}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? t('shellExpandSidebar') : t('shellCollapseSidebar')}
           aria-expanded={!collapsed}
-          title={`${collapsed ? 'Expand' : 'Collapse'} sidebar ([)`}
+          title={`${collapsed ? t('shellExpandSidebar') : t('shellCollapseSidebar')} (])`}
         >
           {collapsed ? <ChevronRightIcon size={16} /> : <ChevronLeftIcon size={16} />}
         </button>
@@ -484,7 +485,7 @@ export function AppShell({
       <div className="cs-sidebar-role-indicator">
         {!collapsed && (
           <div className="cs-role-badge-row">
-            <span className="cs-sidebar-role-tag">Faculty Workspace</span>
+            <span className="cs-sidebar-role-tag">{t('shellFacultyWorkspace')}</span>
             {isDev && <span className="cs-dev-pill" title="NODE_ENV is development">DEV</span>}
           </div>
         )}
@@ -509,8 +510,8 @@ export function AppShell({
             type="button"
             className="cs-quick-palette-trigger"
             onClick={() => setCommandPaletteOpen(true)}
-            title="Search and shortcuts (Ctrl+K)"
-            aria-label="Open command palette"
+            title={t('shellSearchShortcuts')}
+            aria-label={t('shellOpenCommandPalette')}
           >
             <KbdIcon size={16} />
             {!collapsed && <span>Ctrl+K</span>}
@@ -550,7 +551,7 @@ export function AppShell({
               type="button"
               className="cs-topbar-mobile-btn"
               onClick={() => isMobile ? setMobileDrawerOpen(true) : toggleCollapsed()}
-              aria-label={isMobile ? 'Open navigation menu' : (collapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+              aria-label={isMobile ? t('shellOpenNavMenu') : (collapsed ? t('shellExpandSidebar') : t('shellCollapseSidebar'))}
             >
               {isMobile ? (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -573,10 +574,10 @@ export function AppShell({
               type="button"
               className="cs-topbar-search-btn"
               onClick={() => setCommandPaletteOpen(true)}
-              aria-label="Open global search and command palette"
+              aria-label={t('shellOpenCommandPalette')}
             >
               <SearchIcon size={16} />
-              <span className="cs-search-placeholder">Search pages, classes, actions...</span>
+              <span className="cs-search-placeholder">{t('shellSearchPlaceholder')}</span>
               <kbd className="cs-search-kbd">Ctrl+K</kbd>
             </button>
           </div>
@@ -586,10 +587,10 @@ export function AppShell({
             <Link
               href="/app/teacher"
               className="cs-topbar-quick-take-btn button-primary cs-button"
-              title="Open camera to capture attendance"
+              title={t('shellTakeAttendance')}
             >
               <CameraIcon size={16} />
-              <span className="cs-quick-take-text">Take attendance</span>
+              <span className="cs-quick-take-text">{t('shellTakeAttendance')}</span>
             </Link>
 
             {/* B6 fix: Language switch — neutral "Partial" badge, no red styling */}
@@ -598,17 +599,21 @@ export function AppShell({
               className="cs-lang-toggle-btn"
               onClick={toggleLanguage}
               title={language === 'en'
-                ? 'Switch to Hindi (partial translation)'
+                ? t('translationPartialTitle')
                 : 'Switch to English'}
-              aria-label={`Language: ${language === 'en' ? 'English' : 'Hindi'}. Click to switch.`}
+              aria-label={language === 'en'
+                ? `Language: English. ${t('translationPartialTitle')}`
+                : 'Language: हिन्दी. Switch to English.'}
             >
               <span className="cs-lang-code">{language === 'en' ? 'EN' : 'हिन्दी'}</span>
-              <span
-                className="cs-lang-partial-tag"
-                title="Hindi translation is partial"
-              >
-                Partial
-              </span>
+              {!isFullyTranslated() && (
+                <span
+                  className="cs-lang-partial-tag"
+                  title={t('translationPartialTitle')}
+                >
+                  {t('translationPartialBadge')}
+                </span>
+              )}
             </button>
 
             {/* Theme Toggle */}
@@ -622,7 +627,7 @@ export function AppShell({
                 type="button"
                 className="cs-topbar-icon-btn"
                 onClick={() => setNotificationsOpen((o) => !o)}
-                aria-label={`Notifications: ${unreadCount} unread`}
+                aria-label={t('shellNotifications')}
                 aria-expanded={notificationsOpen}
               >
                 <BellIcon size={18} />
@@ -632,12 +637,12 @@ export function AppShell({
               </button>
 
               {notificationsOpen && (
-                <div className="cs-notif-dropdown" role="region" aria-label="Notifications Panel">
+                <div className="cs-notif-dropdown" role="region" aria-label={t('shellNotifications')}>
                   <div className="cs-notif-dropdown-head">
                     <div className="cs-notif-head-title">
-                      <span>Notifications</span>
+                      <span>{t('shellNotifications')}</span>
                       {unreadCount > 0 && (
-                        <span className="cs-notif-unread-pill">{unreadCount} new</span>
+                        <span className="cs-notif-unread-pill">{t('shellUnreadCount', { count: unreadCount })}</span>
                       )}
                     </div>
                     {unreadCount > 0 && (
@@ -646,7 +651,7 @@ export function AppShell({
                         className="cs-notif-mark-all"
                         onClick={markAllNotificationsRead}
                       >
-                        Mark all as read
+                        {t('shellMarkAllRead')}
                       </button>
                     )}
                   </div>
@@ -657,20 +662,20 @@ export function AppShell({
                       className={`cs-notif-filter-tab ${notifFilter === 'all' ? 'is-active' : ''}`}
                       onClick={() => setNotifFilter('all')}
                     >
-                      All ({notifications.length})
+                      {t('commonAll')} ({notifications.length})
                     </button>
                     <button
                       type="button"
                       className={`cs-notif-filter-tab ${notifFilter === 'unread' ? 'is-active' : ''}`}
                       onClick={() => setNotifFilter('unread')}
                     >
-                      Unread ({unreadCount})
+                      {t('commonUnread')} ({unreadCount})
                     </button>
                   </div>
 
                   <div className="cs-notif-list">
                     {filteredNotifications.length === 0 ? (
-                      <div className="cs-notif-empty">No notifications right now</div>
+                      <div className="cs-notif-empty">{t('shellNoNotifications')}</div>
                     ) : (
                       filteredNotifications.map((n) => (
                         <div
@@ -704,7 +709,7 @@ export function AppShell({
                       onClick={() => setNotificationsOpen(false)}
                       className="cs-notif-view-all"
                     >
-                      View all notifications →
+                      {t('shellViewAllNotifications')}
                     </Link>
                   </div>
                 </div>
@@ -717,7 +722,7 @@ export function AppShell({
                 type="button"
                 className="cs-topbar-user-btn"
                 onClick={() => setProfileOpen((o) => !o)}
-                aria-label="User account and profile menu"
+                aria-label={t('shellMyProfile')}
                 aria-expanded={profileOpen}
               >
                 <Avatar name={user.fullName} size="sm" />
@@ -725,24 +730,24 @@ export function AppShell({
               </button>
 
               {profileOpen && (
-                <div className="cs-profile-dropdown" role="menu" aria-label="Profile actions">
+                <div className="cs-profile-dropdown" role="menu" aria-label={t('shellMyProfile')}>
                   <div className="cs-profile-header">
                     <Avatar name={user.fullName} size="md" />
                     <div className="cs-profile-details">
                       <span className="cs-profile-name">{user.fullName}</span>
                       <span className="cs-profile-role-badge">{formatRoleLabel(user.role)}</span>
-                      <span className="cs-profile-email">teacher@institution.edu</span>
+                      <span className="cs-profile-email">{user.username}</span>
                     </div>
                   </div>
 
                   <div className="cs-profile-menu-links">
                     <Link href="/app/settings?tab=profile" role="menuitem" className="cs-profile-menu-item" onClick={() => setProfileOpen(false)}>
                       <UserIcon size={16} />
-                      <span>My Profile</span>
+                      <span>{t('shellMyProfile')}</span>
                     </Link>
                     <Link href="/app/settings" role="menuitem" className="cs-profile-menu-item" onClick={() => setProfileOpen(false)}>
                       <SettingsIcon size={16} />
-                      <span>Settings</span>
+                      <span>{t('navSettings')}</span>
                     </Link>
                     <Link href="/app/settings?tab=appearance" role="menuitem" className="cs-profile-menu-item" onClick={() => setProfileOpen(false)}>
                       <span className="cs-menu-icon-wrap" aria-hidden="true">
@@ -751,7 +756,7 @@ export function AppShell({
                           <path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
                         </svg>
                       </span>
-                      <span>Appearance</span>
+                      <span>{t('shellAppearance')}</span>
                     </Link>
                     {/* B1 fix: Reset layout option */}
                     <button
@@ -770,7 +775,7 @@ export function AppShell({
                           <path d="M3 3v5h5" />
                         </svg>
                       </span>
-                      <span>Reset layout</span>
+                      <span>{t('shellResetLayout')}</span>
                     </button>
                     <button
                       type="button"
@@ -782,12 +787,12 @@ export function AppShell({
                       }}
                     >
                       <KbdIcon size={16} />
-                      <span>Keyboard shortcuts</span>
+                      <span>{t('shellKeyboardShortcuts')}</span>
                       <kbd className="cs-menu-kbd">?</kbd>
                     </button>
                     <Link href="/app/help" role="menuitem" className="cs-profile-menu-item" onClick={() => setProfileOpen(false)}>
                       <HelpIcon size={16} />
-                      <span>Help &amp; Support</span>
+                      <span>{t('shellHelpSupport')}</span>
                     </Link>
                   </div>
 
@@ -799,7 +804,7 @@ export function AppShell({
                       onClick={handleSignOutAll}
                     >
                       <LockIcon size={16} />
-                      <span>Log out of all devices</span>
+                      <span>{t('shellLogoutAllDevices')}</span>
                     </button>
                     <button
                       type="button"
@@ -808,7 +813,7 @@ export function AppShell({
                       onClick={handleSignOut}
                     >
                       <SignOutIcon size={16} />
-                      <span>Sign out</span>
+                      <span>{t('shellSignOut')}</span>
                     </button>
                   </div>
                 </div>
@@ -820,7 +825,7 @@ export function AppShell({
         {/* Development Mode Hint */}
         {isDev && (
           <div className="cs-dev-hint-banner" role="status">
-            <span>ClassSight Dev Mode &bull; Mock token active &bull; All APIs routed to local backend:8080</span>
+            <span>{t('shellDevModeBanner')}</span>
           </div>
         )}
 
@@ -840,35 +845,35 @@ export function AppShell({
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="cs-mobile-bottom-bar" aria-label="Mobile Bottom Navigation">
+        <nav className="cs-mobile-bottom-bar" aria-label={t('shellMobileBottomNav')}>
           <Link href="/app" className={`cs-bottom-nav-item ${pathname === '/app' ? 'is-active' : ''}`}>
             <DashboardIcon size={20} />
-            <span className="cs-bottom-label">Dashboard</span>
+            <span className="cs-bottom-label">{t('navDashboard')}</span>
           </Link>
           <Link href="/app/today" className={`cs-bottom-nav-item ${pathname === '/app/today' ? 'is-active' : ''}`}>
             <TodayIcon size={20} />
-            <span className="cs-bottom-label">Today</span>
+            <span className="cs-bottom-label">{t('navToday')}</span>
           </Link>
           <Link href="/app/teacher" className={`cs-bottom-nav-item cs-bottom-nav-take ${pathname === '/app/teacher' ? 'is-active' : ''}`}>
             <CameraIcon size={22} />
-            <span className="cs-bottom-label">Capture</span>
+            <span className="cs-bottom-label">{t('shellCapture')}</span>
           </Link>
           <Link href="/app/review" className={`cs-bottom-nav-item ${pathname === '/app/review' ? 'is-active' : ''}`}>
             <ReviewIcon size={20} />
-            <span className="cs-bottom-label">Review</span>
+            <span className="cs-bottom-label">{t('shellReview')}</span>
           </Link>
           <button
             type="button"
             className="cs-bottom-nav-item"
             onClick={() => setMobileDrawerOpen(true)}
-            aria-label="More navigation links"
+            aria-label={t('shellMoreNavigation')}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="1" />
               <circle cx="19" cy="12" r="1" />
               <circle cx="5" cy="12" r="1" />
             </svg>
-            <span className="cs-bottom-label">More</span>
+            <span className="cs-bottom-label">{t('shellMore')}</span>
           </button>
         </nav>
       </div>
@@ -884,39 +889,39 @@ export function AppShell({
         >
           <div className="cs-shortcuts-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cs-shortcuts-head">
-              <h2 id="cs-shortcuts-title">Keyboard Shortcuts</h2>
+              <h2 id="cs-shortcuts-title">{t('shortcutsTitle')}</h2>
               <button
                 type="button"
                 className="cs-palette-close-btn"
                 onClick={() => setShortcutsModalOpen(false)}
-                aria-label="Close shortcuts modal"
+                aria-label={t('commonClose')}
               >
                 &times;
               </button>
             </div>
             <div className="cs-shortcuts-body">
               <div className="cs-shortcut-row">
-                <span>Open Command Palette</span>
+                <span>{t('shortcutsOpenPalette')}</span>
                 <span><kbd>Ctrl</kbd> + <kbd>K</kbd></span>
               </div>
               <div className="cs-shortcut-row">
-                <span>Toggle Sidebar</span>
+                <span>{t('shellToggleSidebar')}</span>
                 <span><kbd>[</kbd></span>
               </div>
               <div className="cs-shortcut-row">
-                <span>Show Keyboard Shortcuts</span>
+                <span>{t('shortcutsShowShortcuts')}</span>
                 <span><kbd>?</kbd></span>
               </div>
               <div className="cs-shortcut-row">
-                <span>Navigate Tabs</span>
+                <span>{t('shortcutsNavigateTabs')}</span>
                 <span><kbd>←</kbd> <kbd>→</kbd></span>
               </div>
               <div className="cs-shortcut-row">
-                <span>Close Modals / Overlays</span>
+                <span>{t('shortcutsCloseModals')}</span>
                 <span><kbd>Esc</kbd></span>
               </div>
               <div className="cs-shortcut-row">
-                <span>Toggle Theme Mode</span>
+                <span>{t('shortcutsToggleTheme')}</span>
                 <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></span>
               </div>
             </div>
@@ -926,7 +931,7 @@ export function AppShell({
                 className="button-secondary cs-button"
                 onClick={() => setShortcutsModalOpen(false)}
               >
-                Got it
+                {t('commonGotIt')}
               </button>
             </div>
           </div>

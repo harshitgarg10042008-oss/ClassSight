@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDateTime, fmtInr, type Page } from '@/components/owner/ownerUi';
+import { useI18n } from '@/lib/i18n';
 
 type Payment = {
   id: number; tenantId: number; institutionName: string; slug: string; planKey: string;
@@ -10,6 +11,7 @@ type Payment = {
 };
 
 export default function OwnerPaymentsPage() {
+  const { t } = useI18n();
   const [page, setPage] = useState(0);
   const size = 20;
   const { data, loading, error, reload } = useOwnerData<Page<Payment>>(`/payments?page=${page}&size=${size}`);
@@ -18,9 +20,9 @@ export default function OwnerPaymentsPage() {
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">Platform Console</span>
-          <h1>Plans &amp; payments</h1>
-          <p className="oc-sub">What each institution bought: plan, period, amount and payment mode.</p>
+          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
+          <h1>{t('ocNavPayments')}</h1>
+          <p className="oc-sub">{t('ocPaySub')}</p>
         </div>
       </header>
 
@@ -29,21 +31,21 @@ export default function OwnerPaymentsPage() {
           <div className="oc-table-wrap">
             <table className="oc-table">
               <thead>
-                <tr><th>Institution</th><th>Purchase</th><th>Students</th><th>Amount</th><th>Status</th><th>Paid at</th><th>Mode</th></tr>
+                <tr><th>{t('ocThInstitution')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThPaidAt')}</th><th>{t('ocThMode')}</th></tr>
               </thead>
               <tbody>
                 {data.items.map((p) => (
                   <tr key={p.id}>
                     <td><strong>{p.institutionName}</strong><br /><span className="oc-muted">{p.slug}</span></td>
-                    <td>{p.planKey} · {p.months} month{p.months === 1 ? '' : 's'}</td>
+                    <td>{p.planKey} · {p.months} {p.months === 1 ? t('ocMonthSingular') : t('ocMonthPlural')}</td>
                     <td>{p.studentCount}</td>
                     <td>{fmtInr(p.amountInr)} {p.currency}</td>
                     <td><span className={`oc-chip oc-chip-${p.status === 'PAID' ? 'ok' : p.status === 'FAILED' ? 'bad' : 'warn'}`}>{p.status}</span></td>
                     <td>{fmtDateTime(p.paidAt)}</td>
-                    <td>{p.mode === 'test' ? 'Test' : 'Manual / invoice'}</td>
+                    <td>{p.mode === 'test' ? t('ocModeTest') : t('ocModeManual')}</td>
                   </tr>
                 ))}
-                {data.items.length === 0 && <tr><td colSpan={7} className="oc-muted">No payments recorded yet.</td></tr>}
+                {data.items.length === 0 && <tr><td colSpan={7} className="oc-muted">{t('ocNoPaymentsYet')}</td></tr>}
               </tbody>
             </table>
           </div>

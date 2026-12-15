@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useOwnerData, OwnerError, OwnerLoading, type Page } from '@/components/owner/ownerUi';
+import { useI18n } from '@/lib/i18n';
 
 type Overview = {
   institutions: number;
@@ -16,6 +17,7 @@ type Pilot = { tenantId: number; institutionName: string; planKey: string; start
 type Institution = { id: number; name: string; status: string; planKey: string; studentCount: number; facultyCount: number };
 
 export default function OwnerOverviewPage() {
+  const { t } = useI18n();
   const overview = useOwnerData<Overview>('/overview');
   const pilots = useOwnerData<Pilot[]>('/pilots');
   const institutions = useOwnerData<Page<Institution>>('/institutions?size=5');
@@ -24,20 +26,20 @@ export default function OwnerOverviewPage() {
   if (overview.loading || !overview.data) return <OwnerLoading />;
 
   const cards = [
-    { label: 'Institutions', value: overview.data.institutions, href: '/owner/institutions' },
-    { label: 'Active pilots', value: overview.data.activePilots, href: '/owner/pilots' },
-    { label: 'Paying plans', value: overview.data.payingPlans, href: '/owner/payments' },
-    { label: 'Total students', value: overview.data.totalStudents, href: '/owner/faculty-students' },
-    { label: 'Total faculty', value: overview.data.totalFaculty, href: '/owner/faculty-students' },
+    { label: t('ocCardInstitutions'), value: overview.data.institutions, href: '/owner/institutions' },
+    { label: t('ocCardPilots'), value: overview.data.activePilots, href: '/owner/pilots' },
+    { label: t('ocCardPaying'), value: overview.data.payingPlans, href: '/owner/payments' },
+    { label: t('ocCardStudents'), value: overview.data.totalStudents, href: '/owner/faculty-students' },
+    { label: t('ocCardFaculty'), value: overview.data.totalFaculty, href: '/owner/faculty-students' },
   ];
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">Platform Console</span>
-          <h1>Overview</h1>
-          <p className="oc-sub">Institutional counts and billing health across the platform.</p>
+          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
+          <h1>{t('ocNavOverview')}</h1>
+          <p className="oc-sub">{t('ocOverviewSub')}</p>
         </div>
       </header>
 
@@ -53,8 +55,8 @@ export default function OwnerOverviewPage() {
       <div className="oc-grid-2">
         <section className="oc-panel">
           <div className="oc-panel-head">
-            <h2>Running pilots</h2>
-            <Link href="/owner/pilots" className="oc-link">View all</Link>
+            <h2>{t('ocRunningPilots')}</h2>
+            <Link href="/owner/pilots" className="oc-link">{t('commonViewAll')}</Link>
           </div>
           {pilots.loading ? <OwnerLoading /> : pilots.error ? <OwnerError error={pilots.error} /> : (
             <ul className="oc-list">
@@ -64,18 +66,18 @@ export default function OwnerOverviewPage() {
                     <strong>{p.institutionName}</strong>
                     <span className="oc-muted"> · {p.planKey}</span>
                   </div>
-                  <span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : ''}`}>{p.daysLeft}d left</span>
+                  <span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : ''}`}>{t('ocDaysLeftShort', { count: p.daysLeft })}</span>
                 </li>
               ))}
-              {(pilots.data ?? []).length === 0 && <li className="oc-muted">No active pilots.</li>}
+              {(pilots.data ?? []).length === 0 && <li className="oc-muted">{t('ocNoPilotsActive')}</li>}
             </ul>
           )}
         </section>
 
         <section className="oc-panel">
           <div className="oc-panel-head">
-            <h2>Latest institutions</h2>
-            <Link href="/owner/institutions" className="oc-link">View all</Link>
+            <h2>{t('ocLatestInstitutions')}</h2>
+            <Link href="/owner/institutions" className="oc-link">{t('commonViewAll')}</Link>
           </div>
           {institutions.loading ? <OwnerLoading /> : institutions.error ? <OwnerError error={institutions.error} /> : (
             <ul className="oc-list">

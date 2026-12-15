@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
+import { useI18n, translations } from '@/lib/i18n';
 
 type Institution = {
   id: number; name: string; slug: string; tenantStatus: string; institutionType: string | null;
@@ -11,9 +12,12 @@ type Institution = {
   studentCount: number; facultyCount: number;
 };
 
-const STATUS_LABEL: Record<string, string> = { PILOT: 'Pilot', ACTIVE: 'Active', EXPIRED: 'Expired' };
+const STATUS_KEYS: Record<string, keyof typeof translations.en> = {
+  PILOT: 'ocStatusPilot', ACTIVE: 'ocStatusActive', EXPIRED: 'ocStatusExpired',
+};
 
 export default function OwnerInstitutionsPage() {
+  const { t } = useI18n();
   const [plan, setPlan] = useState('');
   const [status, setStatus] = useState('');
   const [city, setCity] = useState('');
@@ -38,35 +42,35 @@ export default function OwnerInstitutionsPage() {
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">Platform Console</span>
-          <h1>Institutions</h1>
-          <p className="oc-sub">Every tenant on the platform. Counts and billing only.</p>
+          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
+          <h1>{t('ocNavInstitutions')}</h1>
+          <p className="oc-sub">{t('ocInstSub')}</p>
         </div>
       </header>
 
       <form className="oc-filters" onSubmit={apply}>
-        <input className="oc-input" placeholder="Search name or slug" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search institutions" />
-        <select className="oc-input" value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Plan">
-          <option value="">All plans</option>
+        <input className="oc-input" placeholder={t('ocSearchPh')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('ocSearchAria')} />
+        <select className="oc-input" value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={t('ocThPlan')}>
+          <option value="">{t('ocAllPlans')}</option>
           <option value="essential">Essential</option>
           <option value="pro">Pro</option>
           <option value="advanced">Advanced</option>
         </select>
-        <select className="oc-input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-          <option value="">All statuses</option>
-          <option value="PILOT">Pilot</option>
-          <option value="ACTIVE">Active</option>
-          <option value="EXPIRED">Expired</option>
+        <select className="oc-input" value={status} onChange={(e) => setStatus(e.target.value)} aria-label={t('ocThStatus')}>
+          <option value="">{t('ocAllStatuses')}</option>
+          <option value="PILOT">{t('ocStatusPilot')}</option>
+          <option value="ACTIVE">{t('ocStatusActive')}</option>
+          <option value="EXPIRED">{t('ocStatusExpired')}</option>
         </select>
-        <input className="oc-input" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City" />
-        <input className="oc-input" placeholder="State" value={state} onChange={(e) => setState(e.target.value)} aria-label="State" />
-        <select className="oc-input" value={type} onChange={(e) => setType(e.target.value)} aria-label="Type">
-          <option value="">All types</option>
-          <option value="college">College</option>
-          <option value="coaching">Coaching</option>
-          <option value="school">School</option>
+        <input className="oc-input" placeholder={t('ocCity')} value={city} onChange={(e) => setCity(e.target.value)} aria-label={t('ocCity')} />
+        <input className="oc-input" placeholder={t('ocState')} value={state} onChange={(e) => setState(e.target.value)} aria-label={t('ocState')} />
+        <select className="oc-input" value={type} onChange={(e) => setType(e.target.value)} aria-label={t('ocThType')}>
+          <option value="">{t('ocAllTypes')}</option>
+          <option value="college">{t('ocCampusCollege')}</option>
+          <option value="coaching">{t('ocCampusCoaching')}</option>
+          <option value="school">{t('ocCampusSchool')}</option>
         </select>
-        <button type="submit" className="oc-btn oc-btn-primary">Filter</button>
+        <button type="submit" className="oc-btn oc-btn-primary">{t('ocFilter')}</button>
       </form>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
@@ -75,8 +79,8 @@ export default function OwnerInstitutionsPage() {
             <table className="oc-table">
               <thead>
                 <tr>
-                  <th>Institution</th><th>Plan</th><th>Status</th><th>Type</th>
-                  <th>Location</th><th>Students</th><th>Faculty</th><th>Since</th><th></th>
+                  <th>{t('ocThInstitution')}</th><th>{t('ocThPlan')}</th><th>{t('ocThStatus')}</th><th>{t('ocThType')}</th>
+                  <th>{t('ocThLocation')}</th><th>{t('ocThStudents')}</th><th>{t('ocThFaculty')}</th><th>{t('ocThSince')}</th><th></th>
                 </tr>
               </thead>
               <tbody>
@@ -84,17 +88,17 @@ export default function OwnerInstitutionsPage() {
                   <tr key={i.id}>
                     <td><strong>{i.name}</strong><br /><span className="oc-muted">{i.slug}</span></td>
                     <td>{i.planKey}</td>
-                    <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_LABEL[i.status] ?? i.status}</span></td>
+                    <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_KEYS[i.status] ? t(STATUS_KEYS[i.status]) : i.status}</span></td>
                     <td>{i.institutionType ?? '—'}</td>
                     <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>
                     <td>{i.studentCount}</td>
                     <td>{i.facultyCount}</td>
                     <td>{fmtDate(i.createdAt)}</td>
-                    <td><Link href={`/owner/institutions/${i.id}`} className="oc-link">Detail</Link></td>
+                    <td><Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link></td>
                   </tr>
                 ))}
                 {data.items.length === 0 && (
-                  <tr><td colSpan={9} className="oc-muted">No institutions match these filters.</td></tr>
+                  <tr><td colSpan={9} className="oc-muted">{t('ocNoInstMatch')}</td></tr>
                 )}
               </tbody>
             </table>

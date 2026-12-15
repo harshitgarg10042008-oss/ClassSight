@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '../AppContext';
+import { useI18n, type TranslationKey } from '@/lib/i18n';
 import {
   DashboardIcon,
   TodayIcon,
@@ -28,16 +29,17 @@ import {
 
 interface PaletteItem {
   id: string;
-  category: 'Navigation' | 'Actions';
-  title: string;
-  subtitle?: string;
+  categoryKey: TranslationKey;
+  titleKey: TranslationKey;
+  subtitleKey?: TranslationKey;
   icon: React.ReactNode;
   onSelect: () => void;
 }
 
 export function CommandPalette() {
   const router = useRouter();
-  const { commandPaletteOpen, setCommandPaletteOpen, toggleLanguage, language } = useApp();
+  const { t } = useI18n();
+  const { commandPaletteOpen, setCommandPaletteOpen, toggleLanguage } = useApp();
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -59,183 +61,58 @@ export function CommandPalette() {
     }
   }, [commandPaletteOpen, setCommandPaletteOpen]);
 
-  const items: PaletteItem[] = [
-    // Navigation
-    {
-      id: 'nav-dashboard',
-      category: 'Navigation',
-      title: 'Faculty Dashboard',
-      subtitle: 'Overview, today’s classes, review queue summary',
-      icon: <DashboardIcon size={18} />,
-      onSelect: () => router.push('/app'),
-    },
-    {
-      id: 'nav-today',
-      category: 'Navigation',
-      title: 'Today’s Schedule',
-      subtitle: 'Current and upcoming periods, live capture windows',
-      icon: <TodayIcon size={18} />,
-      onSelect: () => router.push('/app/today'),
-    },
-    {
-      id: 'nav-capture',
-      category: 'Navigation',
-      title: 'Take Attendance (Live Camera)',
-      subtitle: 'Single and multi-shot classroom capture and AI matching',
-      icon: <CameraIcon size={18} />,
-      onSelect: () => router.push('/app/teacher'),
-    },
-    {
-      id: 'nav-review',
-      category: 'Navigation',
-      title: 'Review Queue',
-      subtitle: 'Sessions requiring faculty attendance confirmation',
-      icon: <ReviewIcon size={18} />,
-      onSelect: () => router.push('/app/review'),
-    },
-    {
-      id: 'nav-sessions',
-      category: 'Navigation',
-      title: 'Attendance Sessions',
-      subtitle: 'Past sessions, detection breakdown, absent lists',
-      icon: <SessionsIcon size={18} />,
-      onSelect: () => router.push('/app/sessions'),
-    },
-    {
-      id: 'nav-classes',
-      category: 'Navigation',
-      title: 'Classes & Sections',
-      subtitle: 'Assigned courses, roster breakdown, attendance trends',
-      icon: <ClassesIcon size={18} />,
-      onSelect: () => router.push('/app/classes'),
-    },
-    {
-      id: 'nav-enrollment',
-      category: 'Navigation',
-      title: 'Student Biometrics Enrollment',
-      subtitle: 'Face enrollment, 128-d embeddings, bulk CSV+ZIP',
-      icon: <EnrollIcon size={18} />,
-      onSelect: () => router.push('/app/enrollment'),
-    },
-    {
-      id: 'nav-students',
-      category: 'Navigation',
-      title: 'Student Directory',
-      subtitle: 'Full student roster, consent status, attendance history',
-      icon: <StudentsIcon size={18} />,
-      onSelect: () => router.push('/app/students'),
-    },
-    {
-      id: 'nav-timetable',
-      category: 'Navigation',
-      title: 'Timetable Schedule',
-      subtitle: 'Weekly schedule grid, period slots, CSV import template',
-      icon: <TimetableIcon size={18} />,
-      onSelect: () => router.push('/app/timetable'),
-    },
-    {
-      id: 'nav-cameras',
-      category: 'Navigation',
-      title: 'Room Cameras',
-      subtitle: 'RTSP video feeds, resolution, health status, ping',
-      icon: <CamerasIcon size={18} />,
-      onSelect: () => router.push('/app/cameras'),
-    },
-    {
-      id: 'nav-analytics',
-      category: 'Navigation',
-      title: 'Attendance Analytics',
-      subtitle: 'Overview charts, student attendance bars, weekly heatmap',
-      icon: <AnalyticsIcon size={18} />,
-      onSelect: () => router.push('/app/analytics'),
-    },
-    {
-      id: 'nav-reports',
-      category: 'Navigation',
-      title: 'Reports & Defaulters',
-      subtitle: 'Official attendance registers, shortfall reports, PDF/Excel',
-      icon: <ReportsIcon size={18} />,
-      onSelect: () => router.push('/app/reports'),
-    },
-    {
-      id: 'nav-risk',
-      category: 'Navigation',
-      title: 'Risk Radar (D10)',
-      subtitle: 'Predictive shortfall warnings for students below 75%',
-      icon: <RiskIcon size={18} />,
-      onSelect: () => router.push('/app/risk'),
-    },
-    {
-      id: 'nav-leave',
-      category: 'Navigation',
-      title: 'Leave & Condonation (D15)',
-      subtitle: 'Student medical and duty leaves awaiting faculty approval',
-      icon: <LeaveIcon size={18} />,
-      onSelect: () => router.push('/app/leave'),
-    },
-    {
-      id: 'nav-disputes',
-      category: 'Navigation',
-      title: 'Attendance Disputes (D16)',
-      subtitle: 'Contested student attendance and HOD resolution notes',
-      icon: <DisputesIcon size={18} />,
-      onSelect: () => router.push('/app/disputes'),
-    },
-    {
-      id: 'nav-notifications',
-      category: 'Navigation',
-      title: 'Notifications Centre',
-      subtitle: 'System alerts, session reviews, leave requests',
-      icon: <BellIcon size={18} />,
-      onSelect: () => router.push('/app/notifications'),
-    },
-    {
-      id: 'nav-settings',
-      category: 'Navigation',
-      title: 'Faculty Settings',
-      subtitle: 'Profile, security, appearance, language, accessibility',
-      icon: <SettingsIcon size={18} />,
-      onSelect: () => router.push('/app/settings'),
-    },
-    {
-      id: 'nav-help',
-      category: 'Navigation',
-      title: 'Help & Shortcuts',
-      subtitle: 'Keyboard shortcuts, documentation, faculty support',
-      icon: <HelpIcon size={18} />,
-      onSelect: () => router.push('/app/help'),
-    },
+  const nav = (id: string, titleKey: TranslationKey, subKey: TranslationKey, href: string, icon: React.ReactNode): PaletteItem => ({
+    id, categoryKey: 'cpCatNavigation', titleKey, subtitleKey: subKey, icon, onSelect: () => router.push(href),
+  });
 
-    // Actions
+  const items: PaletteItem[] = [
+    nav('nav-dashboard', 'navDashboard', 'cpNavDashboardSub', '/app', <DashboardIcon size={18} />),
+    nav('nav-today', 'navToday', 'cpNavTodaySub', '/app/today', <TodayIcon size={18} />),
+    nav('nav-capture', 'navTakeAttendance', 'cpNavCaptureSub', '/app/teacher', <CameraIcon size={18} />),
+    nav('nav-review', 'navReviewQueue', 'cpNavReviewSub', '/app/review', <ReviewIcon size={18} />),
+    nav('nav-sessions', 'navSessions', 'cpNavSessionsSub', '/app/sessions', <SessionsIcon size={18} />),
+    nav('nav-classes', 'navClasses', 'cpNavClassesSub', '/app/classes', <ClassesIcon size={18} />),
+    nav('nav-enrollment', 'navEnrollment', 'cpNavEnrollmentSub', '/app/enrollment', <EnrollIcon size={18} />),
+    nav('nav-students', 'navStudents', 'cpNavStudentsSub', '/app/students', <StudentsIcon size={18} />),
+    nav('nav-timetable', 'navTimetable', 'cpNavTimetableSub', '/app/timetable', <TimetableIcon size={18} />),
+    nav('nav-cameras', 'navCameras', 'cpNavCamerasSub', '/app/cameras', <CamerasIcon size={18} />),
+    nav('nav-analytics', 'navAnalytics', 'cpNavAnalyticsSub', '/app/analytics', <AnalyticsIcon size={18} />),
+    nav('nav-reports', 'navReports', 'cpNavReportsSub', '/app/reports', <ReportsIcon size={18} />),
+    nav('nav-risk', 'navRiskRadar', 'cpNavRiskSub', '/app/risk', <RiskIcon size={18} />),
+    nav('nav-leave', 'navLeave', 'cpNavLeaveSub', '/app/leave', <LeaveIcon size={18} />),
+    nav('nav-disputes', 'navDisputes', 'cpNavDisputesSub', '/app/disputes', <DisputesIcon size={18} />),
+    nav('nav-notifications', 'navNotifications', 'cpNavNotificationsSub', '/app/notifications', <BellIcon size={18} />),
+    nav('nav-settings', 'navSettings', 'cpNavSettingsSub', '/app/settings', <SettingsIcon size={18} />),
+    nav('nav-help', 'navHelp', 'cpNavHelpSub', '/app/help', <HelpIcon size={18} />),
     {
       id: 'act-capture-now',
-      category: 'Actions',
-      title: 'Start Live Camera Capture',
-      subtitle: 'Open camera HUD to take attendance for active class',
+      categoryKey: 'cpCatActions',
+      titleKey: 'cpActCaptureTitle',
+      subtitleKey: 'cpActCaptureSub',
       icon: <CameraIcon size={18} />,
       onSelect: () => router.push('/app/teacher'),
     },
     {
       id: 'act-enrol-now',
-      category: 'Actions',
-      title: 'Enrol Student Biometrics',
-      subtitle: 'Register 128-d FaceNet embedding for student',
+      categoryKey: 'cpCatActions',
+      titleKey: 'cpActEnrolTitle',
+      subtitleKey: 'cpActEnrolSub',
       icon: <EnrollIcon size={18} />,
       onSelect: () => router.push('/app/enrollment'),
     },
     {
       id: 'act-toggle-lang',
-      category: 'Actions',
-      title: `Switch Language to ${language === 'en' ? 'हिन्दी (Hindi)' : 'English'}`,
-      subtitle: 'Toggle UI language preference (partial localized)',
+      categoryKey: 'cpCatActions',
+      titleKey: 'cpActLangTitle',
+      subtitleKey: 'cpActLangSub',
       icon: <SearchIcon size={18} />,
       onSelect: () => toggleLanguage(),
     },
     {
       id: 'act-export-analytics',
-      category: 'Actions',
-      title: 'Export Attendance Data (Excel / PDF)',
-      subtitle: 'Download attendance reports for your assignments',
+      categoryKey: 'cpCatActions',
+      titleKey: 'cpActExportTitle',
+      subtitleKey: 'cpActExportSub',
       icon: <AnalyticsIcon size={18} />,
       onSelect: () => router.push('/app/analytics'),
     },
@@ -244,11 +121,8 @@ export function CommandPalette() {
   const filtered = items.filter((item) => {
     const q = query.toLowerCase().trim();
     if (!q) return true;
-    return (
-      item.title.toLowerCase().includes(q) ||
-      (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
-      item.category.toLowerCase().includes(q)
-    );
+    const hay = [t(item.titleKey), t(item.subtitleKey ?? item.titleKey), t(item.categoryKey)].join(' ').toLowerCase();
+    return hay.includes(q);
   });
 
   function handleSelect(index: number) {
@@ -299,7 +173,7 @@ export function CommandPalette() {
             id="cs-palette-title"
             type="text"
             className="cs-palette-input"
-            placeholder="Type a command, page, or action... (↑↓ to navigate, ↵ to select)"
+            placeholder={t('cpPlaceholder')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -310,7 +184,7 @@ export function CommandPalette() {
             type="button"
             className="cs-palette-close-btn"
             onClick={() => setCommandPaletteOpen(false)}
-            aria-label="Close command palette"
+            aria-label={t('cpCloseAria')}
           >
             <CloseIcon size={16} />
           </button>
@@ -319,7 +193,7 @@ export function CommandPalette() {
         <div className="cs-palette-results" role="listbox">
           {filtered.length === 0 ? (
             <div className="cs-palette-empty">
-              No matching pages or actions found for &ldquo;{query}&rdquo;
+              {t('cpEmpty')} &ldquo;{query}&rdquo;
             </div>
           ) : (
             filtered.map((item, idx) => {
@@ -336,11 +210,11 @@ export function CommandPalette() {
                   <div className="cs-palette-item-icon">{item.icon}</div>
                   <div className="cs-palette-item-info">
                     <div className="cs-palette-item-title">
-                      {item.title}
-                      <span className="cs-palette-item-cat">{item.category}</span>
+                      {t(item.titleKey)}
+                      <span className="cs-palette-item-cat">{t(item.categoryKey)}</span>
                     </div>
-                    {item.subtitle && (
-                      <div className="cs-palette-item-sub">{item.subtitle}</div>
+                    {item.subtitleKey && (
+                      <div className="cs-palette-item-sub">{t(item.subtitleKey)}</div>
                     )}
                   </div>
                   {isSelected && (
@@ -356,11 +230,11 @@ export function CommandPalette() {
 
         <div className="cs-palette-footer">
           <div className="cs-palette-shortcut-hints">
-            <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-            <span><kbd>↵</kbd> select</span>
-            <span><kbd>Esc</kbd> close</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> {t('cpVerbNavigate')}</span>
+            <span><kbd>↵</kbd> {t('cpVerbSelect')}</span>
+            <span><kbd>Esc</kbd> {t('cpVerbClose')}</span>
           </div>
-          <div className="cs-palette-tag">ClassSight Faculty Workspace</div>
+          <div className="cs-palette-tag">{t('cpFooterTag')}</div>
         </div>
       </div>
     </div>

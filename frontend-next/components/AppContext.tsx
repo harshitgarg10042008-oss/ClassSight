@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { getLanguage, setLanguage as persistLanguage, Language } from '@/lib/i18n';
 
 export interface NotificationItem {
   id: string;
@@ -63,8 +64,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const storedSub = window.localStorage.getItem('classsight_selected_subject');
       if (storedSub) setSelectedSubjectIdState(Number(storedSub));
 
-      const storedLang = window.localStorage.getItem('classsight_lang');
-      if (storedLang === 'hi' || storedLang === 'en') setLanguageState(storedLang);
+      const storedLang = getLanguage();
+      setLanguageState(storedLang);
 
       const storedName = window.localStorage.getItem('classsight_full_name');
       const storedRole = window.localStorage.getItem('classsight_role');
@@ -79,6 +80,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* storage is optional */
     }
+
+    // Stay in sync when the language is switched from components using useI18n
+    // (public pages, auth pages) which do not live inside this provider's state.
+    const onLangChange = (e: Event) => {
+      const detail = (e as CustomEvent<Language>).detail;
+      setLanguageState(detail === 'hi' || detail === 'en' ? detail : getLanguage());
+    };
+    window.addEventListener('classsight-lang-change', onLangChange);
+    return () => window.removeEventListener('classsight-lang-change', onLangChange);
   }, []);
 
   function setSelectedAssignmentId(id: number | null) {
@@ -122,11 +132,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function setLanguage(lang: 'en' | 'hi') {
     setLanguageState(lang);
-    try {
-      window.localStorage.setItem('classsight_lang', lang);
-    } catch {
-      /* optional */
-    }
+    persistLanguage(lang);
   }
 
   function toggleLanguage() {

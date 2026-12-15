@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { CookieBanner } from '@/components/CookieBanner';
+import { SkipLink } from '@/components/SkipLink';
 import { site } from '@/config/site';
 
 export const metadata: Metadata = {
@@ -51,9 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <a className="skip-link" href="#main-content">
-          Skip to content
-        </a>
+        <SkipLink />
         {children}
         <CookieBanner />
       </body>

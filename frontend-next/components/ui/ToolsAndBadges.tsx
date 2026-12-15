@@ -76,10 +76,11 @@ export function LockedFeature({
 }
 
 // ─── LanguageSwitch (English / Hindi Localization) ────────────────────────────
-import { useI18n } from '@/lib/i18n';
+import { useI18n, isFullyTranslated } from '@/lib/i18n';
 
 export function LanguageSwitch() {
   const { lang, switchLang, t } = useI18n();
+  const partial = !isFullyTranslated();
 
   return (
     <div className="cs-lang-switch-wrapper">
@@ -98,15 +99,15 @@ export function LanguageSwitch() {
           className={`cs-lang-btn ${lang === 'hi' ? 'is-active' : ''}`}
           onClick={() => switchLang('hi')}
           aria-label="Switch to Hindi (हिन्दी)"
-          title="हिन्दी (Hindi translation is partial)"
+          title={t('translationPartialTitle')}
         >
           हिन्दी
-          <span className="cs-lang-partial" title="Hindi translation is partial">*</span>
+          {partial && <span className="cs-lang-partial" title={t('translationPartialTitle')}>*</span>}
         </button>
       </div>
-      {lang === 'hi' && (
+      {lang === 'hi' && partial && (
         <span className="sr-only" aria-live="polite">
-          Hindi translation is partial
+          {t('translationPartialTitle')}
         </span>
       )}
     </div>

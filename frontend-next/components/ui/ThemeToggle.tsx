@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 export function ThemeToggle() {
+  const { t } = useI18n();
   const [dark, setDark] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -38,8 +40,8 @@ export function ThemeToggle() {
       type="button"
       className="cs-theme-toggle-btn"
       onClick={toggle}
-      aria-label={`Switch to ${dark ? 'light' : 'dark'} mode`}
-      title={`Switch to ${dark ? 'Light' : 'Dark'} Mode`}
+      aria-label={t('themeSwitchAria', { mode: dark ? t('themeLightMode') : t('themeDarkMode') })}
+      title={t('themeSwitchAria', { mode: dark ? t('themeLightMode') : t('themeDarkMode') })}
     >
       <div className="cs-theme-icon-track">
         {/* Sun Icon (shown when light mode, clicking turns to dark) */}
@@ -66,7 +68,7 @@ export function ThemeToggle() {
           </svg>
         </span>
       </div>
-      <span className="cs-theme-label sr-only">{dark ? 'Dark Mode' : 'Light Mode'}</span>
+      <span className="cs-theme-label sr-only">{dark ? t('themeDarkMode') : t('themeLightMode')}</span>
     </button>
   );
 }

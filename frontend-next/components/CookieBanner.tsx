@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 const STORAGE_KEY = 'classsight-cookie-notice-seen';
 
 export function CookieBanner() {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -17,10 +19,10 @@ export function CookieBanner() {
 
   if (!visible) return null;
   return <aside className="cookie-banner" role="dialog" aria-label="Cookie notice">
-    <p>ClassSight uses essential browser storage for session and consent preferences. No advertising cookies are used.</p>
+    <p>{t('cookieNotice')}</p>
     <button className="button button-primary" onClick={() => {
       try { window.localStorage.setItem(STORAGE_KEY, '1'); } catch { /* optional */ }
       setVisible(false);
-    }}>Understand</button>
+    }}>{t('cookieUnderstand')}</button>
   </aside>;
 }

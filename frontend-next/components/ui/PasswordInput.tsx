@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 export interface PasswordInputProps {
   id: string;
@@ -21,7 +22,7 @@ export interface PasswordInputProps {
 
 export function PasswordInput({
   id,
-  label = 'Password',
+  label,
   value,
   onChange,
   autoComplete = 'current-password',
@@ -35,6 +36,7 @@ export function PasswordInput({
   onEnter,
   className = '',
 }: PasswordInputProps) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
@@ -62,7 +64,7 @@ export function PasswordInput({
   const hasSpecial = /[^A-Za-z0-9]/.test(value);
 
   const score = [hasMinLength, hasUpper && hasLower, hasNumber, hasSpecial].filter(Boolean).length;
-  const strengthLabel = value.length === 0 ? '' : score <= 1 ? 'Weak' : score <= 3 ? 'Fair' : 'Strong';
+  const strengthLabel = value.length === 0 ? '' : score <= 1 ? t('pwWeak') : score <= 3 ? t('pwFair') : t('pwStrong');
   const strengthColor = score <= 1 ? 'var(--tier-absent)' : score <= 3 ? 'var(--tier-review)' : 'var(--tier-auto)';
 
   const mismatch = confirmValue !== undefined && confirmValue.length > 0 && value !== confirmValue;
@@ -70,9 +72,9 @@ export function PasswordInput({
   return (
     <div className={`cs-form-field ${error ? 'has-error' : ''} ${className}`}>
       <div className="cs-label-row">
-        {label && (
+        {(label ?? t('pwLabel')) && (
           <label htmlFor={id} className="cs-label">
-            {label} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
+            {label ?? t('pwLabel')} {required && <span className="cs-required-mark" aria-hidden="true">*</span>}
           </label>
         )}
       </div>
@@ -98,7 +100,7 @@ export function PasswordInput({
           tabIndex={0}
           className="cs-password-toggle password-toggle"
           aria-pressed={visible}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? t('pwHide') : t('pwShow')}
           onClick={() => setVisible((prev) => !prev)}
         >
           {visible ? (
@@ -112,7 +114,7 @@ export function PasswordInput({
               <circle cx="12" cy="12" r="3" />
             </svg>
           )}
-          <span className="cs-sr-only">{visible ? 'Hide password' : 'Show password'}</span>
+          <span className="cs-sr-only">{visible ? t('pwHide') : t('pwShow')}</span>
         </button>
       </div>
 
@@ -121,7 +123,7 @@ export function PasswordInput({
           <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
             <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
           </svg>
-          <span>Caps Lock is ON</span>
+          <span>{t('pwCapsLock')}</span>
         </div>
       )}
 
@@ -137,19 +139,19 @@ export function PasswordInput({
             />
           </div>
           <span className="cs-strength-label" style={{ color: strengthColor }}>
-            Strength: {strengthLabel}
+            {t('pwStrength')}: {strengthLabel}
           </span>
           <ul className="cs-password-criteria">
-            <li className={hasMinLength ? 'met' : 'unmet'}>8+ characters</li>
-            <li className={hasUpper && hasLower ? 'met' : 'unmet'}>Upper & lower case</li>
-            <li className={hasNumber ? 'met' : 'unmet'}>At least 1 number</li>
-            <li className={hasSpecial ? 'met' : 'unmet'}>Special character</li>
+            <li className={hasMinLength ? 'met' : 'unmet'}>{t('pwCritLen')}</li>
+            <li className={hasUpper && hasLower ? 'met' : 'unmet'}>{t('pwCritCase')}</li>
+            <li className={hasNumber ? 'met' : 'unmet'}>{t('pwCritNumber')}</li>
+            <li className={hasSpecial ? 'met' : 'unmet'}>{t('pwCritSpecial')}</li>
           </ul>
         </div>
       )}
 
       {mismatch && (
-        <p className="cs-error" role="alert">Passwords do not match</p>
+        <p className="cs-error" role="alert">{t('pwMismatch')}</p>
       )}
 
       {hint && !error && <p id={`${id}-hint`} className="cs-hint">{hint}</p>}

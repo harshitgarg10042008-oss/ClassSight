@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 type Settings = { runningCostMonthly: number; feePct: number; feeGstPct: number };
 type MonthRow = { month: string; income: number; fees: number; net: number };
@@ -15,6 +16,7 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigi
 
 /** Platform-owner profit view: real paid payments only. */
 export function OwnerProfitPanel() {
+  const { t } = useI18n();
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [report, setReport] = useState<Report | null>(null);
   const [cost, setCost] = useState('15000');
@@ -28,14 +30,14 @@ export function OwnerProfitPanel() {
     setBusy(true); setError(null);
     try {
       const res = await api.rawFetch(`/owner/profit?month=${m}`);
-      if (!res.ok) throw new Error(`Could not load profit view (${res.status})`);
+      if (!res.ok) throw new Error(t('pfLoadFailed', { status: res.status }));
       const r: Report = await res.json();
       setReport(r);
       setCost(String(r.settings.runningCostMonthly));
       setFeePct(String(r.settings.feePct));
       setFeeGst(String(r.settings.feeGstPct));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load profit view');
+      setError(e instanceof Error ? e.message : t('pfLoadFailed'));
       setReport(null);
     } finally { setBusy(false); }
   }, []);
@@ -55,27 +57,27 @@ export function OwnerProfitPanel() {
           feeGstPct: Number(feeGst),
         }),
       });
-      if (!res.ok) throw new Error(`Save failed (${res.status})`);
-      setNotice('Settings saved.');
+      if (!res.ok) throw new Error(`${t('pfSaveFailed')} (${res.status})`);
+      setNotice(t('pfSettingsSaved'));
       await load(month);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed');
+      setError(err instanceof Error ? err.message : t('pfSaveFailed'));
     } finally { setBusy(false); }
   };
 
   return (
     <section className="section-card" aria-labelledby="owner-profit-panel">
       <div className="section-head">
-        <h2 id="owner-profit-panel">Profit view</h2>
+        <h2 id="owner-profit-panel">{t('pfTitle')}</h2>
         <span className="badge badge-purple">PLATFORM OWNER</span>
       </div>
       <p className="page-subtitle">
-        Real paid payments only. Prepaid plans are spread across the months they cover.
+        {t('pfSub')}
       </p>
 
       <div className="filter-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 12 }}>
         <label>
-          Month
+          {t('pfMonth')}
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} style={{ display: 'block', marginTop: 4 }} />
         </label>
       </div>
@@ -86,23 +88,23 @@ export function OwnerProfitPanel() {
       {report && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 16 }}>
-            <div className="stat-card"><span className="stat-label">Income ({report.month})</span><strong>{inr(report.income)}</strong></div>
-            <div className="stat-card"><span className="stat-label">Gateway fees + GST</span><strong>{inr(report.fees)}</strong></div>
-            <div className="stat-card"><span className="stat-label">Running cost</span><strong>{inr(report.runningCost)}</strong></div>
+            <div className="stat-card"><span className="stat-label">{t('pfIncome')} ({report.month})</span><strong>{inr(report.income)}</strong></div>
+            <div className="stat-card"><span className="stat-label">{t('pfFees')}</span><strong>{inr(report.fees)}</strong></div>
+            <div className="stat-card"><span className="stat-label">{t('pfRunning')}</span><strong>{inr(report.runningCost)}</strong></div>
             <div className="stat-card">
-              <span className="stat-label">{report.net >= 0 ? 'Profit' : 'Loss'}</span>
+              <span className="stat-label">{report.net >= 0 ? t('pfProfit') : t('pfLoss')}</span>
               <strong style={{ color: report.net >= 0 ? 'var(--emerald)' : 'var(--red, #dc2626)' }}>{inr(Math.abs(report.net))}</strong>
             </div>
             <div className="stat-card">
-              <span className="stat-label">Break-even</span>
-              <strong>{report.breakEvenMonths != null ? `${report.breakEvenMonths} month(s)` : 'Not yet'}</strong>
+              <span className="stat-label">{t('pfBreakEven')}</span>
+              <strong>{report.breakEvenMonths != null ? t('pfBreakEvenMonths', { count: report.breakEvenMonths }) : t('pfBreakEvenNotYet')}</strong>
             </div>
-            <div className="stat-card"><span className="stat-label">Paid payments</span><strong>{report.paidPayments}</strong></div>
+            <div className="stat-card"><span className="stat-label">{t('pfPaidPayments')}</span><strong>{report.paidPayments}</strong></div>
           </div>
 
           {report.series.length > 0 && (
             <table className="data-table" style={{ marginBottom: 16 }}>
-              <thead><tr><th>Month</th><th>Income</th><th>Fees</th><th>Net</th></tr></thead>
+              <thead><tr><th>{t('pfMonth')}</th><th>{t('pfIncome')}</th><th>{t('pfFees')}</th><th>{t('pfThNet')}</th></tr></thead>
               <tbody>
                 {report.series.map((r) => (
                   <tr key={r.month} style={r.month === report.month ? { fontWeight: 600 } : undefined}>
@@ -118,18 +120,18 @@ export function OwnerProfitPanel() {
 
       <form onSubmit={save} className="filter-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
         <label>
-          Monthly running cost (₹)
+          {t('pfCostLabel')}
           <input type="number" min="0" step="1" value={cost} onChange={(e) => setCost(e.target.value)} style={{ display: 'block', marginTop: 4, width: 140 }} />
         </label>
         <label>
-          Gateway fee (%)
+          {t('pfFeePctLabel')}
           <input type="number" min="0" step="0.1" value={feePct} onChange={(e) => setFeePct(e.target.value)} style={{ display: 'block', marginTop: 4, width: 100 }} />
         </label>
         <label>
-          GST on fee (%)
+          {t('pfFeeGstLabel')}
           <input type="number" min="0" step="0.1" value={feeGst} onChange={(e) => setFeeGst(e.target.value)} style={{ display: 'block', marginTop: 4, width: 100 }} />
         </label>
-        <button className="btn btn-primary" disabled={busy}>Save settings</button>
+        <button className="btn btn-primary" disabled={busy}>{t('pfSaveSettings')}</button>
       </form>
     </section>
   );

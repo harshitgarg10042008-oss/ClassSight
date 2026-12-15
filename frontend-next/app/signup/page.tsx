@@ -9,8 +9,10 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Stepper } from '@/components/ui/NavigationAndFeedback';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { useI18n } from '@/lib/i18n';
 
 export default function SignupPage() {
+  const { t } = useI18n();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,11 +28,11 @@ export default function SignupPage() {
   const [state, setState] = useState('');
 
   const steps = [
-    { id: 'account', label: 'Account' },
-    { id: 'institution', label: 'Institution' },
-    { id: 'access', label: 'Access' },
-    { id: 'pilot', label: 'Free pilot' },
-    { id: 'verify', label: 'Complete' },
+    { id: 'account', label: t('signupStepAccount') },
+    { id: 'institution', label: t('signupStepInstitution') },
+    { id: 'access', label: t('signupStepAccess') },
+    { id: 'pilot', label: t('signupStepPilot') },
+    { id: 'verify', label: t('signupStepVerify') },
   ];
 
   async function handleFinalSubmit(e: React.FormEvent) {
@@ -47,7 +49,7 @@ export default function SignupPage() {
       });
       setStep(4);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Signup failed. Please try again.');
+      setError(reason instanceof Error ? reason.message : t('signupFailed'));
     } finally {
       setBusy(false);
     }
@@ -56,13 +58,13 @@ export default function SignupPage() {
   return (
     <AuthShell
       centered
-      badge="Onboarding Wizard"
-      title="Create your institution account"
-      subtitle="Set up faculty-in-the-loop classroom attendance for your department."
+      badge={t('signupBadge')}
+      title={t('signupTitle')}
+      subtitle={t('signupSubtitle')}
       footerLink={{
-        text: 'Already have an account?',
+        text: t('signupAlreadyAccount'),
         href: '/login',
-        actionText: 'Sign In',
+        actionText: t('signInButton'),
       }}
     >
       <div style={{ marginBottom: '20px' }}>
@@ -82,25 +84,25 @@ export default function SignupPage() {
           <form onSubmit={(e) => { e.preventDefault(); setStep(1); }}>
             <Input
               id="signup-name"
-              label="Full Name"
+              label={t('signupFullName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Dr. Rajesh Sharma"
+              placeholder={t('signupNamePlaceholder')}
               required
             />
             <Input
               id="signup-email"
               type="email"
-              label="Institutional Email"
+              label={t('signupInstitutionalEmail')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="faculty@university.edu"
-              hint="Use your official college or school address"
+              placeholder={t('signupEmailPlaceholder')}
+              hint={t('signupEmailHint')}
               required
             />
             <PasswordInput
               id="signup-password"
-              label="Create Password"
+              label={t('signupCreatePassword')}
               value={password}
               onChange={setPassword}
               autoComplete="new-password"
@@ -109,7 +111,7 @@ export default function SignupPage() {
             />
             <PasswordInput
               id="signup-confirm"
-              label="Confirm Password"
+              label={t('signupConfirmPassword')}
               value={confirmPassword}
               onChange={setConfirmPassword}
               autoComplete="new-password"
@@ -117,7 +119,7 @@ export default function SignupPage() {
               required
             />
             <Button type="submit" variant="primary" className="button-wide" disabled={!name || !email || !password || password !== confirmPassword}>
-              Next: Institution Details →
+              {t('signupNextInstitution')}
             </Button>
           </form>
         )}
@@ -126,46 +128,46 @@ export default function SignupPage() {
           <form onSubmit={(e) => { e.preventDefault(); setStep(2); }}>
             <Input
               id="signup-inst"
-              label="Institution or University Name"
+              label={t('signupInstitutionName')}
               value={institution}
               onChange={(e) => setInstitution(e.target.value)}
-              placeholder="e.g. National Institute of Technology"
+              placeholder={t('signupInstitutionPlaceholder')}
               required
             />
             <Select
               id="signup-campus-type"
-              label="Campus Category"
+              label={t('signupCampusCategory')}
               value={campusType}
               onChange={(e) => setCampusType(e.target.value)}
               options={[
-                { value: 'university', label: 'University / Autonomous Campus' },
-                { value: 'college', label: 'Undergraduate Engineering / Arts College' },
-                { value: 'school', label: 'K-12 School (Guardian consent required for minors)' },
-                { value: 'coaching', label: 'Competitive Test Prep Institute' },
+                { value: 'university', label: t('signupCampusUniversity') },
+                { value: 'college', label: t('signupCampusCollege') },
+                { value: 'school', label: t('signupCampusSchool') },
+                { value: 'coaching', label: t('signupCampusCoaching') },
               ]}
             />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <Input
                 id="signup-city"
-                label="City"
+                label={t('signupCity')}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Pune"
+                placeholder={t('signupCityPlaceholder')}
               />
               <Input
                 id="signup-state"
-                label="State"
+                label={t('signupState')}
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                placeholder="e.g. Maharashtra"
+                placeholder={t('signupStatePlaceholder')}
               />
             </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(0)}>
-                ← Back
+                {t('signupBack')}
               </Button>
               <Button type="submit" variant="primary" style={{ flex: 1 }} disabled={!institution.trim()}>
-                Next: Role & Access →
+                {t('signupNextAccess')}
               </Button>
             </div>
           </form>
@@ -174,29 +176,25 @@ export default function SignupPage() {
         {step === 2 && (
           <form onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
             <div className="section-card" style={{ marginBottom: '8px' }}>
-              <h3 style={{ marginTop: 0 }}>Who can sign up here?</h3>
+              <h3 style={{ marginTop: 0 }}>{t('signupWhoSigns')}</h3>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                This form creates a <strong>new college</strong> and makes you its{' '}
-                <strong>institution administrator</strong>. That is the only account created
-                here — every signup gets its own isolated workspace.
+                {t('signupWhoP1a')} <strong>{t('signupWhoP1b')}</strong> {t('signupWhoP1c')}{' '}
+                <strong>{t('signupWhoP1d')}</strong>{t('signupWhoP1e')}
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                Teachers, students and parents do <strong>not</strong> sign up here. After your
-                college is set up, you invite teachers from the admin panel; teachers then add
-                students, and parents join through student invite links or a join request that
-                you approve.
+                {t('signupWhoP2a')} <strong>{t('signupWhoP2b')}</strong> {t('signupWhoP2c')}
               </p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-                Already part of a college? Ask your institution admin for an invite, or use{' '}
-                <Link href="/join-institution">join a college</Link> instead.
+                {t('signupWhoP3a')}{' '}
+                <Link href="/join-institution">{t('signupWhoP3b')}</Link> {t('signupWhoP3c')}
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
-                ← Back
+                {t('signupBack')}
               </Button>
               <Button type="submit" variant="primary" style={{ flex: 1 }}>
-                Next: Free pilot →
+                {t('signupNextPilot')}
               </Button>
             </div>
           </form>
@@ -205,20 +203,21 @@ export default function SignupPage() {
         {step === 3 && (
           <form onSubmit={handleFinalSubmit}>
             <div className="section-card" style={{ marginBottom: '8px' }}>
-              <h3 style={{ marginTop: 0 }}>Start with a free pilot</h3>
+              <h3 style={{ marginTop: 0 }}>{t('signupPilotTitle')}</h3>
               <ul style={{ fontSize: '13px', color: 'var(--text-muted)', paddingLeft: '20px' }}>
-                <li>14 days free — 1 class, up to 60 students.</li>
-                <li>No card required. We email a verification link; your workspace unlocks after you confirm it.</li>
-                <li>After the pilot, a Discovery month bills the highest student count actually used, at the normal band price.</li>
-                <li>Choose and pay for Essential, Pro or Advanced any time in <strong>Plan and billing</strong> inside the app — see <Link href="/pricing">plans &amp; pricing</Link>.</li>
+                <li>{t('signupPilotItem1')}</li>
+                <li>{t('signupPilotItem2')}</li>
+                <li>{t('signupPilotItem3')}</li>
+                <li>{t('signupPilotItem4a')} <strong>{t('signupPilotItem4b')}</strong> {t('signupPilotItem4c')}{' '}
+                  <Link href="/pricing">{t('signupPilotItem4d')}</Link>.</li>
               </ul>
             </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(2)}>
-                ← Back
+                {t('signupBack')}
               </Button>
               <Button type="submit" variant="primary" style={{ flex: 1 }} loading={busy} disabled={!institution.trim() || !name.trim() || !email.trim() || !password || password !== confirmPassword}>
-                Create college &amp; start pilot
+                {t('signupCreateBtn')}
               </Button>
             </div>
           </form>
@@ -227,17 +226,17 @@ export default function SignupPage() {
         {step === 4 && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '36px', marginBottom: '12px' }}>📋</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Check your email</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('signupCheckEmail')}</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              {`If this address can be registered, a verification link has been sent to ${email}.`}
+              {t('signupVerifySent', { email })}
             </p>
             <div style={{ backgroundColor: 'var(--surface-raised)', padding: '14px', borderRadius: 'var(--radius-sm)', textAlign: 'left', fontSize: '13px', marginBottom: '20px' }}>
-              <div><strong>Name:</strong> {name || '—'}</div>
-              <div><strong>Email:</strong> {email || '—'}</div>
-              <div><strong>Institution:</strong> {institution || '—'}</div>
+              <div><strong>{t('signupSummaryName')}:</strong> {name || '—'}</div>
+              <div><strong>{t('signupSummaryEmail')}:</strong> {email || '—'}</div>
+              <div><strong>{t('signupSummaryInstitution')}:</strong> {institution || '—'}</div>
             </div>
             <Link href="/login" className="cs-button button-primary button-wide">
-              Proceed to Sign In
+              {t('signupProceed')}
             </Link>
             <MailpitHint />
           </div>

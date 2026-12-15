@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { useI18n } from '@/lib/i18n';
 
 export default function ResendVerificationPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -22,7 +24,7 @@ export default function ResendVerificationPage() {
       await api.resendVerification(email.trim());
       setDone(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to send the email right now. Please try again later.');
+      setError(reason instanceof Error ? reason.message : t('authEmailSendFail'));
     } finally {
       setBusy(false);
     }
@@ -30,13 +32,13 @@ export default function ResendVerificationPage() {
 
   return (
     <AuthShell
-      badge="Identity Verification"
-      title="Resend verification email"
-      subtitle="Enter your institutional email and we will send a new verification link."
+      badge={t('veBadge')}
+      title={t('resendVerification')}
+      subtitle={t('rvSubtitle')}
       footerLink={{
-        text: 'Already verified?',
+        text: t('rvAlreadyVerified'),
         href: '/login',
-        actionText: 'Sign In',
+        actionText: t('signInButton'),
       }}
     >
       <MailpitHint />
@@ -45,12 +47,12 @@ export default function ResendVerificationPage() {
         {done ? (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>✉️</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Check your email</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('signupCheckEmail')}</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              If an unverified account exists for that address, a new verification link has been sent.
+              {t('veResendSent')}
             </p>
             <Link href="/login" className="cs-button button-primary button-wide">
-              Back to Sign In
+              {t('authBackSignIn')}
             </Link>
             <MailpitHint />
           </div>
@@ -64,15 +66,15 @@ export default function ResendVerificationPage() {
             <Input
               id="resend-email"
               type="email"
-              label="Institutional Email"
+              label={t('signupInstitutionalEmail')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="faculty@university.edu"
+              placeholder={t('signupEmailPlaceholder')}
               required
               disabled={busy}
             />
             <Button type="submit" variant="primary" className="button-wide" loading={busy}>
-              Send verification link
+              {t('rvSendLink')}
             </Button>
           </form>
         )}

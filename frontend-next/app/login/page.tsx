@@ -7,8 +7,10 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { Input, Checkbox } from '@/components/ui/FormControls';
 import { ApiClient } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -51,7 +53,7 @@ export default function LoginPage() {
           try {
             sessionStorage.setItem('classsight_pwd_challenge', auth.challengeToken);
           } catch {
-            setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+            setError(t('loginChallengeStorageError'));
             return;
           }
           window.location.assign('/change-password');
@@ -61,7 +63,7 @@ export default function LoginPage() {
           try {
             sessionStorage.setItem('classsight_2fa_enroll_challenge', auth.challengeToken);
           } catch {
-            setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+            setError(t('loginChallengeStorageError'));
             return;
           }
           window.location.assign('/two-factor-setup');
@@ -76,7 +78,7 @@ export default function LoginPage() {
             sessionStorage.removeItem('classsight_2fa_next');
           }
         } catch {
-          setError('This browser cannot securely store the sign-in challenge. Enable session storage and try again.');
+          setError(t('loginChallengeStorageError'));
           return;
         }
         window.location.assign('/two-factor');
@@ -94,7 +96,7 @@ export default function LoginPage() {
       const target = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : fallback;
       window.location.assign(target);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Login failed. Check your details and try again.');
+      setError(reason instanceof Error ? reason.message : t('loginFailed'));
     } finally {
       setBusy(false);
     }
@@ -102,13 +104,13 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      badge="Secure Access"
-      title="Sign in to your workspace"
-      subtitle="Access real-time classroom capture and faculty review queue."
+      badge={t('authEyebrow')}
+      title={t('loginTitle')}
+      subtitle={t('loginSubtitle')}
       footerLink={{
-        text: "Don't have an institution account?",
+        text: t('noAccount'),
         href: "/signup",
-        actionText: "Create an account",
+        actionText: t('createAccount'),
       }}
     >
       {error && (
@@ -131,32 +133,32 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate>
         <Input
           id="login-username"
-          label="Username or Email"
+          label={t('loginUsernameOrEmail')}
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           required
-          placeholder="teacher or faculty@college.edu"
+          placeholder={t('loginUsernamePlaceholder')}
           disabled={busy}
         />
 
         <PasswordInput
           id="login-password"
-          label="Password"
+          label={t('passwordLabel')}
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
           required
-          placeholder="Enter password"
+          placeholder={t('loginPasswordPlaceholder')}
           disabled={busy}
         />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
           <Checkbox
             id="remember-user"
-            label="Remember username only"
-            hint="Saves username only in local storage"
+            label={t('rememberUsername')}
+            hint={t('loginRememberHint')}
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
           />
@@ -165,7 +167,7 @@ export default function LoginPage() {
             className="cs-auth-footer-link"
             style={{ fontSize: '12px' }}
           >
-            Forgot password?
+            {t('forgotPassword')}
           </Link>
         </div>
 
@@ -176,16 +178,16 @@ export default function LoginPage() {
           loading={busy}
           className="button-wide"
         >
-          {busy ? 'Verifying credentials…' : 'Sign In'}
+          {busy ? t('loginVerifying') : t('signInButton')}
         </Button>
       </form>
 
       <div style={{ marginTop: '20px', textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)' }}>
-        <span>Single-capture attendance cannot be committed without the faculty review call.</span>
+        <span>{t('loginReviewNote')}</span>
       </div>
       <div style={{ marginTop: '12px', textAlign: 'center', fontSize: '12px' }}>
         <Link href="/join-institution" className="cs-auth-footer-link">
-          Joining an existing institution? Request access
+          {t('loginJoinExisting')}
         </Link>
       </div>
     </AuthShell>

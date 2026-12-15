@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
+    "build": "npm run test:i18n && cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
+    "test:i18n": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/check-i18n.mjs",
     "start": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit",
     "test:plans": "node --experimental-strip-types --experimental-specifier-resolution=node scripts/test-plans.mjs",

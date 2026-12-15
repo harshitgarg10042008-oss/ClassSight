@@ -6,8 +6,10 @@ import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { ApiClient } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export default function TwoFactorSetupPage() {
+  const { t } = useI18n();
   const [challenge, setChallenge] = useState('');
   const [secret, setSecret] = useState('');
   const [otpauthUri, setOtpauthUri] = useState('');
@@ -33,7 +35,7 @@ export default function TwoFactorSetupPage() {
         }
       } catch (reason) {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : 'Could not start two-factor setup.');
+          setError(reason instanceof Error ? reason.message : t('tfSetupStartError'));
         }
       }
     })();
@@ -59,7 +61,7 @@ export default function TwoFactorSetupPage() {
       }
       window.location.assign(auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Verification failed. Try again.');
+      setError(reason instanceof Error ? reason.message : t('tfVerifyFailed'));
     } finally {
       setBusy(false);
     }
@@ -75,9 +77,9 @@ export default function TwoFactorSetupPage() {
   if (recoveryCodes) {
     return (
       <AuthShell
-        badge="Two-Factor Security"
-        title="Save your recovery codes"
-        subtitle="Each code can be used once if you lose access to your authenticator app. Store them somewhere safe."
+        badge={t('tfBadge')}
+        title={t('tfSaveCodesTitle')}
+        subtitle={t('tfSaveCodesSubtitle')}
       >
         <div className="cs-card" style={{ padding: 20, marginBottom: 16 }}>
           <ul style={{ columns: 2, fontFamily: 'monospace', fontSize: 14, lineHeight: 2, margin: 0, paddingLeft: 20 }}>
@@ -85,7 +87,7 @@ export default function TwoFactorSetupPage() {
           </ul>
         </div>
         <Button variant="primary" className="button-wide" onClick={finish}>
-          I have saved my codes — continue
+          {t('tfSavedContinue')}
         </Button>
       </AuthShell>
     );
@@ -93,36 +95,36 @@ export default function TwoFactorSetupPage() {
 
   return (
     <AuthShell
-      badge="Two-Factor Security"
-      title="Set up two-factor authentication"
-      subtitle="Platform owner accounts require an authenticator app. Scan or enter the key manually."
-      footerLink={{ text: 'Need help?', href: '/contact', actionText: 'Contact support' }}
+      badge={t('tfBadge')}
+      title={t('tfSetupTitle')}
+      subtitle={t('tfSetupSubtitle')}
+      footerLink={{ text: t('tfNeedHelp'), href: '/contact', actionText: t('tfContactSupport') }}
     >
       {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
       {secret && (
         <div className="cs-card" style={{ padding: 16, marginBottom: 16, textAlign: 'center' }}>
-          <div className="cs-label" style={{ marginBottom: 6 }}>Manual entry key</div>
+          <div className="cs-label" style={{ marginBottom: 6 }}>{t('tfManualKey')}</div>
           <code style={{ fontSize: 18, letterSpacing: 2, wordBreak: 'break-all' }}>{secret}</code>
           <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)', wordBreak: 'break-all' }}>
             {otpauthUri}
           </div>
         </div>
       )}
-      {!secret && !error && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Preparing your authenticator key…</p>}
+      {!secret && !error && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{t('tfPreparing')}</p>}
       <form onSubmit={handleConfirm} style={{ marginTop: 8 }}>
         <div style={{ marginBottom: 20 }}>
           <span className="cs-label" style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>
-            6-Digit Code from your app
+            {t('tfAppCodeLabel')}
           </span>
           <OtpInput value={code} onChange={setCode} disabled={busy || !secret} />
         </div>
         <Button type="submit" variant="primary" className="button-wide" loading={busy}
           disabled={!challenge || !secret || code.length !== 6}>
-          Verify &amp; enable
+          {t('tfVerifyEnable')}
         </Button>
       </form>
       <p style={{ marginTop: 18, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
-        <Link href="/login">Return to sign in</Link>
+        <Link href="/login">{t('tfReturnLogin')}</Link>
       </p>
     </AuthShell>
   );

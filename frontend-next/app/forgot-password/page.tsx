@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { useI18n } from '@/lib/i18n';
 
 export default function ForgotPasswordPage() {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -22,7 +24,7 @@ export default function ForgotPasswordPage() {
       await api.forgotPassword(email.trim());
       setSubmitted(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to send the email right now. Please try again later.');
+      setError(reason instanceof Error ? reason.message : t('authEmailSendFail'));
     } finally {
       setBusy(false);
     }
@@ -30,13 +32,13 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      badge="Account Recovery"
-      title="Reset your password"
-      subtitle="Enter your institutional email to receive recovery instructions."
+      badge={t('fpBadge')}
+      title={t('fpTitle')}
+      subtitle={t('fpSubtitle')}
       footerLink={{
-        text: 'Remember your password?',
+        text: t('fpRemember'),
         href: '/login',
-        actionText: 'Back to Sign In',
+        actionText: t('authBackSignIn'),
       }}
     >
       <MailpitHint />
@@ -45,12 +47,12 @@ export default function ForgotPasswordPage() {
         {submitted ? (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>✉️</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Instructions sent</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('fpInstructionsSent')}</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-              If an account exists for that address, a password reset link has been sent. The link expires after a short time.
+              {t('fpSentBody')}
             </p>
             <Link href="/login" className="cs-button button-primary button-wide">
-              Return to Sign In
+              {t('authReturnSignIn')}
             </Link>
             <MailpitHint />
           </div>
@@ -64,15 +66,15 @@ export default function ForgotPasswordPage() {
             <Input
               id="forgot-email"
               type="email"
-              label="Official Institutional Email"
+              label={t('fpOfficialEmail')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="faculty@university.edu"
+              placeholder={t('signupEmailPlaceholder')}
               required
               disabled={busy}
             />
             <Button type="submit" variant="primary" size="md" className="button-wide" loading={busy}>
-              Send Recovery Instructions
+              {t('fpSend')}
             </Button>
           </form>
         )}

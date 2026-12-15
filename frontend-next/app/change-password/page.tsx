@@ -6,8 +6,10 @@ import { AuthShell } from '@/components/shell/AuthShell';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { Button } from '@/components/ui/Button';
 import { ApiClient } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export default function ChangePasswordPage() {
+  const { t } = useI18n();
   const [challenge, setChallenge] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -24,7 +26,7 @@ export default function ChangePasswordPage() {
       }
       setChallenge(saved);
     } catch {
-      setError('Sign-in challenge could not be read. Return to the login page and try again.');
+      setError(t('tfChallengeError'));
     }
   }, []);
 
@@ -32,7 +34,7 @@ export default function ChangePasswordPage() {
     event.preventDefault();
     setError('');
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
+      setError(t('cpMismatch'));
       return;
     }
     setBusy(true);
@@ -46,7 +48,7 @@ export default function ChangePasswordPage() {
       } catch { /* optional browser storage */ }
       window.location.assign(auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app');
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Password change failed. Try again.');
+      setError(reason instanceof Error ? reason.message : t('cpFailed'));
     } finally {
       setBusy(false);
     }
@@ -54,50 +56,50 @@ export default function ChangePasswordPage() {
 
   return (
     <AuthShell
-      badge="Account Security"
-      title="Choose a new password"
-      subtitle="For security, you must replace the temporary password before continuing."
-      footerLink={{ text: 'Need help?', href: '/contact', actionText: 'Contact support' }}
+      badge={t('cpBadge')}
+      title={t('cpTitle')}
+      subtitle={t('cpSubtitle')}
+      footerLink={{ text: t('tfNeedHelp'), href: '/contact', actionText: t('tfContactSupport') }}
     >
       {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
       <form onSubmit={handleSubmit} noValidate>
         <PasswordInput
           id="current-password"
-          label="Temporary password"
+          label={t('cpTempPw')}
           value={currentPassword}
           onChange={setCurrentPassword}
           autoComplete="current-password"
           required
-          placeholder="Enter the password you just used"
+          placeholder={t('cpTempPwPh')}
           disabled={busy}
         />
         <PasswordInput
           id="new-password"
-          label="New password"
+          label={t('cpNewPw')}
           value={newPassword}
           onChange={setNewPassword}
           autoComplete="new-password"
           required
-          placeholder="At least 10 characters"
+          placeholder={t('cpNewPwPh')}
           disabled={busy}
         />
         <PasswordInput
           id="confirm-password"
-          label="Confirm new password"
+          label={t('cpConfirmPw')}
           value={confirmPassword}
           onChange={setConfirmPassword}
           autoComplete="new-password"
           required
-          placeholder="Repeat the new password"
+          placeholder={t('cpConfirmPh')}
           disabled={busy}
         />
         <Button type="submit" variant="primary" className="button-wide" loading={busy}
           disabled={!challenge || !currentPassword || !newPassword || !confirmPassword}>
-          Set password &amp; continue
+          {t('cpSetContinue')}
         </Button>
       </form>
       <p style={{ marginTop: 18, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
-        <Link href="/login">Return to sign in</Link>
+        <Link href="/login">{t('tfReturnLogin')}</Link>
       </p>
     </AuthShell>
   );

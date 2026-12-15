@@ -6,8 +6,10 @@ import { site } from '@/config/site';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { LanguageSwitch } from '../ui/ToolsAndBadges';
 import { Logo } from '../brand/Logo';
+import { useI18n } from '@/lib/i18n';
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
 
@@ -21,7 +23,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="cs-desktop-nav" aria-label="Main Navigation">
-            <Link href="/features" className="cs-nav-link">Features</Link>
+            <Link href="/features" className="cs-nav-link">{t('pubNavFeatures')}</Link>
             <div
               className="cs-nav-dropdown-wrapper"
               onMouseEnter={() => setSolutionsOpen(true)}
@@ -33,50 +35,50 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setSolutionsOpen((prev) => !prev)}
                 aria-expanded={solutionsOpen}
               >
-                <span>Solutions</span>
+                <span>{t('pubNavSolutions')}</span>
                 <span className="cs-chevron" aria-hidden="true">▾</span>
               </button>
               {solutionsOpen && (
                 <div className="cs-mega-menu">
                   <div className="cs-mega-grid">
                     <Link href="/solutions/colleges" className="cs-mega-item" onClick={() => setSolutionsOpen(false)}>
-                      <strong>Colleges & Universities</strong>
-                      <span>Large lecture halls, multiple sections, and semester audit trails.</span>
+                      <strong>{t('pubSolColleges')}</strong>
+                      <span>{t('pubSolCollegesDesc')}</span>
                     </Link>
                     <Link href="/solutions/schools" className="cs-mega-item" onClick={() => setSolutionsOpen(false)}>
-                      <strong>K-12 Schools</strong>
-                      <span>Guardian consent workflows, homeroom tracking, minor data protections.</span>
+                      <strong>{t('pubSolSchools')}</strong>
+                      <span>{t('pubSolSchoolsDesc')}</span>
                     </Link>
                     <Link href="/solutions/coaching" className="cs-mega-item" onClick={() => setSolutionsOpen(false)}>
-                      <strong>Coaching & Test Prep</strong>
-                      <span>Flexible batch schedules, drop-in attendance, student portals.</span>
+                      <strong>{t('pubSolCoaching')}</strong>
+                      <span>{t('pubSolCoachingDesc')}</span>
                     </Link>
                   </div>
                 </div>
               )}
             </div>
-            <Link href="/how-it-works" className="cs-nav-link">How It Works</Link>
-            <Link href="/pricing" className="cs-nav-link">Pricing</Link>
-            <Link href="/security" className="cs-nav-link">Trust & Security</Link>
+            <Link href="/how-it-works" className="cs-nav-link">{t('pubNavHowItWorks')}</Link>
+            <Link href="/pricing" className="cs-nav-link">{t('pubNavPricing')}</Link>
+            <Link href="/security" className="cs-nav-link">{t('pubNavTrust')}</Link>
           </nav>
 
           <div className="cs-header-actions">
             <LanguageSwitch />
             <ThemeToggle />
             <Link href="/login" className="cs-button button-outline button-sm">
-              Sign in
+              {t('pubNavSignIn')}
             </Link>
             <Link href="/signup" className="cs-button button-ghost button-sm">
-              Sign up
+              {t('pubNavSignUp')}
             </Link>
             <Link href="/signup" className="cs-button button-primary button-sm">
-              Start free pilot
+              {t('pubNavStartPilot')}
             </Link>
             <button
               type="button"
               className="cs-mobile-menu-btn"
               onClick={() => setMobileMenuOpen((o) => !o)}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileMenuOpen ? t('pubMenuClose') : t('pubMenuOpen')}
               aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? '✕' : '☰'}
@@ -88,23 +90,23 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         {mobileMenuOpen && (
           <div className="cs-mobile-drawer">
             <nav className="cs-mobile-nav" aria-label="Mobile Navigation">
-              <Link href="/features" onClick={() => setMobileMenuOpen(false)}>Features</Link>
+              <Link href="/features" onClick={() => setMobileMenuOpen(false)}>{t('pubNavFeatures')}</Link>
               <div className="cs-mobile-group">
-                <span className="cs-mobile-group-title">Solutions</span>
-                <Link href="/solutions/colleges" onClick={() => setMobileMenuOpen(false)}>Colleges</Link>
-                <Link href="/solutions/schools" onClick={() => setMobileMenuOpen(false)}>Schools</Link>
-                <Link href="/solutions/coaching" onClick={() => setMobileMenuOpen(false)}>Coaching</Link>
+                <span className="cs-mobile-group-title">{t('pubNavSolutions')}</span>
+                <Link href="/solutions/colleges" onClick={() => setMobileMenuOpen(false)}>{t('pubSolCollegesShort')}</Link>
+                <Link href="/solutions/schools" onClick={() => setMobileMenuOpen(false)}>{t('pubSolSchoolsShort')}</Link>
+                <Link href="/solutions/coaching" onClick={() => setMobileMenuOpen(false)}>{t('pubSolCoachingShort')}</Link>
               </div>
-              <Link href="/how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</Link>
-              <Link href="/pricing" onClick={() => setMobileMenuOpen(false)}>Pricing</Link>
-              <Link href="/security" onClick={() => setMobileMenuOpen(false)}>Trust & Security</Link>
-              <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>Contact Sales</Link>
+              <Link href="/how-it-works" onClick={() => setMobileMenuOpen(false)}>{t('pubNavHowItWorks')}</Link>
+              <Link href="/pricing" onClick={() => setMobileMenuOpen(false)}>{t('pubNavPricing')}</Link>
+              <Link href="/security" onClick={() => setMobileMenuOpen(false)}>{t('pubNavTrust')}</Link>
+              <Link href="/contact" onClick={() => setMobileMenuOpen(false)}>{t('pubNavContactSales')}</Link>
               <div className="cs-mobile-ctas">
                 <Link href="/login" className="cs-button button-outline button-wide" onClick={() => setMobileMenuOpen(false)}>
-                  Sign in
+                  {t('pubNavSignIn')}
                 </Link>
                 <Link href="/signup" className="cs-button button-primary button-wide" onClick={() => setMobileMenuOpen(false)}>
-                  Start free pilot
+                  {t('pubNavStartPilot')}
                 </Link>
               </div>
             </nav>
@@ -124,72 +126,70 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             <Link href="/" className="cs-brand-link" aria-label="ClassSight Home">
               <Logo variant="lockup" tone="auto" size={30} decorative />
             </Link>
-            <p className="cs-footer-tagline">{site.tagline}</p>
+            <p className="cs-footer-tagline">{t('siteTagline')}</p>
             <p className="cs-footer-disclaimer">
-              Single-capture attendance cannot be committed without the faculty review call;
-              multi-shot finalise can finalise a clean accumulator by explicit faculty action.
+              {t('pubFooterDisclaimer')}
             </p>
-            <span className="cs-footer-contact">Contact: {site.contactEmail}</span>
+            <span className="cs-footer-contact">{t('pubFooterContactLine')}: {site.contactEmail}</span>
           </div>
 
           <div className="cs-footer-col">
-            <h4>Product</h4>
+            <h4>{t('pubFooterProduct')}</h4>
             <ul>
-              <li><Link href="/features">All Features</Link></li>
-              <li><Link href="/how-it-works">How It Works</Link></li>
-              <li><Link href="/pricing">Plans & Pricing</Link></li>
-              <li><Link href="/integrations">Integrations</Link></li>
-              <li><Link href="/changelog">Changelog</Link></li>
+              <li><Link href="/features">{t('pubFooterAllFeatures')}</Link></li>
+              <li><Link href="/how-it-works">{t('pubNavHowItWorks')}</Link></li>
+              <li><Link href="/pricing">{t('pubFooterPlansPricing')}</Link></li>
+              <li><Link href="/integrations">{t('pubFooterIntegrations')}</Link></li>
+              <li><Link href="/changelog">{t('pubFooterChangelog')}</Link></li>
             </ul>
           </div>
 
           <div className="cs-footer-col">
-            <h4>Solutions</h4>
+            <h4>{t('pubFooterSolutions')}</h4>
             <ul>
-              <li><Link href="/solutions/colleges">Colleges & Universities</Link></li>
-              <li><Link href="/solutions/schools">K-12 Schools</Link></li>
-              <li><Link href="/solutions/coaching">Coaching Institutes</Link></li>
-              <li><Link href="/portal">Student & Parent Portal</Link></li>
-              <li><Link href="/onboarding">Institution Onboarding</Link></li>
+              <li><Link href="/solutions/colleges">{t('pubFooterColleges')}</Link></li>
+              <li><Link href="/solutions/schools">{t('pubFooterSchools')}</Link></li>
+              <li><Link href="/solutions/coaching">{t('pubFooterCoaching')}</Link></li>
+              <li><Link href="/portal">{t('pubFooterPortal')}</Link></li>
+              <li><Link href="/onboarding">{t('pubFooterOnboarding')}</Link></li>
             </ul>
           </div>
 
           <div className="cs-footer-col">
-            <h4>Trust & Privacy</h4>
+            <h4>{t('pubFooterTrust')}</h4>
             <ul>
-              <li><Link href="/security">Security Center</Link></li>
-              <li><Link href="/trust">Trust Center</Link></li>
-              <li><Link href="/privacy">Privacy Notice (Draft)</Link></li>
-              <li><Link href="/student-data-notice">Student Data Notice</Link></li>
-              <li><Link href="/dpa">Data Processing Addendum</Link></li>
-              <li><Link href="/accessibility">Accessibility</Link></li>
+              <li><Link href="/security">{t('pubFooterSecurity')}</Link></li>
+              <li><Link href="/trust">{t('pubFooterTrustCenter')}</Link></li>
+              <li><Link href="/privacy">{t('pubFooterPrivacy')}</Link></li>
+              <li><Link href="/student-data-notice">{t('pubFooterStudentData')}</Link></li>
+              <li><Link href="/dpa">{t('pubFooterDpa')}</Link></li>
+              <li><Link href="/accessibility">{t('pubFooterAccessibility')}</Link></li>
             </ul>
           </div>
 
           <div className="cs-footer-col">
-            <h4>Company & Support</h4>
+            <h4>{t('pubFooterCompany')}</h4>
             <ul>
-              <li><Link href="/about">About Us</Link></li>
-              <li><Link href="/contact">Contact Support</Link></li>
-              <li><Link href="/signup">Start free pilot</Link></li>
-              <li><Link href="/faq">FAQ</Link></li>
-              <li><Link href="/status">System Status</Link></li>
-              <li><Link href="/sitemap">Site Directory</Link></li>
+              <li><Link href="/about">{t('pubFooterAbout')}</Link></li>
+              <li><Link href="/contact">{t('pubFooterContact')}</Link></li>
+              <li><Link href="/signup">{t('pubNavStartPilot')}</Link></li>
+              <li><Link href="/faq">{t('pubFooterFaq')}</Link></li>
+              <li><Link href="/status">{t('pubFooterStatus')}</Link></li>
+              <li><Link href="/sitemap">{t('pubFooterSitemap')}</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="cs-footer-bottom">
-          <p>© {new Date().getFullYear()} ClassSight. Designed to support consent workflows; legal text needs lawyer review.</p>
+          <p>© {new Date().getFullYear()} ClassSight. {t('pubFooterCopyright')}</p>
           <div className="cs-footer-bottom-links">
-            <Link href="/terms">Terms of Service</Link>
-            <Link href="/cookies">Cookie Preferences</Link>
-            <Link href="/acceptable-use">Acceptable Use</Link>
-            <Link href="/refund">Refund Policy</Link>
+            <Link href="/terms">{t('pubFooterTerms')}</Link>
+            <Link href="/cookies">{t('pubFooterCookies')}</Link>
+            <Link href="/acceptable-use">{t('pubFooterAcceptableUse')}</Link>
+            <Link href="/refund">{t('pubFooterRefund')}</Link>
           </div>
         </div>
       </footer>
     </div>
   );
 }
-

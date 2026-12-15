@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDateTime, type Page } from '@/components/owner/ownerUi';
+import { useI18n } from '@/lib/i18n';
 
 type AuditRow = {
   id: number; actorUserId: number | null; actorUsername: string | null; actorRole: string | null;
@@ -9,6 +10,7 @@ type AuditRow = {
 };
 
 export default function OwnerAuditPage() {
+  const { t } = useI18n();
   const [action, setAction] = useState('');
   const [applied, setApplied] = useState('');
   const [page, setPage] = useState(0);
@@ -21,33 +23,33 @@ export default function OwnerAuditPage() {
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">Platform Console</span>
-          <h1>Audit log</h1>
-          <p className="oc-sub">Owner actions and sensitive security events across the platform.</p>
+          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
+          <h1>{t('ocNavAudit')}</h1>
+          <p className="oc-sub">{t('ocAuditSub')}</p>
         </div>
       </header>
 
       <form className="oc-filters" onSubmit={(e) => { e.preventDefault(); setApplied(action); setPage(0); }}>
-        <input className="oc-input" placeholder="Filter by action (e.g. LOGIN, PLAN)" value={action} onChange={(e) => setAction(e.target.value)} aria-label="Filter audit actions" />
-        <button type="submit" className="oc-btn oc-btn-primary">Filter</button>
+        <input className="oc-input" placeholder={t('ocAuditFilterPh')} value={action} onChange={(e) => setAction(e.target.value)} aria-label={t('ocAuditFilterAria')} />
+        <button type="submit" className="oc-btn oc-btn-primary">{t('ocFilter')}</button>
       </form>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
         <>
           <div className="oc-table-wrap">
             <table className="oc-table">
-              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Tenant</th></tr></thead>
+              <thead><tr><th>{t('ocThTime')}</th><th>{t('ocThActor')}</th><th>{t('ocThAction')}</th><th>{t('ocThEntity')}</th><th>{t('ocThTenant')}</th></tr></thead>
               <tbody>
                 {data.items.map((a) => (
                   <tr key={a.id}>
                     <td>{fmtDateTime(a.ts)}</td>
-                    <td>{a.actorUsername ?? 'system'}{a.actorRole ? <span className="oc-muted"> · {a.actorRole}</span> : null}</td>
+                    <td>{a.actorUsername ?? t('ocSystem')}</td>
                     <td><code>{a.action}</code></td>
                     <td>{a.entityType}{a.entityId ? ` #${a.entityId}` : ''}</td>
                     <td>{a.tenantId ?? '—'}</td>
                   </tr>
                 ))}
-                {data.items.length === 0 && <tr><td colSpan={5} className="oc-muted">No audit events match.</td></tr>}
+                {data.items.length === 0 && <tr><td colSpan={5} className="oc-muted">{t('ocNoAudit')}</td></tr>}
               </tbody>
             </table>
           </div>

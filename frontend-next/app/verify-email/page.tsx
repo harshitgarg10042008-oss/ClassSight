@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
+import { useI18n } from '@/lib/i18n';
 
 type VerifyState = 'verifying' | 'verified' | 'failed' | 'no-token';
 
 function VerifyEmailContent() {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const token = searchParams.get('token') || '';
 
@@ -41,7 +43,7 @@ function VerifyEmailContent() {
       await api.resendVerification(email.trim());
       setResendDone(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to send the email right now. Please try again later.');
+      setError(reason instanceof Error ? reason.message : t('authEmailSendFail'));
     } finally {
       setResendBusy(false);
     }
@@ -49,13 +51,13 @@ function VerifyEmailContent() {
 
   return (
     <AuthShell
-      badge="Identity Verification"
-      title="Verify your email"
-      subtitle="Open the verification link we sent to your institutional inbox to activate your account."
+      badge={t('veBadge')}
+      title={t('veTitle')}
+      subtitle={t('veSubtitle')}
       footerLink={{
-        text: 'Wrong email address?',
+        text: t('veWrongEmail'),
         href: '/resend-verification',
-        actionText: 'Resend verification email',
+        actionText: t('resendVerification'),
       }}
     >
       <MailpitHint />
@@ -64,19 +66,19 @@ function VerifyEmailContent() {
         {state === 'verifying' && (
           <div style={{ textAlign: 'center', padding: '16px 0' }} role="status">
             <div className="spinner" style={{ width: 28, height: 28, margin: '0 auto 12px' }} />
-            <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Verifying your email…</p>
+            <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{t('veVerifying')}</p>
           </div>
         )}
 
         {state === 'verified' && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
             <div style={{ fontSize: '32px', marginBottom: '12px' }}>✅</div>
-            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Email verified</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('veVerified')}</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-              Your account is active. You can now sign in.
+              {t('veVerifiedBody')}
             </p>
             <Link href="/login" className="cs-button button-primary button-wide">
-              Proceed to Sign In
+              {t('authProceedSignIn')}
             </Link>
           </div>
         )}
@@ -86,8 +88,8 @@ function VerifyEmailContent() {
             <div className="cs-banner cs-banner-warning" role="alert" style={{ borderRadius: '6px', marginBottom: '16px' }}>
               <span>
                 {state === 'failed'
-                  ? 'This verification link is invalid or has expired. You can request a new one below.'
-                  : 'Enter your institutional email to receive a new verification link.'}
+                  ? t('veFailedLink')
+                  : t('veNoTokenPrompt')}
               </span>
             </div>
 
@@ -100,12 +102,12 @@ function VerifyEmailContent() {
             {resendDone ? (
               <div style={{ textAlign: 'center', padding: '16px 0' }}>
                 <div style={{ fontSize: '32px', marginBottom: '12px' }}>✉️</div>
-                <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Check your email</h2>
+                <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('signupCheckEmail')}</h2>
                 <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
-                  If an unverified account exists for that address, a new verification link has been sent.
+                  {t('veResendSent')}
                 </p>
                 <Link href="/login" className="cs-button button-primary button-wide">
-                  Back to Sign In
+                  {t('authBackSignIn')}
                 </Link>
                 <MailpitHint />
               </div>
@@ -114,15 +116,15 @@ function VerifyEmailContent() {
                 <Input
                   id="verify-resend-email"
                   type="email"
-                  label="Institutional Email"
+                  label={t('signupInstitutionalEmail')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="faculty@university.edu"
+                  placeholder={t('signupEmailPlaceholder')}
                   required
                   disabled={resendBusy}
                 />
                 <Button type="submit" variant="primary" className="button-wide" loading={resendBusy}>
-                  Send a new verification link
+                  {t('veSendLink')}
                 </Button>
               </form>
             )}
@@ -134,8 +136,9 @@ function VerifyEmailContent() {
 }
 
 export default function VerifyEmailPage() {
+  const { t } = useI18n();
   return (
-    <Suspense fallback={<div className="empty-state" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto 12px' }} /><p>Loading…</p></div>}>
+    <Suspense fallback={<div className="empty-state" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto 12px' }} /><p>{t('commonLoading')}</p></div>}>
       <VerifyEmailContent />
     </Suspense>
   );

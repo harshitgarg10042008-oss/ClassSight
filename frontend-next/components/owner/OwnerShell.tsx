@@ -7,17 +7,20 @@ import { api } from '@/lib/api';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { LanguageSwitch } from '../ui/ToolsAndBadges';
 import { Logo } from '../brand/Logo';
+import { useI18n, translations } from '@/lib/i18n';
 
-const NAV = [
-  { href: '/owner', label: 'Overview', icon: '◈' },
-  { href: '/owner/institutions', label: 'Institutions', icon: '🏛' },
-  { href: '/owner/payments', label: 'Plans & payments', icon: '💳' },
-  { href: '/owner/faculty-students', label: 'Faculty & students', icon: '👥' },
-  { href: '/owner/pilots', label: 'Pilots', icon: '🚀' },
-  { href: '/owner/profit', label: 'Profit', icon: '📈' },
-  { href: '/owner/usage', label: 'Usage & health', icon: '🩺' },
-  { href: '/owner/audit', label: 'Audit log', icon: '📋' },
-  { href: '/owner/support', label: 'Support', icon: '💬' },
+type TranslationKey = keyof typeof translations.en;
+
+const NAV: { href: string; labelKey: TranslationKey; icon: string }[] = [
+  { href: '/owner', labelKey: 'ocNavOverview', icon: '◈' },
+  { href: '/owner/institutions', labelKey: 'ocNavInstitutions', icon: '🏛' },
+  { href: '/owner/payments', labelKey: 'ocNavPayments', icon: '💳' },
+  { href: '/owner/faculty-students', labelKey: 'ocNavFacultyStudents', icon: '👥' },
+  { href: '/owner/pilots', labelKey: 'ocNavPilots', icon: '🚀' },
+  { href: '/owner/profit', labelKey: 'ocNavProfit', icon: '📈' },
+  { href: '/owner/usage', labelKey: 'ocNavUsage', icon: '🩺' },
+  { href: '/owner/audit', labelKey: 'ocNavAudit', icon: '📋' },
+  { href: '/owner/support', labelKey: 'ocNavSupport', icon: '💬' },
 ];
 
 /**
@@ -26,6 +29,7 @@ const NAV = [
  * No attendance, classes, timetable or enrolment navigation anywhere.
  */
 export function OwnerShell({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,9 +52,10 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
   }
 
   const nav = (
-    <nav className="oc-nav" aria-label="Platform console">
+    <nav className="oc-nav" aria-label={t('ocNavAria')}>
       {NAV.map((item) => {
         const active = item.href === '/owner' ? pathname === '/owner' : pathname.startsWith(item.href);
+        const label = t(item.labelKey);
         return (
           <Link
             key={item.href}
@@ -59,7 +64,7 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
             aria-current={active ? 'page' : undefined}
           >
             <span className="oc-nav-icon" aria-hidden="true">{item.icon}</span>
-            <span className="oc-nav-label">{item.label}</span>
+            <span className="oc-nav-label">{label}</span>
           </Link>
         );
       })}
@@ -70,25 +75,25 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
     <div className="oc-shell">
       <aside className={`oc-sidebar ${open ? 'is-open' : ''}`}>
         <div className="oc-sidebar-header">
-          <Link href="/owner" className="oc-brand" aria-label="ClassSight Platform Console">
+          <Link href="/owner" className="oc-brand" aria-label={t('ocBrandAria')}>
             <Logo variant="mark" tone="onDark" size={30} decorative />
             <span className="oc-brand-text">
               <strong>ClassSight</strong>
-              <em>Platform Console</em>
+              <em>{t('ocPlatformConsole')}</em>
             </span>
           </Link>
-          <button type="button" className="oc-close" onClick={() => setOpen(false)} aria-label="Close menu">✕</button>
+          <button type="button" className="oc-close" onClick={() => setOpen(false)} aria-label={t('ocCloseMenu')}>✕</button>
         </div>
         {nav}
         <div className="oc-sidebar-footer">
           <div className="oc-user">
             <span className="oc-user-avatar" aria-hidden="true">{(userName || 'O').slice(0, 1).toUpperCase()}</span>
             <span className="oc-user-meta">
-              <strong>{userName || 'Platform owner'}</strong>
+              <strong>{userName || t('ocPlatformOwnerFallback')}</strong>
               <em>PLATFORM_OWNER</em>
             </span>
           </div>
-          <button type="button" className="oc-signout" onClick={signOut}>Sign out</button>
+          <button type="button" className="oc-signout" onClick={signOut}>{t('shellSignOut')}</button>
         </div>
       </aside>
 
@@ -96,8 +101,8 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
 
       <div className="oc-main">
         <header className="oc-topbar">
-          <button type="button" className="oc-burger" onClick={() => setOpen(true)} aria-label="Open menu">☰</button>
-          <span className="oc-topbar-title">Platform Console</span>
+          <button type="button" className="oc-burger" onClick={() => setOpen(true)} aria-label={t('ocOpenMenu')}>☰</button>
+          <span className="oc-topbar-title">{t('ocPlatformConsole')}</span>
           <div className="oc-topbar-tools">
             <LanguageSwitch />
             <ThemeToggle />

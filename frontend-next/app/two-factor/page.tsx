@@ -6,8 +6,10 @@ import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { OtpInput } from '@/components/ui/OtpInput';
 import { ApiClient } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export default function TwoFactorPage() {
+  const { t } = useI18n();
   const [challenge, setChallenge] = useState('');
   const [code, setCode] = useState('');
   const [useRecovery, setUseRecovery] = useState(false);
@@ -24,7 +26,7 @@ export default function TwoFactorPage() {
       }
       setChallenge(saved);
     } catch {
-      setError('Sign-in challenge could not be read. Return to the login page and try again.');
+      setError(t('tfChallengeError'));
     }
   }, []);
 
@@ -46,7 +48,7 @@ export default function TwoFactorPage() {
         window.location.assign(auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app');
       }
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Verification failed. Try again.');
+      setError(reason instanceof Error ? reason.message : t('tfVerifyFailed'));
     } finally {
       setBusy(false);
     }
@@ -54,43 +56,43 @@ export default function TwoFactorPage() {
 
   return (
     <AuthShell
-      badge="Two-Factor Security"
-      title="Second-factor authentication"
-      subtitle="Enter the code from your institutional authenticator app."
-      footerLink={{ text: 'Need help?', href: '/contact', actionText: 'Contact IT Support' }}
+      badge={t('tfBadge')}
+      title={t('tfTitle')}
+      subtitle={t('tfSubtitle')}
+      footerLink={{ text: t('tfNeedHelp'), href: '/contact', actionText: t('tfContactIt') }}
     >
       {error && <div role="alert" className="cs-banner cs-banner-error" style={{ marginBottom: 16 }}>{error}</div>}
       <form onSubmit={handleVerify} style={{ marginTop: 20 }}>
         {!useRecovery ? (
           <div style={{ marginBottom: 20 }}>
             <span className="cs-label" style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>
-              6-Digit Authenticator Code
+              {t('tfCodeLabel')}
             </span>
             <OtpInput value={code} onChange={setCode} disabled={busy} />
             <button type="button" className="cs-button button-ghost button-sm"
               style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setUseRecovery(true)}>
-              Use a recovery code instead
+              {t('tfUseRecovery')}
             </button>
           </div>
         ) : (
           <div style={{ marginBottom: 20 }}>
-            <label className="cs-label" htmlFor="recovery-code">Recovery code</label>
+            <label className="cs-label" htmlFor="recovery-code">{t('tfRecoveryCode')}</label>
             <input id="recovery-code" type="text" value={recoveryCode}
               onChange={(event) => setRecoveryCode(event.target.value)} autoComplete="one-time-code"
               placeholder="XXXX-XXXX-XXXX" className="cs-input" style={{ marginTop: 6 }} />
             <button type="button" className="cs-button button-ghost button-sm"
               style={{ display: 'block', margin: '12px auto 0' }} onClick={() => setUseRecovery(false)}>
-              Use an authenticator code
+              {t('tfUseAuthenticator')}
             </button>
           </div>
         )}
         <Button type="submit" variant="primary" className="button-wide" loading={busy}
           disabled={!challenge || (useRecovery ? !recoveryCode.trim() : code.length !== 6)}>
-          Verify &amp; Sign In
+          {t('tfVerifySignIn')}
         </Button>
       </form>
       <p style={{ marginTop: 18, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
-        <Link href="/login">Return to sign in</Link>
+        <Link href="/login">{t('tfReturnLogin')}</Link>
       </p>
     </AuthShell>
   );

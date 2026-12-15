@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 /** GET helper for /api/owner/** — throws on non-2xx with a friendly message. */
 export async function ownerGet<T>(path: string): Promise<T> {
@@ -37,25 +38,27 @@ export function useOwnerData<T>(path: string, deps: unknown[] = []) {
 }
 
 export function OwnerError({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  const { t } = useI18n();
   if (error === 'not-allowed') {
     return (
       <div className="oc-panel oc-panel-error" role="alert">
-        <h2>Not allowed</h2>
-        <p>Your account does not have platform-owner access to this data.</p>
+        <h2>{t('ocNotAllowed')}</h2>
+        <p>{t('ocNotAllowedBody')}</p>
       </div>
     );
   }
   return (
     <div className="oc-panel oc-panel-error" role="alert">
-      <h2>Could not load this page</h2>
+      <h2>{t('ocLoadFail')}</h2>
       <p>{error}</p>
-      {onRetry && <button type="button" className="oc-btn" onClick={onRetry}>Try again</button>}
+      {onRetry && <button type="button" className="oc-btn" onClick={onRetry}>{t('commonRetry')}</button>}
     </div>
   );
 }
 
 export function OwnerLoading() {
-  return <p className="oc-loading" role="status">Loading…</p>;
+  const { t } = useI18n();
+  return <p className="oc-loading" role="status">{t('commonLoading')}</p>;
 }
 
 export function fmtDate(v?: string | null) {
@@ -79,13 +82,14 @@ export function fmtInr(v: unknown) {
 export type Page<T> = { items: T[]; total: number; page: number; size: number };
 
 export function Pager({ page, size, total, onPage }: { page: number; size: number; total: number; onPage: (p: number) => void }) {
+  const { t } = useI18n();
   const pages = Math.max(1, Math.ceil(total / size));
   if (pages <= 1) return null;
   return (
     <div className="oc-pager">
-      <button type="button" className="oc-btn" disabled={page <= 0} onClick={() => onPage(page - 1)}>Previous</button>
-      <span>Page {page + 1} of {pages} · {total} records</span>
-      <button type="button" className="oc-btn" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>Next</button>
+      <button type="button" className="oc-btn" disabled={page <= 0} onClick={() => onPage(page - 1)}>{t('ocPagerPrevious')}</button>
+      <span>{t('ocPagerInfo', { page: page + 1, total: pages, count: total })}</span>
+      <button type="button" className="oc-btn" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>{t('ocPagerNext')}</button>
     </div>
   );
 }

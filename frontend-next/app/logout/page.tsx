@@ -5,8 +5,10 @@ import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { api } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 
 export default function LogoutPage() {
+  const { t } = useI18n();
   const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
@@ -15,27 +17,27 @@ export default function LogoutPage() {
 
   return (
     <AuthShell
-      badge="Session Ended"
-      title="You have signed out"
-      subtitle="Your active classroom attendance session has been safely closed."
+      badge={t('loBadge')}
+      title={t('loTitle')}
+      subtitle={t('loSubtitle')}
       footerLink={{
-        text: 'Need to resume attendance?',
+        text: t('loNeedResume'),
         href: '/login',
-        actionText: 'Sign In Again',
+        actionText: t('loSignInAgain'),
       }}
     >
       <div style={{ textAlign: 'center', padding: '24px 0' }}>
         <div style={{ fontSize: '40px', marginBottom: '16px' }}>👋</div>
         <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '24px', lineHeight: '1.6' }}>
-          Biometric credentials and faculty authentication tokens have been purged from this browser session.
+          {t('loPurged')}
         </p>
 
         <div style={{ display: 'grid', gap: '10px' }}>
           <Link href="/login" className="cs-button button-primary button-wide">
-            Sign In Again
+            {t('loSignInAgain')}
           </Link>
           <Link href="/" className="cs-button button-outline button-wide">
-            Return to Homepage
+            {t('loHome')}
           </Link>
         </div>
       </div>
