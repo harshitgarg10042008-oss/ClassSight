@@ -1402,6 +1402,55 @@ export class ApiClient {
     if (!res.ok) throw new Error(`Export failed (${res.status})`);
     return res.blob();
   }
+
+  async ownerLogs(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.ownerJson(`/api/owner/logs?${qs}`);
+  }
+
+  async ownerLogsExportCsv(params: Record<string, string | number | undefined>): Promise<Blob> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    const res = await this.rawFetch(`/api/owner/logs/export.csv?${qs}`);
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    return res.blob();
+  }
+
+  async ownerLogsClearPreview(logType: string, cutoffMode: string, cutoffDate?: string): Promise<any> {
+    return this.ownerJson('/api/owner/logs/clear/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ logType, cutoffMode, cutoffDate: cutoffDate || null }),
+    });
+  }
+
+  async ownerLogsClear(body: {
+    logType: string;
+    cutoffMode: string;
+    cutoffDate?: string;
+    confirmText?: string;
+    password?: string;
+    code?: string;
+  }): Promise<any> {
+    return this.ownerJson('/api/owner/logs/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, cutoffDate: body.cutoffDate || null }),
+    });
+  }
+
+  async ownerLogsRetention(): Promise<any[]> {
+    return this.ownerJson('/api/owner/logs/retention');
+  }
+
+  async ownerLogsUpdateRetention(logType: string, retentionDays: number | null): Promise<any> {
+    return this.ownerJson('/api/owner/logs/retention', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ logType, retentionDays }),
+    });
+  }
 }
 
 // Singleton instance

@@ -632,6 +632,7 @@ public class OwnerTrashService {
         out.put("password_reset_tokens", del("DELETE FROM password_reset_tokens WHERE tenant_id = ?", tenantId));
         out.put("notification_preferences", del("DELETE FROM notification_preferences WHERE tenant_id = ?", tenantId));
         out.put("purge_reports", del("DELETE FROM purge_reports WHERE tenant_id = ?", tenantId));
+        em.createNativeQuery("SET LOCAL classsight.allow_audit_purge = 'on'").executeUpdate();
         out.put("audit_log", del("DELETE FROM audit_log WHERE tenant_id = ?", tenantId));
         out.put("auth_events", del("DELETE FROM auth_events WHERE tenant_id = ?", tenantId));
         out.put("refresh_tokens", del("DELETE FROM refresh_tokens WHERE tenant_id = ?", tenantId));

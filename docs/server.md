@@ -69,3 +69,20 @@ merged into the accumulator — observed "no frames processed before finalise"
 warnings under concurrency. Attendance records still persist correctly for
 frames processed in time; if this matters for a pilot, finalise after the
 last frame's processing completes (the UI already waits for frame responses).
+
+## Container / Docker logs
+
+Do not delete container log files from inside the application. Use Docker's
+built-in log rotation in `docker-compose.yml` (or `/etc/docker/daemon.json`) and
+inspect/rotate logs manually from the host when needed:
+
+```bash
+# View recent logs without growing disk:
+docker compose logs --tail=200 backend-spring
+
+# Check container log disk usage (host):
+docker system df -v
+
+# Configure bounded JSON logs in daemon.json (requires Docker daemon reload):
+# { "log-driver": "json-file", "log-opts": { "max-size": "20m", "max-file": "5" } }
+```

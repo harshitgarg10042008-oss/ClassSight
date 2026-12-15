@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
@@ -61,7 +62,10 @@ export default function OwnerUsagePage() {
             </section>
 
             <section className="oc-panel">
-              <h2>{t('ocErrors24')}</h2>
+              <div className="oc-panel-head">
+                <h2>{t('ocErrors24')}</h2>
+                <Link href="/owner/audit?type=USAGE_ERRORS" className="oc-link">{t('ocClearLogsBtn')}</Link>
+              </div>
               <dl className="oc-facts">
                 <div className="oc-fact"><dt>{t('ocFailedLogins')}</dt><dd>{data.errors24h.failedLogins24h}</dd></div>
                 <div className="oc-fact"><dt>{t('ocAuditErrors')}</dt><dd>{data.errors24h.auditErrors24h}</dd></div>
