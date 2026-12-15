@@ -44,6 +44,29 @@ public class GlobalApiExceptionHandler {
                 "message", exception.getMessage() == null ? "Invalid request" : exception.getMessage()));
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalState(IllegalStateException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                "status", "error",
+                "message", exception.getMessage() == null ? "Conflict" : exception.getMessage()));
+    }
+
+    @ExceptionHandler(SecurityException.class)
+    public ResponseEntity<Map<String, String>> handleSecurity(SecurityException exception) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of(
+                "status", "error",
+                "message", exception.getMessage() == null ? "Re-authentication failed" : exception.getMessage()));
+    }
+
+    @ExceptionHandler(com.classsight.service.OwnerTrashService.RateLimitedException.class)
+    public ResponseEntity<Map<String, String>> handleTrashRateLimit(
+            com.classsight.service.OwnerTrashService.RateLimitedException exception) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "status", "error",
+                "code", "RATE_LIMITED",
+                "message", exception.getMessage()));
+    }
+
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> handleUploadTooLarge(MaxUploadSizeExceededException exception) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of(

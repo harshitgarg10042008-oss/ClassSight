@@ -3,6 +3,7 @@ package com.classsight.entity;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLRestriction;
 
 /**
  * A Razorpay checkout attempt. NOT tenant-filtered on purpose: the webhook
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "payments")
+@SQLRestriction("deleted_at IS NULL")
 public class Payment {
 
     public enum Status { CREATED, PAID, FAILED }
@@ -57,6 +59,9 @@ public class Payment {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -87,4 +92,6 @@ public class Payment {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(LocalDateTime v) { paidAt = v; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime v) { deletedAt = v; }
 }

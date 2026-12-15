@@ -311,6 +311,37 @@ public class TwoFactorService {
         return Optional.of(user);
     }
 
+    /**
+     * Re-authentication check for sensitive owner actions: verifies a current
+     * TOTP (or unused recovery code) for the user WITHOUT a login challenge.
+     * Updates lastVerifiedStep on success; records failures like login.
+     */
+    @Transactional
+    public boolean verifyUserCode(User user, String suppliedCode, String ip, String userAgent) {
+        if (user == null || suppliedCode == null || suppliedCode.isBlank()) return false;
+        UserTotp totp = totps.lockByUserId(user.getId()).orElse(null);
+        if (totp == null || !Boolean.TRUE.equals(totp.getEnabled())) return false;
+        try {
+            ensureNotLocked(totp);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        Long matchedStep = matchingStep(totp, suppliedCode, true);
+        boolean valid = matchedStep != null;
+        if (!valid) valid = consumeRecoveryCode(user.getId(), suppliedCode);
+        if (!valid) {
+            recordTotpFailure(totp);
+            authEvents.record(user.getTenantId(), user.getId(), user.getUsername(),
+                    com.classsight.entity.AuthEvent.EventType.LOGIN_FAIL, ip, userAgent);
+            return false;
+        }
+        if (matchedStep != null) totp.setLastVerifiedStep(matchedStep);
+        totp.setFailedAttempts(0);
+        totp.setLockedUntil(null);
+        totps.save(totp);
+        return true;
+    }
+
     @Transactional
     public boolean disable(User user, String password, String code) {
         if (password == null || !passwords.matches(password, user.getPassword())) return false;

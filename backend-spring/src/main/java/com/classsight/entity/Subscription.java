@@ -9,9 +9,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import java.time.LocalDateTime;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "subscriptions")
+@SQLRestriction("deleted_at IS NULL")
 public class Subscription extends TenantScopedEntity {
 
     @Id
@@ -45,6 +47,9 @@ public class Subscription extends TenantScopedEntity {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = LocalDateTime.now();
@@ -74,4 +79,6 @@ public class Subscription extends TenantScopedEntity {
     public void setLastRenewalReminderDay(Integer v) { lastRenewalReminderDay = v; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime v) { deletedAt = v; }
 }

@@ -28,7 +28,12 @@ public class AuditLogService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void record(Long tenantId, Long actorUserId, String action, String entityType,
                        Long entityId, Map<String, Object> summary, String ip) {
-        Map<String, Object> safeSummary = summary == null ? Map.of() : Map.copyOf(summary);
+        Map<String, Object> safeSummary = new java.util.LinkedHashMap<>();
+        if (summary != null) {
+            summary.forEach((k, v) -> {
+                if (k != null && v != null) safeSummary.put(k, v);
+            });
+        }
         if (tenantId == null) {
             // Platform-level audit rows (e.g. PLATFORM_OWNER) have NULL tenant_id;
             // persist natively to avoid TenantEntityListener requiring a tenant context.

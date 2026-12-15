@@ -5,10 +5,12 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
+import org.hibernate.annotations.SQLRestriction;
 
 
 @Entity
 @Table(name = "attendance_sessions")
+@SQLRestriction("deleted_at IS NULL")
 public class AttendanceSession extends TenantScopedEntity {
 
     public enum SessionType {
@@ -112,6 +114,9 @@ public class AttendanceSession extends TenantScopedEntity {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @PrePersist
     protected void onCreate() {
@@ -308,6 +313,14 @@ public class AttendanceSession extends TenantScopedEntity {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 
     public ClassSession getClassSession() {

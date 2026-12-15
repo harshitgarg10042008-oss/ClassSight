@@ -36,6 +36,10 @@ public class OwnerConsoleService {
                     CASE WHEN s.status = 'TRIAL'
                          THEN COALESCE(s.created_at, t.created_at) + interval '14 days' END) < now()
                 THEN 'EXPIRED'
+              WHEN s.id IS NULL AND (
+                    EXISTS (SELECT 1 FROM subscriptions sd WHERE sd.tenant_id = t.id AND sd.deleted_at IS NOT NULL)
+                    OR EXISTS (SELECT 1 FROM trash_items ti WHERE ti.entity_type = 'PILOT' AND ti.tenant_id = t.id AND ti.status IN ('TRASHED', 'PURGED'))
+                   ) THEN 'EXPIRED'
               WHEN s.id IS NULL THEN
                 CASE WHEN t.created_at > now() - interval '14 days' THEN 'PILOT' ELSE 'EXPIRED' END
               WHEN s.status = 'TRIAL' THEN 'PILOT'
@@ -72,21 +76,21 @@ public class OwnerConsoleService {
     @Transactional(readOnly = true)
     public Map<String, Object> overview() {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("institutions", scalarLong("SELECT count(*) FROM tenants"));
+        m.put("institutions", scalarLong("SELECT count(*) FROM tenants WHERE deleted_at IS NULL"));
         m.put("activePilots", scalarLong("""
                 SELECT count(*) FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
-                WHERE %s = 'PILOT'
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
+                WHERE t.deleted_at IS NULL AND (%s) = 'PILOT'
                 """.formatted(DERIVED_STATUS)));
         m.put("payingPlans", scalarLong("""
                 SELECT count(*) FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
-                WHERE %s = 'ACTIVE'
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
+                WHERE t.deleted_at IS NULL AND (%s) = 'ACTIVE'
                 """.formatted(DERIVED_STATUS)));
-        m.put("totalStudents", scalarLong("SELECT count(*) FROM students WHERE active"));
+        m.put("totalStudents", scalarLong("SELECT count(*) FROM students WHERE active AND deleted_at IS NULL"));
         m.put("totalFaculty", scalarLong("""
                 SELECT count(*) FROM users
-                WHERE role IN ('TEACHER','HOD','INSTITUTION_ADMIN')
+                WHERE role IN ('TEACHER','HOD','INSTITUTION_ADMIN') AND deleted_at IS NULL
                 """));
         return m;
     }
@@ -97,7 +101,7 @@ public class OwnerConsoleService {
     public Map<String, Object> institutions(String plan, String status, String city,
                                             String state, String type, String q,
                                             int page, int size) {
-        StringBuilder where = new StringBuilder("WHERE 1=1");
+        StringBuilder where = new StringBuilder("WHERE t.deleted_at IS NULL");
         List<Object> params = new ArrayList<>();
         if (plan != null && !plan.isBlank()) {
             where.append(" AND COALESCE(s.plan_key, t.plan_key) = ?");
@@ -128,7 +132,7 @@ public class OwnerConsoleService {
 
         String from = """
                 FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
                 """ + where;
 
         long total = scalarLong("SELECT count(*) " + from, params.toArray());
@@ -139,8 +143,8 @@ public class OwnerConsoleService {
                        COALESCE(s.plan_key, t.plan_key) AS effective_plan,
                        s.status AS sub_status, s.period_end,
                        (%s) AS derived_status,
-                       (SELECT count(*) FROM students st WHERE st.tenant_id = t.id AND st.active) AS student_count,
-                       (SELECT count(*) FROM users u WHERE u.tenant_id = t.id
+                       (SELECT count(*) FROM students st WHERE st.tenant_id = t.id AND st.active AND st.deleted_at IS NULL) AS student_count,
+                       (SELECT count(*) FROM users u WHERE u.tenant_id = t.id AND u.deleted_at IS NULL
                           AND u.role IN ('TEACHER','HOD','INSTITUTION_ADMIN')) AS faculty_count
                 %s
                 ORDER BY t.created_at DESC
@@ -177,8 +181,8 @@ public class OwnerConsoleService {
                        t.created_at, t.updated_at, t.plan_key,
                        s.id, s.plan_key, s.status, s.period_start, s.period_end, s.created_at
                 FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
-                WHERE t.id = ?
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
+                WHERE t.id = ? AND t.deleted_at IS NULL
                 """);
         q.setParameter(1, tenantId);
         @SuppressWarnings("unchecked")
@@ -209,9 +213,9 @@ public class OwnerConsoleService {
             detail.put("subscription", null);
         }
         detail.put("studentCount", scalarLong(
-                "SELECT count(*) FROM students WHERE tenant_id = ? AND active", tenantId));
+                "SELECT count(*) FROM students WHERE tenant_id = ? AND active AND deleted_at IS NULL", tenantId));
         detail.put("facultyCount", scalarLong(
-                "SELECT count(*) FROM users WHERE tenant_id = ? AND role IN ('TEACHER','HOD','INSTITUTION_ADMIN')",
+                "SELECT count(*) FROM users WHERE tenant_id = ? AND deleted_at IS NULL AND role IN ('TEACHER','HOD','INSTITUTION_ADMIN')",
                 tenantId));
         detail.put("derivedStatus", derivedStatusFor(tenantId));
         detail.put("bandStudents", bandForStudentCount((Long) detail.get("studentCount")));
@@ -225,13 +229,13 @@ public class OwnerConsoleService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> payments(Long tenantId, int page, int size) {
-        StringBuilder where = new StringBuilder("WHERE 1=1");
+        StringBuilder where = new StringBuilder("WHERE p.deleted_at IS NULL AND t.deleted_at IS NULL");
         List<Object> params = new ArrayList<>();
         if (tenantId != null) {
             where.append(" AND p.tenant_id = ?");
             params.add(tenantId);
         }
-        long total = scalarLong("SELECT count(*) FROM payments p " + where, params.toArray());
+        long total = scalarLong("SELECT count(*) FROM payments p JOIN tenants t ON t.id = p.tenant_id " + where, params.toArray());
         String sql = """
                 SELECT p.id, p.tenant_id, t.name, t.slug, p.plan_key, p.months, p.student_count,
                        p.amount_inr, p.currency, p.status, p.paid_at, p.created_at,
@@ -279,10 +283,10 @@ public class OwnerConsoleService {
     public List<Map<String, Object>> facultyAndStudents() {
         Query q = em.createNativeQuery("""
                 SELECT t.id, t.name,
-                       (SELECT count(*) FROM users u WHERE u.tenant_id = t.id
+                       (SELECT count(*) FROM users u WHERE u.tenant_id = t.id AND u.deleted_at IS NULL
                           AND u.role IN ('TEACHER','HOD','INSTITUTION_ADMIN')) AS faculty,
-                       (SELECT count(*) FROM students s WHERE s.tenant_id = t.id AND s.active) AS students
-                FROM tenants t ORDER BY t.name
+                       (SELECT count(*) FROM students s WHERE s.tenant_id = t.id AND s.active AND s.deleted_at IS NULL) AS students
+                FROM tenants t WHERE t.deleted_at IS NULL ORDER BY t.name
                 """);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = q.getResultList();
@@ -311,8 +315,8 @@ public class OwnerConsoleService {
                                COALESCE(s.created_at, t.created_at) + interval '14 days') - now())
                        ) / 86400)::int AS days_left
                 FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
-                WHERE (%s) = 'PILOT'
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
+                WHERE t.deleted_at IS NULL AND (%s) = 'PILOT'
                 ORDER BY t.created_at DESC
                 """.formatted(DERIVED_STATUS));
         @SuppressWarnings("unchecked")
@@ -511,7 +515,7 @@ public class OwnerConsoleService {
     private long scalarLong(String sql, Object... params) {
         Query q = em.createNativeQuery(sql);
         for (int i = 0; i < params.length; i++) q.setParameter(i + 1, params[i]);
-        Object v = q.getSingleResult();
+        Object v = q.getResultStream().findFirst().orElse(null);
         return v == null ? 0 : ((Number) v).longValue();
     }
 
@@ -539,11 +543,11 @@ public class OwnerConsoleService {
     private String derivedStatusFor(long tenantId) {
         Query q = em.createNativeQuery("""
                 SELECT (%s) FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
                 WHERE t.id = ?
                 """.formatted(DERIVED_STATUS));
         q.setParameter(1, tenantId);
-        Object v = q.getSingleResult();
+        Object v = q.getResultStream().findFirst().orElse(null);
         return v == null ? null : v.toString();
     }
 
@@ -563,20 +567,20 @@ public class OwnerConsoleService {
                         COALESCE(s.created_at, t.created_at) + interval '14 days') - now()
                 )) / 86400)::int
                 FROM tenants t
-                LEFT JOIN subscriptions s ON s.tenant_id = t.id
-                WHERE t.id = ? AND (%s) = 'PILOT'
+                LEFT JOIN subscriptions s ON s.tenant_id = t.id AND s.deleted_at IS NULL
+                WHERE t.id = ? AND t.deleted_at IS NULL AND (%s) = 'PILOT'
                 """.formatted(DERIVED_STATUS));
         q.setParameter(1, tenantId);
-        Object v = q.getSingleResult();
+        Object v = q.getResultStream().findFirst().orElse(null);
         return v == null ? null : ((Number) v).intValue();
     }
 
     private LocalDateTime lastActivity(long tenantId) {
         Object v = scalarObject("""
                 SELECT GREATEST(
-                    (SELECT max(created_at) FROM attendance_sessions WHERE tenant_id = ?),
-                    (SELECT max(updated_at) FROM users WHERE tenant_id = ?),
-                    (SELECT updated_at FROM tenants WHERE id = ?))
+                    (SELECT max(created_at) FROM attendance_sessions WHERE tenant_id = ? AND deleted_at IS NULL),
+                    (SELECT max(updated_at) FROM users WHERE tenant_id = ? AND deleted_at IS NULL),
+                    (SELECT updated_at FROM tenants WHERE id = ? AND deleted_at IS NULL))
                 """, tenantId, tenantId, tenantId);
         return v instanceof Timestamp ts ? ts.toLocalDateTime() : null;
     }
@@ -591,7 +595,7 @@ public class OwnerConsoleService {
         Query q = em.createNativeQuery("""
                 SELECT id, plan_key, months, student_count, amount_inr, currency,
                        status, paid_at, created_at, razorpay_order_id IS NOT NULL
-                FROM payments WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50
+                FROM payments WHERE tenant_id = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 50
                 """);
         q.setParameter(1, tenantId);
         @SuppressWarnings("unchecked")
