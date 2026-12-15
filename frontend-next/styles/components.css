@@ -1455,7 +1455,7 @@ label.cs-label,
 }
 .cs-auth-benefits li {
   position: relative;
-  padding-left: 26px;
+  padding-inline-start: 26px;
   font-size: 14px;
   line-height: 1.5;
   color: #dbe4ee;
@@ -1463,7 +1463,7 @@ label.cs-label,
 .cs-auth-benefits li::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 4px;
   width: 14px;
   height: 14px;
@@ -1474,11 +1474,11 @@ label.cs-label,
 .cs-auth-benefits li::after {
   content: "";
   position: absolute;
-  left: 4px;
+  inset-inline-start: 4px;
   top: 8px;
   width: 6px;
   height: 3px;
-  border-left: 2px solid var(--lagoon-400);
+  border-inline-start: 2px solid var(--lagoon-400);
   border-bottom: 2px solid var(--lagoon-400);
   transform: rotate(-45deg);
 }
@@ -1510,7 +1510,7 @@ label.cs-label,
 }
 .cs-auth-sheet-table th:first-child,
 .cs-auth-sheet-table td:first-child {
-  text-align: left;
+  text-align: start;
   color: #e2e8f0;
 }
 .cs-auth-sheet-table td.cs-sheet-p { color: var(--lagoon-400); font-weight: 700; }
@@ -1530,19 +1530,21 @@ label.cs-label,
 .cs-auth-brand-panel {
   background: linear-gradient(135deg, var(--ink-950), var(--ink-900));
   color: #ffffff;
-  padding: clamp(32px, 6vw, 64px);
+  padding-block: clamp(32px, 6vw, 64px);
+  padding-inline: clamp(32px, 6vw, 64px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   position: relative;
   overflow: hidden;
+  min-width: 0;
 }
 .cs-auth-brand-panel::after {
   content: "";
   position: absolute;
   width: 400px;
   height: 400px;
-  right: -100px;
+  inset-inline-end: -100px;
   bottom: -100px;
   background: radial-gradient(circle, rgba(52, 211, 153, 0.25), transparent 70%);
   pointer-events: none;
@@ -4757,9 +4759,10 @@ button.cs-mockup-student-card {
 @media (min-width: 1024px) {
   .cs-auth-brand-panel {
     position: sticky;
-    top: 0;
+    inset-block-start: 0;
     height: 100dvh;
-    padding: clamp(18px, 2.4vh, 30px) clamp(24px, 3vw, 44px);
+    padding-block: clamp(18px, 2.4vh, 30px);
+    padding-inline: clamp(24px, 3vw, 44px);
     overflow: hidden;
   }
   .cs-auth-brand-content {
@@ -5021,14 +5024,20 @@ button.cs-mockup-student-card {
 /* Auth context panel: scene strip at the top of the brand panel */
 .cs-auth-scene3d {
   position: relative;
+  z-index: 1;
+  pointer-events: none;
   height: 230px;
-  margin: 0 0 8px;
+  margin-block: 0 8px;
+  margin-inline: 0;
   border-radius: 18px;
   overflow: hidden;
   background:
     radial-gradient(120% 120% at 20% 0%, rgba(52, 211, 153, 0.10), transparent 55%),
     var(--surface);
   border: 1px solid var(--line);
+}
+.cs-auth-scene3d canvas {
+  pointer-events: none;
 }
 .cs-auth-scene3d > div {
   width: 100%;

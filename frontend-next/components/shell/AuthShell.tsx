@@ -12,8 +12,10 @@ type Mark = 'P' | 'A' | 'L';
 const NEXT_MARK: Record<Mark, Mark> = { P: 'A', A: 'L', L: 'P' };
 
 /**
- * Shared split auth layout: form on the left, sticky context panel on the right.
- * Context panel is hidden below 1024px; on desktop (/signup) right panel stays sticky at 100dvh.
+ * Shared split auth layout: sticky context panel on the left (inline-start),
+ * form on the right (inline-end) on desktop (>=1024px).
+ * Below 1024px, context panel is hidden and the form takes full width.
+ * On desktop (/signup), context panel stays sticky at 100dvh while only the form column scrolls.
  */
 export function AuthShell({
   children,
@@ -54,46 +56,7 @@ export function AuthShell({
 
   return (
     <div className="cs-auth-shell">
-      {/* Form Panel (Left) */}
-      <main id="main-content" className="cs-auth-form-panel">
-        <div className="cs-auth-topbar">
-          <Link href="/" className="cs-brand-link" aria-label={t('authHomeAria')}>
-            <Logo variant="lockup" tone="auto" size={28} decorative />
-          </Link>
-          <div className="cs-auth-theme-tools">
-            <LanguageSwitch />
-            <ThemeToggle />
-          </div>
-        </div>
-        <div className="cs-auth-card-container">
-          <div className="cs-auth-card-header">
-            <span className="cs-eyebrow">{resolvedBadge}</span>
-            <h1 className="cs-auth-card-title">{title}</h1>
-            {subtitle && <p className="cs-auth-card-subtitle">{subtitle}</p>}
-          </div>
-
-          <div className="cs-auth-card-body">
-            {children}
-          </div>
-
-          {footerLink && (
-            <div className="cs-auth-card-footer">
-              <span>{footerLink.text} </span>
-              <Link href={footerLink.href} className="cs-auth-footer-link">
-                {footerLink.actionText}
-              </Link>
-            </div>
-          )}
-          <div className="cs-auth-legal">
-            <Link href="/privacy" className="cs-auth-footer-link">{t('pubFooterPrivacy')}</Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/terms" className="cs-auth-footer-link">{t('pubFooterTerms')}</Link>
-          </div>
-        </div>
-        <p className="cs-auth-mobile-tagline">{t('authFormTagline')}</p>
-      </main>
-
-      {/* Context Panel (Right) — sticky 100dvh on desktop, hidden below 1024px */}
+      {/* Context Panel (Left / inline-start) — sticky 100dvh on desktop, hidden below 1024px */}
       <aside className="cs-auth-brand-panel">
         <div className="cs-auth-scene3d" aria-hidden="true">
           <Scene3D />
@@ -154,6 +117,45 @@ export function AuthShell({
           <span>{t('authShellPrivacy2')}</span>
         </div>
       </aside>
+
+      {/* Form Panel (Right / inline-end) */}
+      <main id="main-content" className="cs-auth-form-panel">
+        <div className="cs-auth-topbar">
+          <Link href="/" className="cs-brand-link" aria-label={t('authHomeAria')}>
+            <Logo variant="lockup" tone="auto" size={28} decorative />
+          </Link>
+          <div className="cs-auth-theme-tools">
+            <LanguageSwitch />
+            <ThemeToggle />
+          </div>
+        </div>
+        <div className="cs-auth-card-container">
+          <div className="cs-auth-card-header">
+            <span className="cs-eyebrow">{resolvedBadge}</span>
+            <h1 className="cs-auth-card-title">{title}</h1>
+            {subtitle && <p className="cs-auth-card-subtitle">{subtitle}</p>}
+          </div>
+
+          <div className="cs-auth-card-body">
+            {children}
+          </div>
+
+          {footerLink && (
+            <div className="cs-auth-card-footer">
+              <span>{footerLink.text} </span>
+              <Link href={footerLink.href} className="cs-auth-footer-link">
+                {footerLink.actionText}
+              </Link>
+            </div>
+          )}
+          <div className="cs-auth-legal">
+            <Link href="/privacy" className="cs-auth-footer-link">{t('pubFooterPrivacy')}</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/terms" className="cs-auth-footer-link">{t('pubFooterTerms')}</Link>
+          </div>
+        </div>
+        <p className="cs-auth-mobile-tagline">{t('authFormTagline')}</p>
+      </main>
     </div>
   );
 }

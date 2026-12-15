@@ -27,7 +27,7 @@ WIDTHS = [320, 360, 375, 768, 1024, 1366, 1920]
 STAR_WIDTHS = [360, 768, 1366, 1920]
 THEMES = ["light", "dark"]
 LANGS = ["en", "hi"]
-PAGES = ["/login", "/signup"]
+PAGES = ["/login", "/signup", "/forgot-password", "/reset-password"]
 
 MEASURE_JS = """() => {
   const de = document.documentElement;
@@ -152,10 +152,26 @@ CONTRAST_JS = """() => {
 
 PANEL_JS = """() => {
   const panel = document.querySelector('.cs-auth-brand-panel');
-  if (!panel) return {exists: false};
+  const form = document.querySelector('.cs-auth-form-panel');
+  if (!panel || !form) return {exists: false};
   const cs = getComputedStyle(panel);
+  const fcs = getComputedStyle(form);
   const r = panel.getBoundingClientRect();
-  return {exists: true, display: cs.display, position: cs.position, width: Math.round(r.width), height: Math.round(r.height)};
+  const fr = form.getBoundingClientRect();
+  return {
+    exists: true,
+    display: cs.display,
+    position: cs.position,
+    top: Math.round(r.top),
+    left: Math.round(r.left),
+    right: Math.round(r.right),
+    width: Math.round(r.width),
+    height: Math.round(r.height),
+    formDisplay: fcs.display,
+    formLeft: Math.round(fr.left),
+    formWidth: Math.round(fr.width),
+    vw: document.documentElement.clientWidth,
+  };
 }"""
 
 
@@ -209,10 +225,16 @@ def test_auth_split_layout(width, theme, lang):
 
                 panel = page.evaluate(PANEL_JS)
                 visible = panel.get("display") not in (None, "none") and panel.get("width", 0) > 0
-                if width < 1024 and visible:
-                    failures.append(f"{tag}: context panel should be hidden below tablet")
-                if width >= 1024 and not visible:
-                    failures.append(f"{tag}: context panel missing at desktop width")
+                if width < 1024:
+                    if visible:
+                        failures.append(f"{tag}: context panel should be hidden below 1024")
+                    if panel.get("formWidth", 0) < panel.get("vw", width) - 4:
+                        failures.append(f"{tag}: form not full width below 1024: {panel}")
+                else:
+                    if not visible:
+                        failures.append(f"{tag}: context panel missing at desktop width")
+                    if not (panel.get("left", 0) < panel.get("formLeft", 0)):
+                        failures.append(f"{tag}: panel.left ({panel.get('left')}) not < form.left ({panel.get('formLeft')})")
 
                 if console_errors:
                     failures.append(f"{tag}: console {console_errors[:3]}")
@@ -319,7 +341,7 @@ def test_login_fits_desktop_viewport_and_no_demo_hints(size):
         browser.close()
 
 
-def test_signup_right_panel_sticky_desktop():
+def test_signup_left_panel_sticky_desktop():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
         ctx = _ctx(browser, 1366, "dark", "en", height=768)
@@ -327,7 +349,12 @@ def test_signup_right_panel_sticky_desktop():
         page.goto(f"{FRONTEND}/signup", wait_until="networkidle", timeout=30000)
         page.wait_for_timeout(300)
         panel = page.evaluate(PANEL_JS)
-        assert panel["position"] == "sticky", f"right panel not sticky: {panel}"
-        assert abs(panel["height"] - 768) <= 2, f"right panel height {panel['height']} != 100dvh (768)"
+        assert panel["position"] == "sticky", f"left panel not sticky: {panel}"
+        assert abs(panel["height"] - 768) <= 2, f"left panel height {panel['height']} != 100dvh (768)"
+        assert panel["left"] < panel["formLeft"], f"panel not left of form: {panel}"
+        page.evaluate("window.scrollTo(0, 120)")
+        page.wait_for_timeout(150)
+        panel_after = page.evaluate(PANEL_JS)
+        assert abs(panel_after["top"]) <= 2, f"left panel did not stay sticky on scroll: {panel_after}"
         ctx.close()
         browser.close()
