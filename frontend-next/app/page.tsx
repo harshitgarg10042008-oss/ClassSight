@@ -4,16 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { PublicShell } from '@/components/shell/PublicShell';
 import {
-  Button,
   TierChip,
   Tabs,
   Accordion,
   Avatar,
-  Badge,
-  Card,
-  StatCard,
 } from '@/components/ui';
 import { api, type PublicPlanCatalog } from '@/lib/api';
+import Scene3D from '@/components/three/Scene3D';
 
 export default function HomePage() {
   const [audienceTab, setAudienceTab] = useState('teachers');
@@ -59,13 +56,16 @@ export default function HomePage() {
               </div>
               <div className="cs-hero-trust-row">
                 <span className="cs-trust-pill">✓ Teacher confirms every match</span>
-                <span className="cs-trust-pill">⚡ Under 30 seconds per lecture</span>
+                <span className="cs-trust-pill">⚡ Faculty review before commit</span>
                 <span className="cs-trust-pill">📊 ERP-ready CSV export</span>
               </div>
             </div>
 
             {/* High-Tech CSS Product Mockup with Live Vision Scanner Feed */}
             <div className="cs-hero-mockup" role="region" aria-label="Interactive Review Screen Mockup">
+              <div className="cs-hero-scene3d" aria-hidden="true">
+                <Scene3D />
+              </div>
               <div className="cs-mockup-browser-chrome">
                 <div className="cs-browser-dots">
                   <span className="dot red" />
@@ -80,7 +80,7 @@ export default function HomePage() {
                   <span>classsight.internal/app/review/session-104</span>
                 </div>
                 <span className="cs-browser-badge">
-                  <span className="cs-live-pulse-dot" /> LIVE INFERENCE
+                  <span className="cs-live-pulse-dot" /> EXAMPLE ONLY
                 </span>
               </div>
 
@@ -187,7 +187,7 @@ export default function HomePage() {
             <span className="cs-eyebrow-glow">A Clear, Auditable Process</span>
             <h2 className="cs-section-title">Four steps, one accountable record.</h2>
             <p className="cs-section-subtitle">
-              Attendance shouldn't take 15 minutes of lecture time or rely on untrustworthy black-box algorithms.
+              Attendance shouldn't eat into lecture time or rely on untrustworthy black-box algorithms.
             </p>
           </div>
 
@@ -210,11 +210,11 @@ export default function HomePage() {
               <h3>Capture Photo</h3>
               <p>
                 Point classroom IP camera, laptop camera, or mobile phone to capture a wide-angle
-                image of seated students in under 2 seconds.
+                image of seated students in a single shot.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>⚡</span>
-                <span style={{ color: 'var(--muted)' }}>1.8s wide-angle burst</span>
+                <span style={{ color: 'var(--muted)' }}>Wide-angle burst capture</span>
               </div>
             </article>
 
@@ -223,7 +223,7 @@ export default function HomePage() {
               <h3>Faculty Review</h3>
               <p>
                 High-confidence matches are flagged AUTO. Uncertain matches are flagged REVIEW.
-                Faculty reviews and confirms in under 30 seconds.
+                Faculty reviews and confirms each one before anything is committed.
               </p>
               <div className="cs-feature-widget" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span>⌨️</span>
@@ -258,7 +258,7 @@ export default function HomePage() {
               <div className="cs-card-badge">The Status Quo</div>
               <h3>Roll Calls & Black-Box Scanners</h3>
               <ul className="cs-comparison-list">
-                <li>❌ <strong>10–15 minutes lost</strong> every single lecture calling out names or passing sign-in sheets.</li>
+                <li>❌ <strong>Minutes lost</strong> every single lecture calling out names or passing sign-in sheets.</li>
                 <li>❌ <strong>Buddy punching and proxy attendance</strong> falsifying institutional records.</li>
                 <li>❌ <strong>Opaque AI scanners</strong> making unchecked errors that alienate students and provoke disputes.</li>
                 <li>❌ <strong>No audit trail</strong> when a student contests their attendance percentage at exam time.</li>
@@ -269,7 +269,7 @@ export default function HomePage() {
               <div className="cs-card-badge cs-badge-brand">The ClassSight Way</div>
               <h3>Faculty-in-the-Loop Vision</h3>
               <ul className="cs-comparison-list">
-                <li>✅ <strong>One 2-second photo</strong> captures all present students simultaneously.</li>
+                <li>✅ <strong>One photo</strong> captures all present students simultaneously.</li>
                 <li>✅ <strong>Face recognition assists</strong>, but the teacher remains the final authority before ERP lock.</li>
                 <li>✅ <strong>Speed review mode</strong> lets faculty confirm uncertain matches with 3 keyboard taps.</li>
                 <li>✅ <strong>Complete dispute history & privacy receipt (D20)</strong> protecting students and institution.</li>
@@ -295,7 +295,8 @@ export default function HomePage() {
               <h3>Explain-This-Match (D01)</h3>
               <p>Inspect feature confidence against threshold gauges, face angle, and quality scores to know exactly why a student was flagged for review.</p>
               <div className="cs-feature-widget">
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)' }}>
+                <span className="cs-sample-tag">Example</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginTop: '6px' }}>
                   <span>Match Confidence</span>
                   <strong style={{ color: '#10b981' }}>85.4%</strong>
                 </div>
@@ -303,7 +304,7 @@ export default function HomePage() {
                   <div className="cs-meter-fill" style={{ width: '85.4%', background: '#10b981' }} />
                 </div>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                  Cutoff: 80% • Euclidean: 0.38
+                  Confidence vs. acceptance threshold
                 </span>
               </div>
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
@@ -328,7 +329,7 @@ export default function HomePage() {
             <div className="cs-feature-card">
               <div className="cs-feature-icon">⌨️</div>
               <h3>Keyboard Speed Review (D04)</h3>
-              <p>Rapid review hotkeys: press A to confirm, X for absent, U for unknown, arrow keys to navigate, Z to undo. Finish in 20 seconds.</p>
+              <p>Rapid review hotkeys: press A to confirm, X for absent, U for unknown, arrow keys to navigate, Z to undo.</p>
               <div className="cs-feature-widget" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <span className="cs-keycap">A Confirm</span>
                 <span className="cs-keycap">X Absent</span>
@@ -360,14 +361,15 @@ export default function HomePage() {
             <div className="cs-feature-card">
               <div className="cs-feature-icon">🧮</div>
               <h3>Eligibility Calculator (D09)</h3>
-              <p>Answers the student question: "How many classes can I still miss before falling below the 75% exam cutoff?"</p>
+              <p>Answers the student question: "How many classes can I still miss before falling below the attendance cutoff?"</p>
               <div className="cs-feature-widget">
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span className="cs-sample-tag">Example</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
                   <span style={{ color: 'var(--muted)' }}>Current Status:</span>
-                  <strong style={{ color: '#10b981' }}>+3 Buffer Classes</strong>
+                  <strong style={{ color: '#10b981' }}>Buffer classes remaining</strong>
                 </div>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
-                  Attendance: 82.4% • Safe for semester finals
+                  Live percentage vs. your institution's cutoff
                 </span>
               </div>
               <span className="cs-plan-badge cs-plan-badge-advanced" style={{ width: 'fit-content' }}>Advanced</span>
@@ -379,9 +381,9 @@ export default function HomePage() {
               <h3>Risk Radar (D10)</h3>
               <p>Early-warning alerts highlight students whose attendance is trending downward before they become debarred defaulters.</p>
               <div className="cs-feature-widget">
-                <span style={{ color: '#f59e0b', display: 'block' }}>⚠️ 2 students approaching cutoff</span>
+                <span style={{ color: '#f59e0b', display: 'block' }}>⚠️ Students approaching cutoff</span>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
-                  Automated guardian notifications queued
+                  Configurable guardian notifications
                 </span>
               </div>
               <span className="cs-plan-badge cs-plan-badge-pro" style={{ width: 'fit-content' }}>Pro</span>
@@ -393,9 +395,9 @@ export default function HomePage() {
               <h3>Consent Ledger (D19)</h3>
               <p>Comprehensive tracker for student and guardian consent status, withdrawal requests, and minor flags.</p>
               <div className="cs-feature-widget">
-                <span style={{ color: '#10b981' }}>🔒 100% Guardian Consent Logged</span>
+                <span style={{ color: '#10b981' }}>🔒 Guardian consent status tracked</span>
                 <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
-                  SHA-256 Consent Audit Hash Verified
+                  Withdrawal and minor flags recorded
                 </span>
               </div>
               <span className="cs-plan-badge cs-plan-badge-essential" style={{ width: 'fit-content' }}>Essential</span>
@@ -447,18 +449,28 @@ export default function HomePage() {
                 <div>
                   <h3>Never lose lecture time to roll calls again.</h3>
                   <p>
-                    Take back the first 15 minutes of every lecture. Simply snap a photo from your desk or classroom camera.
+                    Take back the start of every lecture. Simply snap a photo from your desk or classroom camera.
                     ClassSight matches the roster and presents only uncertain faces for your quick confirmation.
                   </p>
                   <ul>
-                    <li>✓ No paper sheets, no proxy attendance</li>
-                    <li>✓ Instant defaulter alerts before exams</li>
-                    <li>✓ Keyboard speed review mode under 30 seconds</li>
+                    <li>✓ No paper sheets or manual roll calls</li>
+                    <li>✓ Early defaulter alerts from the risk radar</li>
+                    <li>✓ Keyboard speed review mode</li>
                   </ul>
-                  <Link href="/app" className="cs-button button-primary">Explore Faculty Workspace →</Link>
+                  <Link href="/app" className="cs-button button-primary cs-audience-cta">Explore Faculty Workspace →</Link>
                 </div>
                 <div className="cs-audience-visual">
-                  <StatCard title="Average Review Time" value="24 sec" delta={{ value: "95% time saved", positive: true }} sparklineData={[45, 38, 30, 26, 24]} />
+                  <div className="cs-sample-card">
+                    <span className="cs-sample-tag">Example only</span>
+                    <strong className="cs-sample-title">Review queue</strong>
+                    <ul className="cs-sample-rows">
+                      <li><span>Student A</span><span className="cs-sheet-p">P</span></li>
+                      <li><span>Student B</span><span className="cs-sheet-a">A</span></li>
+                      <li><span>Student C</span><span className="cs-sheet-l">L</span></li>
+                      <li><span>Student D</span><span className="cs-sheet-q">?</span></li>
+                    </ul>
+                    <span className="cs-sample-hint">Teacher confirms each uncertain match</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -468,18 +480,27 @@ export default function HomePage() {
                 <div>
                   <h3>Accreditation-grade records without student friction.</h3>
                   <p>
-                    Provide UGC, AICTE, and NAAC accreditation committees with tamper-evident, timestamped records
+                    Provide accreditation committees with tamper-evident, timestamped records
                     showing clear faculty sign-off on every session.
                   </p>
                   <ul>
-                    <li>✓ Eliminates proxy attendance disputes</li>
-                    <li>✓ ERP integration with SAP, PeopleSoft, and custom SQL</li>
+                    <li>✓ Fewer proxy-attendance disputes</li>
+                    <li>✓ CSV export and REST API for ERP/LMS sync</li>
                     <li>✓ Departmental HOD oversight workflows</li>
                   </ul>
-                  <Link href="/signup" className="cs-button button-primary">Start free pilot →</Link>
+                  <Link href="/signup" className="cs-button button-primary cs-audience-cta">Start free pilot →</Link>
                 </div>
                 <div className="cs-audience-visual">
-                  <StatCard title="Attendance Discrepancy Reduction" value="99.2%" delta={{ value: "Auditable sign-off", positive: true }} sparklineData={[80, 85, 92, 97, 99.2]} />
+                  <div className="cs-sample-card">
+                    <span className="cs-sample-tag">Example only</span>
+                    <strong className="cs-sample-title">Session record</strong>
+                    <ul className="cs-sample-rows">
+                      <li><span>Course</span><span>CS-101</span></li>
+                      <li><span>Status</span><span className="cs-sheet-p">Finalized</span></li>
+                      <li><span>Sign-off</span><span>Faculty confirmed</span></li>
+                      <li><span>Audit log</span><span>Timestamped</span></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}
@@ -489,18 +510,27 @@ export default function HomePage() {
                 <div>
                   <h3>Transparent percentages and zero surprise defaulter lists.</h3>
                   <p>
-                    Students and parents access the mobile-friendly portal to view real-time subject percentages,
-                    calculate exact attendance buffer classes, and contest wrongful absences with evidence.
+                    Students and parents access the portal to view subject percentages,
+                    calculate attendance buffer classes, and contest wrongful absences with evidence.
                   </p>
                   <ul>
-                    <li>✓ Eligibility calculator: know exactly how many classes you can miss</li>
-                    <li>✓ 24-hour dispute window with documented resolution</li>
+                    <li>✓ Eligibility calculator: know how many classes you can still miss</li>
+                    <li>✓ Documented dispute resolution with faculty notes</li>
                     <li>✓ Privacy receipt: transparent biometric template management</li>
                   </ul>
-                  <Link href="/portal" className="cs-button button-primary">View Student Portal →</Link>
+                  <Link href="/portal" className="cs-button button-primary cs-audience-cta">View Student Portal →</Link>
                 </div>
                 <div className="cs-audience-visual">
-                  <StatCard title="Current Eligibility Buffer" value="+3 classes" delta={{ value: "Safe above 75%", positive: true }} sparklineData={[1, 2, 2, 3, 3]} />
+                  <div className="cs-sample-card">
+                    <span className="cs-sample-tag">Example only</span>
+                    <strong className="cs-sample-title">My attendance</strong>
+                    <ul className="cs-sample-rows">
+                      <li><span>CS-101</span><span className="cs-sheet-p">On track</span></li>
+                      <li><span>MA-201</span><span className="cs-sheet-a">Watch</span></li>
+                      <li><span>PH-110</span><span className="cs-sheet-p">On track</span></li>
+                    </ul>
+                    <span className="cs-sample-hint">Buffer classes shown per subject</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -511,17 +541,25 @@ export default function HomePage() {
                   <h3>Zero-hardware lock-in with enterprise security controls.</h3>
                   <p>
                     Works with your existing RTSP/ONVIF cameras, USB webcams, or faculty smartphones.
-                    Deployable on private cloud or on-premise Kubernetes clusters.
+                    Deployable on private cloud or on-premise infrastructure.
                   </p>
                   <ul>
                     <li>✓ Multi-campus role-based access control (RBAC)</li>
                     <li>✓ Automated camera health ping and lighting scoring</li>
-                    <li>✓ Granular retention policies and cryptographic audit logs</li>
+                    <li>✓ Granular retention policies and audit logs</li>
                   </ul>
-                  <Link href="/app" className="cs-button button-primary">Open admin workspace →</Link>
+                  <Link href="/app" className="cs-button button-primary cs-audience-cta">Open admin workspace →</Link>
                 </div>
                 <div className="cs-audience-visual">
-                  <StatCard title="Active Camera Health" value="100%" delta={{ value: "All nodes pinging", positive: true }} sparklineData={[100, 100, 100, 100, 100]} />
+                  <div className="cs-sample-card">
+                    <span className="cs-sample-tag">Example only</span>
+                    <strong className="cs-sample-title">Camera health</strong>
+                    <ul className="cs-sample-rows">
+                      <li><span>CAM-01 · Room 101</span><span className="cs-sheet-p">Online</span></li>
+                      <li><span>CAM-02 · Auditorium</span><span className="cs-sheet-p">Online</span></li>
+                      <li><span>CAM-03 · Lab 4</span><span className="cs-sheet-a">Checking</span></li>
+                    </ul>
+                  </div>
                 </div>
               </div>
             )}
@@ -603,7 +641,7 @@ export default function HomePage() {
                 {
                   id: 'faq-1',
                   title: 'How does the faculty review step prevent false attendance?',
-                  content: 'Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action. The teacher sees thumbnails of ambiguous detections and makes the final determination in seconds.',
+                  content: 'Single-capture attendance cannot be committed without the faculty review call; multi-shot finalise can finalise a clean accumulator by explicit faculty action. The teacher sees thumbnails of ambiguous detections and makes the final determination.',
                 },
                 {
                   id: 'faq-2',
@@ -623,7 +661,7 @@ export default function HomePage() {
                 {
                   id: 'faq-5',
                   title: 'Can ClassSight integrate with our existing ERP or LMS?',
-                  content: 'Yes. Attendance records can be exported directly as standardized CSV files or synchronized via REST APIs to systems such as SAP, PeopleSoft, Moodle, and Blackboard.',
+                  content: 'Yes. Attendance records can be exported as standardized CSV files or synchronized via REST APIs to institutional ERP and LMS systems.',
                 },
               ]}
             />
@@ -635,7 +673,7 @@ export default function HomePage() {
           <div className="cs-cta-box">
             <h2>Ready to modernize classroom attendance with human oversight?</h2>
             <p>
-              Experience faster lectures, eliminated proxy attendance, and accreditation-ready audit trails.
+              Experience more lecture time, fewer attendance disputes, and audit-ready records.
             </p>
             <div className="cs-cta-actions">
               <Link href="/signup" className="button-glow-primary button-lg">
