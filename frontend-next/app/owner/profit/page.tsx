@@ -11,7 +11,6 @@ export default function OwnerProfitPage() {
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavProfit')}</h1>
           <p className="oc-sub">{t('ocProfitSub')}</p>
         </div>

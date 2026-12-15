@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useOwnerData, OwnerError, OwnerLoading, fmtDateTime } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar, fmtDateTime } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type Support = {
@@ -11,16 +11,16 @@ type Support = {
 
 export default function OwnerSupportPage() {
   const { t } = useI18n();
-  const { data, loading, error, reload } = useOwnerData<Support>('/support');
+  const { data, loading, error, reload, lastUpdated } = useOwnerData<Support>('/support');
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavSupport')}</h1>
           <p className="oc-sub">{t('ocSupportSub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={lastUpdated} loading={loading} onRefresh={reload} />
       </header>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (

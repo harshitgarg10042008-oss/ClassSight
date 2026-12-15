@@ -109,6 +109,24 @@ export type AuthSessionInfo = {
   expiresAt: string;
   current: boolean;
 };
+export type OwnerProfileInfo = {
+  fullName: string;
+  username: string;
+  email: string;
+  roleLabel: string;
+  twoFactorEnabled: boolean;
+};
+export type LoginHistoryEntry = {
+  id: number;
+  type: string;
+  createdAt: string | null;
+  userAgent: string;
+  maskedIp: string;
+};
+export type LoginHistoryResponse = {
+  items: LoginHistoryEntry[];
+  failedAttempts: number;
+};
 export type PlanId = string;
 export type PlanDefinition = {
   key?: PlanId;
@@ -1188,6 +1206,74 @@ export class ApiClient {
 
   async ownerSupport(): Promise<any> {
     return this.fetch('/api/owner/support').then(r => r.json());
+  }
+
+  async ownerSettingsProfile(): Promise<OwnerProfileInfo> {
+    return this.fetch('/api/owner/settings/profile').then(r => r.json());
+  }
+
+  async ownerUpdateProfile(fullName: string, currentPassword: string): Promise<OwnerProfileInfo> {
+    return this.fetch('/api/owner/settings/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName, currentPassword }),
+    }).then(r => r.json());
+  }
+
+  async ownerChangePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
+    return this.fetch('/api/owner/settings/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }).then(r => r.json());
+  }
+
+  async ownerTwoFactorStatus(): Promise<{ enabled: boolean; required: boolean }> {
+    return this.fetch('/api/owner/settings/2fa').then(r => r.json());
+  }
+
+  async ownerRegenerateRecoveryCodes(password: string, code: string): Promise<{ recoveryCodes: string[] }> {
+    return this.fetch('/api/owner/settings/2fa/recovery-codes/regenerate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, code }),
+    }).then(r => r.json());
+  }
+
+  async ownerStartTotpReEnroll(password: string, code: string): Promise<{ secret: string; otpauthUri: string }> {
+    return this.fetch('/api/owner/settings/2fa/re-enroll', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password, code }),
+    }).then(r => r.json());
+  }
+
+  async ownerConfirmTotpReEnroll(code: string): Promise<{ status: string; recoveryCodes: string[] }> {
+    return this.fetch('/api/owner/settings/2fa/re-enroll/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    }).then(r => r.json());
+  }
+
+  async ownerListSessions(): Promise<AuthSessionInfo[]> {
+    const data = await this.fetch('/api/owner/settings/sessions').then(r => r.json());
+    return (data.sessions || []) as AuthSessionInfo[];
+  }
+
+  async ownerRevokeSession(familyId: string): Promise<void> {
+    await this.fetch(`/api/owner/settings/sessions/${encodeURIComponent(familyId)}`, { method: 'DELETE' });
+  }
+
+  async ownerRevokeOtherSessions(): Promise<{ status: string; revokedCount: number }> {
+    return this.fetch('/api/owner/settings/sessions/revoke-others', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    }).then(r => r.json());
+  }
+
+  async ownerLoginHistory(): Promise<LoginHistoryResponse> {
+    return this.fetch('/api/owner/settings/login-history').then(r => r.json());
   }
 }
 

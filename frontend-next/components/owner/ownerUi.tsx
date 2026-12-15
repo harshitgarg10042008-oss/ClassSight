@@ -1,8 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { RefreshIcon } from '@/components/ui/Icons';
+
+/** Emit a toast notification inside the owner console. */
+export function notifyOwnerToast(message: string, tone: 'ok' | 'error' = 'ok') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('classsight-owner-toast', { detail: { message, tone } }));
+}
 
 /** GET helper for /api/owner/** — throws on non-2xx with a friendly message. */
 export async function ownerGet<T>(path: string): Promise<T> {
@@ -20,13 +28,19 @@ export function useOwnerData<T>(path: string, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const reload = useCallback(() => {
     let active = true;
     setLoading(true);
     setError('');
     ownerGet<T>(path)
-      .then((d) => { if (active) setData(d); })
+      .then((d) => {
+        if (active) {
+          setData(d);
+          setLastUpdated(new Date());
+        }
+      })
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : 'Failed to load'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -34,7 +48,65 @@ export function useOwnerData<T>(path: string, deps: unknown[] = []) {
 
   useEffect(() => { return reload(); }, [reload, ...deps]);
 
-  return { data, loading, error, reload };
+  return { data, loading, error, reload, lastUpdated };
+}
+
+export function LastUpdatedBar({ lastUpdated, loading, onRefresh }: { lastUpdated: Date | null; loading?: boolean; onRefresh: () => void }) {
+  const { t } = useI18n();
+  const timeText = lastUpdated
+    ? lastUpdated.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '—';
+  return (
+    <div className="oc-updated-bar">
+      <span className="oc-muted">{t('ocLastUpdated', { time: timeText })}</span>
+      <button type="button" className="oc-btn oc-btn-sm" onClick={onRefresh} disabled={loading} aria-label={t('ocRefresh')}>
+        <RefreshIcon size={14} />
+        <span>{t('ocRefresh')}</span>
+      </button>
+    </div>
+  );
+}
+
+export function OwnerEmptyState({ kind = 'institutions' }: { kind?: 'institutions' | 'pilots' }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  function copyLink() {
+    const url = `${window.location.origin}/signup`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    notifyOwnerToast(t('ocCopiedSignupLink'));
+    window.setTimeout(() => setCopied(false), 2500);
+  }
+
+  return (
+    <div className="oc-empty-card" role="status">
+      <strong>{kind === 'pilots' ? t('ocEmptyPilotsTitle') : t('ocEmptyTitle')}</strong>
+      <p className="oc-muted" style={{ margin: 0 }}>
+        {kind === 'pilots' ? t('ocEmptyPilotsBody') : t('ocEmptyBody')}
+      </p>
+      <div className="oc-empty-actions">
+        <button type="button" className="oc-btn oc-btn-primary" onClick={copyLink}>
+          {copied ? t('ocCopiedSignupLink') : t('ocCopySignupLink')}
+        </button>
+        <Link className="oc-link" href="/docs/pilot">
+          {t('ocPilotDocsLink')}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export function OwnerSkeleton({ rows = 4 }: { rows?: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="oc-skeleton-wrap" role="status" aria-label={t('commonLoading')}>
+      <span className="sr-only">{t('commonLoading')}</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="oc-skeleton-row" />
+      ))}
+    </div>
+  );
 }
 
 export function OwnerError({ error, onRetry }: { error: string; onRetry?: () => void }) {
@@ -57,8 +129,7 @@ export function OwnerError({ error, onRetry }: { error: string; onRetry?: () => 
 }
 
 export function OwnerLoading() {
-  const { t } = useI18n();
-  return <p className="oc-loading" role="status">{t('commonLoading')}</p>;
+  return <OwnerSkeleton rows={4} />;
 }
 
 export function fmtDate(v?: string | null) {

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
+import { useSearchParams } from 'next/navigation';
+import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
 import { useI18n, translations } from '@/lib/i18n';
 
 type Institution = {
@@ -12,25 +13,33 @@ type Institution = {
   studentCount: number; facultyCount: number;
 };
 
+type SortKey = 'name' | 'planKey' | 'status' | 'studentCount' | 'facultyCount' | 'createdAt';
+
 const STATUS_KEYS: Record<string, keyof typeof translations.en> = {
   PILOT: 'ocStatusPilot', ACTIVE: 'ocStatusActive', EXPIRED: 'ocStatusExpired',
 };
 
-export default function OwnerInstitutionsPage() {
+function InstitutionsContent() {
   const { t } = useI18n();
-  const [plan, setPlan] = useState('');
-  const [status, setStatus] = useState('');
+  const searchParams = useSearchParams();
+  const initialStatus = searchParams.get('status') || '';
+  const initialPlan = searchParams.get('plan') || '';
+
+  const [plan, setPlan] = useState(initialPlan);
+  const [status, setStatus] = useState(initialStatus);
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
-  const [applied, setApplied] = useState({ plan: '', status: '', city: '', state: '', type: '', q: '' });
+  const [applied, setApplied] = useState({ plan: initialPlan, status: initialStatus, city: '', state: '', type: '', q: '' });
   const [page, setPage] = useState(0);
+  const [sortBy, setSortBy] = useState<SortKey>('createdAt');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const size = 20;
 
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   for (const [k, v] of Object.entries(applied)) if (v) params.set(k, v);
-  const { data, loading, error, reload } = useOwnerData<Page<Institution>>(`/institutions?${params}`);
+  const { data, loading, error, reload, lastUpdated } = useOwnerData<Page<Institution>>(`/institutions?${params}`);
 
   function apply(e: React.FormEvent) {
     e.preventDefault();
@@ -38,14 +47,39 @@ export default function OwnerInstitutionsPage() {
     setPage(0);
   }
 
+  function toggleSort(key: SortKey) {
+    if (sortBy === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(key);
+      setSortDir(key === 'studentCount' || key === 'facultyCount' || key === 'createdAt' ? 'desc' : 'asc');
+    }
+  }
+
+  const sortedItems = useMemo(() => {
+    const list = [...(data?.items ?? [])];
+    list.sort((a, b) => {
+      const mul = sortDir === 'asc' ? 1 : -1;
+      if (sortBy === 'studentCount' || sortBy === 'facultyCount') {
+        return (a[sortBy] - b[sortBy]) * mul;
+      }
+      return String(a[sortBy] ?? '').localeCompare(String(b[sortBy] ?? '')) * mul;
+    });
+    return list;
+  }, [data?.items, sortBy, sortDir]);
+
+  const sortArrow = (key: SortKey) => (sortBy === key ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '');
+  const ariaSort = (key: SortKey): 'ascending' | 'descending' | 'none' =>
+    sortBy === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavInstitutions')}</h1>
           <p className="oc-sub">{t('ocInstSub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={lastUpdated} loading={loading} onRefresh={reload} />
       </header>
 
       <form className="oc-filters" onSubmit={apply}>
@@ -74,38 +108,54 @@ export default function OwnerInstitutionsPage() {
       </form>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
-        <>
-          <div className="oc-table-wrap">
-            <table className="oc-table">
-              <thead>
-                <tr>
-                  <th>{t('ocThInstitution')}</th><th>{t('ocThPlan')}</th><th>{t('ocThStatus')}</th><th>{t('ocThType')}</th>
-                  <th>{t('ocThLocation')}</th><th>{t('ocThStudents')}</th><th>{t('ocThFaculty')}</th><th>{t('ocThSince')}</th><th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((i) => (
-                  <tr key={i.id}>
-                    <td><strong>{i.name}</strong><br /><span className="oc-muted">{i.slug}</span></td>
-                    <td>{i.planKey}</td>
-                    <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_KEYS[i.status] ? t(STATUS_KEYS[i.status]) : i.status}</span></td>
-                    <td>{i.institutionType ?? '—'}</td>
-                    <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>
-                    <td>{i.studentCount}</td>
-                    <td>{i.facultyCount}</td>
-                    <td>{fmtDate(i.createdAt)}</td>
-                    <td><Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link></td>
+        data.items.length === 0 ? (
+          <OwnerEmptyState kind="institutions" />
+        ) : (
+          <>
+            <div className="oc-table-wrap">
+              <table className="oc-table oc-table-sticky">
+                <thead>
+                  <tr>
+                    <th aria-sort={ariaSort('name')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('name')}>{t('ocThInstitution')}{sortArrow('name')}</button></th>
+                    <th aria-sort={ariaSort('planKey')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('planKey')}>{t('ocThPlan')}{sortArrow('planKey')}</button></th>
+                    <th aria-sort={ariaSort('status')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('status')}>{t('ocThStatus')}{sortArrow('status')}</button></th>
+                    <th>{t('ocThType')}</th>
+                    <th>{t('ocThLocation')}</th>
+                    <th aria-sort={ariaSort('studentCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('studentCount')}>{t('ocThStudents')}{sortArrow('studentCount')}</button></th>
+                    <th aria-sort={ariaSort('facultyCount')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('facultyCount')}>{t('ocThFaculty')}{sortArrow('facultyCount')}</button></th>
+                    <th aria-sort={ariaSort('createdAt')}><button type="button" className="oc-th-sort" onClick={() => toggleSort('createdAt')}>{t('ocThSince')}{sortArrow('createdAt')}</button></th>
+                    <th></th>
                   </tr>
-                ))}
-                {data.items.length === 0 && (
-                  <tr><td colSpan={9} className="oc-muted">{t('ocNoInstMatch')}</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />
-        </>
+                </thead>
+                <tbody>
+                  {sortedItems.map((i) => (
+                    <tr key={i.id}>
+                      <td><strong>{i.name}</strong><br /><span className="oc-muted">{i.slug}</span></td>
+                      <td>{i.planKey}</td>
+                      <td><span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : i.status === 'PILOT' ? 'warn' : 'bad'}`}>{STATUS_KEYS[i.status] ? t(STATUS_KEYS[i.status]) : i.status}</span></td>
+                      <td>{i.institutionType ?? '—'}</td>
+                      <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>
+                      <td>{i.studentCount}</td>
+                      <td>{i.facultyCount}</td>
+                      <td>{fmtDate(i.createdAt)}</td>
+                      <td className="oc-row-actions"><Link href={`/owner/institutions/${i.id}`} className="oc-link">{t('ocDetail')}</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager page={data.page} size={data.size} total={data.total} onPage={setPage} />
+          </>
+        )
       )}
     </div>
+  );
+}
+
+export default function OwnerInstitutionsPage() {
+  return (
+    <Suspense fallback={<OwnerLoading />}>
+      <InstitutionsContent />
+    </Suspense>
   );
 }

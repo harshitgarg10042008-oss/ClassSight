@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useOwnerData, OwnerError, OwnerLoading, type Page } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, type Page } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type Overview = {
@@ -26,26 +26,32 @@ export default function OwnerOverviewPage() {
   if (overview.loading || !overview.data) return <OwnerLoading />;
 
   const cards = [
-    { label: t('ocCardInstitutions'), value: overview.data.institutions, href: '/owner/institutions' },
-    { label: t('ocCardPilots'), value: overview.data.activePilots, href: '/owner/pilots' },
-    { label: t('ocCardPaying'), value: overview.data.payingPlans, href: '/owner/payments' },
-    { label: t('ocCardStudents'), value: overview.data.totalStudents, href: '/owner/faculty-students' },
-    { label: t('ocCardFaculty'), value: overview.data.totalFaculty, href: '/owner/faculty-students' },
+    { label: t('ocCardInstitutions'), value: overview.data.institutions, href: '/owner/institutions', tip: t('ocInstSub') },
+    { label: t('ocCardPilots'), value: overview.data.activePilots, href: '/owner/pilots', tip: t('ocPilotsSub') },
+    { label: t('ocCardPaying'), value: overview.data.payingPlans, href: '/owner/institutions?status=ACTIVE', tip: t('ocPaySub') },
+    { label: t('ocCardStudents'), value: overview.data.totalStudents, href: '/owner/faculty-students', tip: t('ocFsSub') },
+    { label: t('ocCardFaculty'), value: overview.data.totalFaculty, href: '/owner/faculty-students', tip: t('ocFsSub') },
   ];
+
+  function reloadAll() {
+    overview.reload();
+    pilots.reload();
+    institutions.reload();
+  }
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavOverview')}</h1>
           <p className="oc-sub">{t('ocOverviewSub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={overview.lastUpdated} loading={overview.loading} onRefresh={reloadAll} />
       </header>
 
       <div className="oc-stat-grid">
         {cards.map((c) => (
-          <Link key={c.label} href={c.href} className="oc-stat">
+          <Link key={c.label} href={c.href} className="oc-stat" title={c.tip}>
             <span className="oc-stat-label">{c.label}</span>
             <strong className="oc-stat-value">{c.value}</strong>
           </Link>
@@ -59,18 +65,21 @@ export default function OwnerOverviewPage() {
             <Link href="/owner/pilots" className="oc-link">{t('commonViewAll')}</Link>
           </div>
           {pilots.loading ? <OwnerLoading /> : pilots.error ? <OwnerError error={pilots.error} /> : (
-            <ul className="oc-list">
-              {(pilots.data ?? []).slice(0, 6).map((p) => (
-                <li key={p.tenantId}>
-                  <div>
-                    <strong>{p.institutionName}</strong>
-                    <span className="oc-muted"> · {p.planKey}</span>
-                  </div>
-                  <span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : ''}`}>{t('ocDaysLeftShort', { count: p.daysLeft })}</span>
-                </li>
-              ))}
-              {(pilots.data ?? []).length === 0 && <li className="oc-muted">{t('ocNoPilotsActive')}</li>}
-            </ul>
+            (pilots.data ?? []).length === 0 ? (
+              <OwnerEmptyState kind="pilots" />
+            ) : (
+              <ul className="oc-list">
+                {(pilots.data ?? []).slice(0, 6).map((p) => (
+                  <li key={p.tenantId}>
+                    <div>
+                      <Link href={`/owner/institutions/${p.tenantId}`} style={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>{p.institutionName}</Link>
+                      <span className="oc-muted"> · {p.planKey}</span>
+                    </div>
+                    <span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : ''}`}>{t('ocDaysLeftShort', { count: p.daysLeft })}</span>
+                  </li>
+                ))}
+              </ul>
+            )
           )}
         </section>
 
@@ -80,17 +89,21 @@ export default function OwnerOverviewPage() {
             <Link href="/owner/institutions" className="oc-link">{t('commonViewAll')}</Link>
           </div>
           {institutions.loading ? <OwnerLoading /> : institutions.error ? <OwnerError error={institutions.error} /> : (
-            <ul className="oc-list">
-              {(institutions.data?.items ?? []).map((i) => (
-                <li key={i.id}>
-                  <div>
-                    <strong>{i.name}</strong>
-                    <span className="oc-muted"> · {i.planKey}</span>
-                  </div>
-                  <span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : 'warn'}`}>{i.status}</span>
-                </li>
-              ))}
-            </ul>
+            (institutions.data?.items ?? []).length === 0 ? (
+              <OwnerEmptyState kind="institutions" />
+            ) : (
+              <ul className="oc-list">
+                {(institutions.data?.items ?? []).map((i) => (
+                  <li key={i.id}>
+                    <div>
+                      <Link href={`/owner/institutions/${i.id}`} style={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>{i.name}</Link>
+                      <span className="oc-muted"> · {i.planKey}</span>
+                    </div>
+                    <span className={`oc-chip oc-chip-${i.status === 'ACTIVE' ? 'ok' : 'warn'}`}>{i.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )
           )}
         </section>
       </div>

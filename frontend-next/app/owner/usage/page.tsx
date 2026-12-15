@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useOwnerData, OwnerError, OwnerLoading } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type Health = { status: string; httpStatus?: number; detail?: string };
@@ -20,16 +20,16 @@ function StatusChip({ status }: { status: string }) {
 
 export default function OwnerUsagePage() {
   const { t } = useI18n();
-  const { data, loading, error, reload } = useOwnerData<Usage>('/usage');
+  const { data, loading, error, reload, lastUpdated } = useOwnerData<Usage>('/usage');
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavUsage')}</h1>
           <p className="oc-sub">{t('ocUsageSub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={lastUpdated} loading={loading} onRefresh={reload} />
       </header>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (

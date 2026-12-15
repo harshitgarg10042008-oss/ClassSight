@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDateTime, type Page } from '@/components/owner/ownerUi';
+import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar, Pager, fmtDateTime, type Page } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type AuditRow = {
@@ -17,16 +17,16 @@ export default function OwnerAuditPage() {
   const size = 25;
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (applied) params.set('action', applied);
-  const { data, loading, error, reload } = useOwnerData<Page<AuditRow>>(`/audit-log?${params}`);
+  const { data, loading, error, reload, lastUpdated } = useOwnerData<Page<AuditRow>>(`/audit-log?${params}`);
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavAudit')}</h1>
           <p className="oc-sub">{t('ocAuditSub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={lastUpdated} loading={loading} onRefresh={reload} />
       </header>
 
       <form className="oc-filters" onSubmit={(e) => { e.preventDefault(); setApplied(action); setPage(0); }}>

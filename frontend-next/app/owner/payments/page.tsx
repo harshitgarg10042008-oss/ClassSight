@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useOwnerData, OwnerError, OwnerLoading, Pager, fmtDateTime, fmtInr, type Page } from '@/components/owner/ownerUi';
+import Link from 'next/link';
+import { useOwnerData, OwnerError, OwnerLoading, LastUpdatedBar, Pager, fmtDateTime, fmtInr, type Page } from '@/components/owner/ownerUi';
 import { useI18n } from '@/lib/i18n';
 
 type Payment = {
@@ -14,22 +15,22 @@ export default function OwnerPaymentsPage() {
   const { t } = useI18n();
   const [page, setPage] = useState(0);
   const size = 20;
-  const { data, loading, error, reload } = useOwnerData<Page<Payment>>(`/payments?page=${page}&size=${size}`);
+  const { data, loading, error, reload, lastUpdated } = useOwnerData<Page<Payment>>(`/payments?page=${page}&size=${size}`);
 
   return (
     <div className="oc-page">
       <header className="oc-page-head">
         <div>
-          <span className="oc-eyebrow">{t('ocPlatformConsole')}</span>
           <h1>{t('ocNavPayments')}</h1>
           <p className="oc-sub">{t('ocPaySub')}</p>
         </div>
+        <LastUpdatedBar lastUpdated={lastUpdated} loading={loading} onRefresh={reload} />
       </header>
 
       {error ? <OwnerError error={error} onRetry={reload} /> : loading || !data ? <OwnerLoading /> : (
         <>
           <div className="oc-table-wrap">
-            <table className="oc-table">
+            <table className="oc-table oc-table-sticky">
               <thead>
                 <tr><th>{t('ocThInstitution')}</th><th>{t('ocThPurchase')}</th><th>{t('ocThStudents')}</th><th>{t('ocThAmount')}</th><th>{t('ocThStatus')}</th><th>{t('ocThPaidAt')}</th><th>{t('ocThMode')}</th></tr>
               </thead>
