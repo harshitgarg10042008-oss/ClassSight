@@ -161,17 +161,113 @@ public class TwoFactorService {
         totp.setFailedAttempts(0);
         totp.setLockedUntil(null);
         totps.save(totp);
-        recoveryCodes.deleteByUserId(user.getId());
+        return issueFreshRecoveryCodes(user.getId());
+    }
+
+    /**
+     * Re-authentication (current password + current live TOTP code) required to
+     * invalidate old recovery codes and issue 10 fresh single-use codes.
+     */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public List<String> regenerateRecoveryCodes(User user, String password, String code) {
+        UserTotp totp = verifyReauthForTotpChange(user, password, code);
+        totps.save(totp);
+        return issueFreshRecoveryCodes(user.getId());
+    }
+
+    /**
+     * Starts authenticator re-enrollment for an already-enrolled user after
+     * confirming current password + current live TOTP code. Keeps the active
+     * secret intact until confirmReEnrollment succeeds.
+     */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public Enrollment startReEnrollment(User user, String password, String currentCode) {
+        UserTotp totp = verifyReauthForTotpChange(user, password, currentCode);
+        byte[] secret = new byte[20];
+        RANDOM.nextBytes(secret);
+        EnvelopeCipher.EncryptedPayload encrypted = cipher.encrypt(secret);
+        totp.setPendingSecretCiphertext(encrypted.ciphertext());
+        totp.setPendingSecretNonce(encrypted.nonce());
+        totp.setPendingSecretKeyId(encrypted.keyId());
+        totps.save(totp);
+        String encodedSecret = encodeBase32(secret);
+        return new Enrollment(encodedSecret, buildOtpAuthUri(user, encodedSecret));
+    }
+
+    /** Confirms a pending authenticator re-enrollment and rotates recovery codes. */
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    public List<String> confirmReEnrollment(User user, String newCode) {
+        UserTotp totp = totps.lockByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Two-factor authentication is not enabled"));
+        ensureNotLocked(totp);
+        if (totp.getPendingSecretCiphertext() == null || totp.getPendingSecretNonce() == null
+                || totp.getPendingSecretKeyId() == null) {
+            throw new IllegalArgumentException("Re-enrollment was not started");
+        }
+        Long matchedStep = matchingSecretStep(
+                totp.getPendingSecretCiphertext(),
+                totp.getPendingSecretNonce(),
+                totp.getPendingSecretKeyId(),
+                null,
+                newCode,
+                false);
+        if (matchedStep == null) {
+            recordTotpFailure(totp);
+            throw new IllegalArgumentException("Invalid verification code");
+        }
+        totp.setSecretCiphertext(totp.getPendingSecretCiphertext());
+        totp.setSecretNonce(totp.getPendingSecretNonce());
+        totp.setSecretKeyId(totp.getPendingSecretKeyId());
+        totp.setPendingSecretCiphertext(null);
+        totp.setPendingSecretNonce(null);
+        totp.setPendingSecretKeyId(null);
+        totp.setEnabled(true);
+        totp.setLastVerifiedStep(matchedStep);
+        totp.setFailedAttempts(0);
+        totp.setLockedUntil(null);
+        totps.save(totp);
+        return issueFreshRecoveryCodes(user.getId());
+    }
+
+    private UserTotp verifyReauthForTotpChange(User user, String password, String code) {
+        if (user == null || password == null || !passwords.matches(password, user.getPassword())) {
+            throw new SecurityException("Current password was not accepted");
+        }
+        UserTotp totp = totps.lockByUserId(user.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Two-factor authentication is not enabled"));
+        if (!Boolean.TRUE.equals(totp.getEnabled())) {
+            throw new IllegalArgumentException("Two-factor authentication is not enabled");
+        }
+        ensureNotLocked(totp);
+        Long matchedStep = matchingStep(totp, code, true);
+        if (matchedStep == null) {
+            recordTotpFailure(totp);
+            throw new SecurityException("Authenticator code was not accepted");
+        }
+        totp.setLastVerifiedStep(matchedStep);
+        totp.setFailedAttempts(0);
+        totp.setLockedUntil(null);
+        return totp;
+    }
+
+    private List<String> issueFreshRecoveryCodes(Long userId) {
+        recoveryCodes.deleteByUserId(userId);
         List<String> rawCodes = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             String codeValue = generateRecoveryCode();
             TotpRecoveryCode stored = new TotpRecoveryCode();
-            stored.setUserId(user.getId());
+            stored.setUserId(userId);
             stored.setTokenHash(SecureTokens.hash(normalizeRecoveryCode(codeValue)));
             recoveryCodes.save(stored);
             rawCodes.add(codeValue);
         }
         return List.copyOf(rawCodes);
+    }
+
+    private String buildOtpAuthUri(User user, String encodedSecret) {
+        String label = URLEncoder.encode("ClassSight:" + user.getEmail(), StandardCharsets.UTF_8);
+        return "otpauth://totp/" + label + "?secret=" + encodedSecret
+                + "&issuer=ClassSight&algorithm=SHA1&digits=6&period=30";
     }
 
     @Transactional
@@ -251,11 +347,22 @@ public class TwoFactorService {
     }
 
     private Long matchingStep(UserTotp totp, String code, boolean rejectReplay) {
+        return matchingSecretStep(
+                totp.getSecretCiphertext(),
+                totp.getSecretNonce(),
+                totp.getSecretKeyId(),
+                totp.getLastVerifiedStep(),
+                code,
+                rejectReplay);
+    }
+
+    private Long matchingSecretStep(byte[] ciphertext, byte[] nonce, String keyId,
+                                    Long lastVerifiedStep, String code, boolean rejectReplay) {
         if (code == null || !code.matches("\\d{6}")) return null;
-        byte[] secret = cipher.decrypt(totp.getSecretCiphertext(), totp.getSecretNonce(), totp.getSecretKeyId());
+        byte[] secret = cipher.decrypt(ciphertext, nonce, keyId);
         long current = clock.instant().getEpochSecond() / 30;
         for (long step : new long[]{current, current - 1, current + 1}) {
-            if (step < 0 || (rejectReplay && totp.getLastVerifiedStep() != null && step <= totp.getLastVerifiedStep())) continue;
+            if (step < 0 || (rejectReplay && lastVerifiedStep != null && step <= lastVerifiedStep)) continue;
             if (codeAt(secret, step).equals(code)) return step;
         }
         return null;

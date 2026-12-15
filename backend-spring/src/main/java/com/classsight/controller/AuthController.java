@@ -84,6 +84,9 @@ public class AuthController {
     @Autowired
     private PasswordUpgradeService passwordUpgradeService;
 
+    @Autowired
+    private com.classsight.service.AccountSecurityService accountSecurityService;
+
     public record TwoFactorVerifyRequest(@NotBlank String challengeToken, @NotBlank String code) {}
     public record TwoFactorCodeRequest(@NotBlank String code) {}
     public record TwoFactorDisableRequest(@NotBlank String password, @NotBlank String code) {}
@@ -216,26 +219,14 @@ public class AuthController {
     public ResponseEntity<?> changePassword(@Valid @RequestBody SessionPasswordChangeRequest body,
                                             Authentication authentication,
                                             HttpServletRequest request, HttpServletResponse response) {
-        String ip = clientIpResolver.resolve(request);
-        String userAgent = request.getHeader("User-Agent");
-        User user = userRepository.findByUsername(authentication.getName()).orElse(null);
-        if (user == null || !passwordUpgradeService.matches(body.currentPassword(), user.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("code", "INVALID_CURRENT_PASSWORD"));
-        }
-        String violation = PasswordPolicy.violation(body.newPassword(), user.getEmail(), user.getUsername());
-        if (violation != null) {
-            return ResponseEntity.badRequest().body(Map.of("code", violation));
-        }
-        if (passwordUpgradeService.matches(body.newPassword(), user.getPassword())) {
-            return ResponseEntity.badRequest().body(Map.of("code", "SAME_AS_CURRENT"));
-        }
-        user.setPassword(passwordUpgradeService.encodeStrong(body.newPassword()));
-        user.setMustChangePassword(false);
-        userRepository.save(user);
-        refreshTokenService.revokeAllForUser(user, ip, userAgent);
-        auditLogService.record(user.getTenantId(), user.getId(), "PASSWORD_CHANGED", "User",
-                user.getId(), Map.of("via", "self_service"), ip);
-        return issueSession(user, ip, userAgent, response);
+        User user = authenticatedUser(authentication);
+        return accountSecurityService.changePassword(
+                user,
+                body.currentPassword(),
+                body.newPassword(),
+                clientIpResolver.resolve(request),
+                request.getHeader("User-Agent"),
+                response);
     }
 
     /** Starts TOTP enrollment for a PLATFORM_OWNER who must set up 2FA before first access. */
@@ -436,25 +427,7 @@ public class AuthController {
     @GetMapping("/sessions")
     public ResponseEntity<?> listSessions(Authentication authentication, HttpServletRequest request) {
         User user = authenticatedUser(authentication);
-        String currentHash = Optional.ofNullable(authCookieService.extractRefreshCookie(request))
-                .filter(s -> !s.isBlank())
-                .map(RefreshTokenService::sha256Hex)
-                .orElse(null);
-        Map<java.util.UUID, RefreshToken> latest = new java.util.LinkedHashMap<>();
-        for (RefreshToken t : refreshTokenService.activeTokensForUser(user)) {
-            latest.merge(t.getFamilyId(), t, (a, b) -> a.getIssuedAt().isAfter(b.getIssuedAt()) ? a : b);
-        }
-        List<Map<String, Object>> sessions = latest.values().stream()
-                .sorted((a, b) -> b.getIssuedAt().compareTo(a.getIssuedAt()))
-                .map(t -> Map.<String, Object>of(
-                        "familyId", t.getFamilyId().toString(),
-                        "userAgent", t.getUserAgent() == null ? "" : t.getUserAgent(),
-                        "ip", t.getIp() == null ? "" : t.getIp(),
-                        "issuedAt", t.getIssuedAt().toString(),
-                        "expiresAt", t.getExpiresAt().toString(),
-                        "current", currentHash != null && currentHash.equals(t.getTokenHash())))
-                .toList();
-        return ResponseEntity.ok(Map.of("sessions", sessions));
+        return ResponseEntity.ok(Map.of("sessions", accountSecurityService.listSessions(user, request, true)));
     }
 
     /** Revoke one session (refresh-token family) owned by the current user. */
@@ -463,18 +436,33 @@ public class AuthController {
                                            Authentication authentication,
                                            HttpServletRequest request) {
         User user = authenticatedUser(authentication);
-        java.util.UUID fid;
-        try {
-            fid = java.util.UUID.fromString(familyId);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Invalid session id"));
-        }
-        boolean revoked = refreshTokenService.revokeFamilyForUser(
-                user, fid, clientIpResolver.resolve(request), request.getHeader("User-Agent"));
-        if (!revoked) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "Session not found"));
-        }
-        return ResponseEntity.ok(Map.of("status", "revoked"));
+        return accountSecurityService.revokeSession(
+                user, familyId, clientIpResolver.resolve(request), request.getHeader("User-Agent"));
+    }
+
+    /** Revoke all other session families while keeping the current session signed in. */
+    @PostMapping("/sessions/revoke-others")
+    public ResponseEntity<?> revokeOtherSessions(Authentication authentication, HttpServletRequest request) {
+        User user = authenticatedUser(authentication);
+        return accountSecurityService.revokeOtherSessions(
+                user, request, clientIpResolver.resolve(request), request.getHeader("User-Agent"));
+    }
+
+    /** Recent sign-ins and failed attempts count for the current user (IPs masked). */
+    @GetMapping("/login-history")
+    public ResponseEntity<?> loginHistory(Authentication authentication) {
+        User user = authenticatedUser(authentication);
+        return ResponseEntity.ok(accountSecurityService.loginHistory(user));
+    }
+
+    /** Regenerate recovery codes after confirming current password + live TOTP code. */
+    @PostMapping("/2fa/recovery-codes/regenerate")
+    public ResponseEntity<?> regenerateRecoveryCodes(@Valid @RequestBody TwoFactorDisableRequest body,
+                                                     Authentication authentication,
+                                                     HttpServletRequest request) {
+        User user = authenticatedUser(authentication);
+        return accountSecurityService.regenerateRecoveryCodes(
+                user, body.password(), body.code(), clientIpResolver.resolve(request));
     }
 
     @GetMapping("/me")

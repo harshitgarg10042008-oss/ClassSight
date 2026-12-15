@@ -26,6 +26,12 @@ public class UserTotp {
     private byte[] secretNonce;
     @Column(name = "secret_key_id", nullable = false, length = 64)
     private String secretKeyId;
+    @Column(name = "pending_secret_ciphertext")
+    private byte[] pendingSecretCiphertext;
+    @Column(name = "pending_secret_nonce")
+    private byte[] pendingSecretNonce;
+    @Column(name = "pending_secret_key_id", length = 64)
+    private String pendingSecretKeyId;
     @Column(nullable = false)
     private Boolean enabled = false;
     @Column(name = "last_verified_step")
@@ -55,6 +61,12 @@ public class UserTotp {
     public void setSecretNonce(byte[] secretNonce) { this.secretNonce = secretNonce; }
     public String getSecretKeyId() { return secretKeyId; }
     public void setSecretKeyId(String secretKeyId) { this.secretKeyId = secretKeyId; }
+    public byte[] getPendingSecretCiphertext() { return pendingSecretCiphertext; }
+    public void setPendingSecretCiphertext(byte[] pendingSecretCiphertext) { this.pendingSecretCiphertext = pendingSecretCiphertext; }
+    public byte[] getPendingSecretNonce() { return pendingSecretNonce; }
+    public void setPendingSecretNonce(byte[] pendingSecretNonce) { this.pendingSecretNonce = pendingSecretNonce; }
+    public String getPendingSecretKeyId() { return pendingSecretKeyId; }
+    public void setPendingSecretKeyId(String pendingSecretKeyId) { this.pendingSecretKeyId = pendingSecretKeyId; }
     public Boolean getEnabled() { return enabled; }
     public void setEnabled(Boolean enabled) { this.enabled = enabled; }
     public Long getLastVerifiedStep() { return lastVerifiedStep; }

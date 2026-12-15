@@ -183,6 +183,30 @@ public class RefreshTokenService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public Optional<UUID> findFamilyIdByRawToken(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            return Optional.empty();
+        }
+        return refreshTokenRepository.findByTokenHash(sha256Hex(rawToken)).map(RefreshToken::getFamilyId);
+    }
+
+    @Transactional
+    public int revokeOtherFamiliesForUser(User user, UUID keepFamilyId, String ip, String userAgent) {
+        int count = keepFamilyId == null
+                ? refreshTokenRepository.revokeAllForUser(user.getId(), nowUtc(), "USER_REVOKED_OTHERS")
+                : refreshTokenRepository.revokeOtherFamiliesForUser(user.getId(), keepFamilyId, nowUtc(), "USER_REVOKED_OTHERS");
+        authEventService.record(
+                user.getTenantId(),
+                user.getId(),
+                user.getUsername(),
+                AuthEvent.EventType.LOGOUT_ALL,
+                ip,
+                userAgent
+        );
+        return count;
+    }
+
     private RotationResult handleAlreadyUsed(RefreshToken token, LocalDateTime now, String ip, String userAgent) {
         List<RefreshToken> successors = refreshTokenRepository.findByParentId(token.getId());
         for (RefreshToken successor : successors) {
