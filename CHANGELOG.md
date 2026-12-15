@@ -5,6 +5,17 @@ All notable changes to the ClassSight project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.9.0-beta.1] - 2026-12-15
+
+### Added
+- **Owner Delete Powers & 7-Day Trash (`/owner/trash`, `/owner/users`, `/api/owner/trash/**`)**: Platform owner can soft-delete institutions, users, students (photos, embeddings, consent records), institution attendance sessions/records, pending pilots, and test-mode Razorpay payments. Every delete enforces password/TOTP re-authentication, exact row-count preview, exact typed confirmation (or `DELETE N ITEMS` for bulk select on Institutions and Users), 7-day soft-delete lock with Undo and scheduled/manual hard purge (`OwnerTrashPurgeJob`), institution roster+attendance ZIP export prior to purge, MinIO photo object cleanup, rate limiting, and non-PII audit entries. `PLATFORM_OWNER` accounts are protected and cannot be deleted.
+- **Editable Costs & Profit (`/owner/profit`, `/api/owner/profit/**`)**: Replaced the hard-coded ₹15,000/month assumption with an audited `owner_costs` ledger supporting Monthly, Yearly (`÷ 12`), and One-time (configurable spread months, default 12) expenses, start/end dates, notes, empty state (`"Add your costs. Nothing is assumed."`), optional `"Example, edit me"` seed action, editable Razorpay fee and GST assumptions (`2%` and `18%`), real active student cost-per-student, cheapest & most-used band break-even student counts, date-range filters, SVG trend chart, and CSV export.
+- **Log Management & Clear Logs (`/owner/audit`, `/api/owner/logs/**`)**: Unified log tabs (`AUDIT_LOG`, `LOGIN_HISTORY`, `USAGE_ERRORS`, `EMAIL_OUTBOX`, `WEBHOOK_LOGS`) with date, actor, action, and institution filters, CSV export, safeguarded Clear Logs modal (`30d` / `90d` / `180d` / custom / `all` + `CLEAR ALL`, preview row count, pre-purge CSV download, password/TOTP re-auth), permanent `OWNER_LOGS_PURGED` audit rows protected by database trigger, optional per-type retention policy (default Keep forever) with `OwnerLogRetentionJob`, and Docker log rotation guidance in `docs/server.md`.
+- **More Interactivity**: Hero Try-it demo gained `Scan` sweep (`S`), `Undo` (`Z`), `Reset`, `ProgressRing`, guided 3-step tour, and keyboard hint bar; auth context panel gained live P/A/L totals, staggered benefits, and focus-reactive 3D glow; owner console gained KPI count-up, drag & keyboard card reorder, auto-refresh toggle, column chooser & saved filter views on Institutions, and expanded `Ctrl+K` actions (`Add cost`, `Clear logs`), all respecting `prefers-reduced-motion: reduce`.
+
+### Changed
+- **Swapped Auth Split Layout (`AuthShell.tsx`)**: Context panel moved to the left (`inline-start`) and form to the right (`inline-end`) on desktop (`>= 1024px`) across `/login`, `/signup`, `/forgot-password`, `/reset-password`, using logical CSS properties and full-width form on mobile/tablet (`< 1024px`).
+
 ## [v0.8.1-beta.1] - 2026-12-15
 
 ### Added
