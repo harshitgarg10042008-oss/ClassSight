@@ -7,6 +7,7 @@ import { TabNav, TabItem } from '@/components/ui/TabNav';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useApp } from '@/components/AppContext';
 import { api, type NotificationPreferences } from '@/lib/api';
+import { SessionsPanel } from '@/components/settings/SessionsPanel';
 
 function SettingsContent() {
   const searchParams = useSearchParams();
@@ -19,6 +20,32 @@ function SettingsContent() {
   const [notificationMessage, setNotificationMessage] = useState('');
   const [notificationLoading, setNotificationLoading] = useState(false);
   const [notificationLoaded, setNotificationLoaded] = useState(false);
+  const [pwCurrent, setPwCurrent] = useState('');
+  const [pwNew, setPwNew] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [pwMessage, setPwMessage] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+
+  async function changePassword(event: React.FormEvent) {
+    event.preventDefault();
+    setPwError('');
+    setPwMessage('');
+    if (pwNew !== pwConfirm) {
+      setPwError('New passwords do not match.');
+      return;
+    }
+    setPwBusy(true);
+    try {
+      await api.changePassword(pwCurrent, pwNew);
+      setPwMessage('Password changed. Other signed-in devices were signed out.');
+      setPwCurrent(''); setPwNew(''); setPwConfirm('');
+    } catch (reason) {
+      setPwError(reason instanceof Error ? reason.message : 'Could not change password.');
+    } finally {
+      setPwBusy(false);
+    }
+  }
 
   React.useEffect(() => {
     if (activeTab !== 'notifications' || notificationLoaded || notificationLoading) return;
@@ -108,9 +135,19 @@ function SettingsContent() {
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Manage your authenticator app and recovery codes.</p>
                 <a className="button-secondary cs-button" href="/app/settings/two-factor">Manage two-factor authentication</a>
               </div>
-              <p className="hint">
-                Password changes are handled through the forgot-password email flow. Self-service password change is coming soon.
-              </p>
+              <div style={{ padding: 14, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface-raised)' }}>
+                <div style={{ fontWeight: 700, fontSize: 13 }}>Change password</div>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>Enter your current password to set a new one. Other devices are signed out.</p>
+                <form onSubmit={changePassword} style={{ display: 'grid', gap: 10 }}>
+                  <input type="password" autoComplete="current-password" placeholder="Current password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} required />
+                  <input type="password" autoComplete="new-password" placeholder="New password" value={pwNew} onChange={(e) => setPwNew(e.target.value)} required />
+                  <input type="password" autoComplete="new-password" placeholder="Confirm new password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} required />
+                  {pwError && <div role="alert" className="alert alert-error">{pwError}</div>}
+                  {pwMessage && <div role="status" className="alert alert-success">{pwMessage}</div>}
+                  <div><button type="submit" className="button cs-button" disabled={pwBusy}>{pwBusy ? 'Changing…' : 'Change password'}</button></div>
+                </form>
+              </div>
+              <SessionsPanel />
             </div>
           </div>
         )}

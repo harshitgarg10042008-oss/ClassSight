@@ -101,6 +101,14 @@ export type TwoFactorRequiredResponse = { status: '2FA_REQUIRED'; challengeToken
 export type PasswordChangeRequiredResponse = { status: 'PASSWORD_CHANGE_REQUIRED'; challengeToken: string };
 export type TwoFactorEnrollRequiredResponse = { status: 'TWO_FACTOR_ENROLL_REQUIRED'; challengeToken: string };
 export type LoginChallengeResponse = TwoFactorRequiredResponse | PasswordChangeRequiredResponse | TwoFactorEnrollRequiredResponse;
+export type AuthSessionInfo = {
+  familyId: string;
+  userAgent: string;
+  ip: string;
+  issuedAt: string;
+  expiresAt: string;
+  current: boolean;
+};
 export type PlanId = string;
 export type PlanDefinition = {
   key?: PlanId;
@@ -535,6 +543,26 @@ export class ApiClient {
       });
     } catch { /* best-effort cookie/family revocation */ }
     clearStoredAuthMetadata();
+  }
+
+  /** Authenticated password change; revokes other sessions server-side. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
+    return this.fetch('/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }).then(r => r.json());
+  }
+
+  /** Active sign-in sessions (refresh-token families) for the current user. */
+  async listAuthSessions(): Promise<AuthSessionInfo[]> {
+    const data = await this.fetch('/auth/sessions').then(r => r.json());
+    return (data.sessions || []) as AuthSessionInfo[];
+  }
+
+  /** Revoke one session family owned by the current user. */
+  async revokeAuthSession(familyId: string): Promise<void> {
+    await this.fetch(`/auth/sessions/${encodeURIComponent(familyId)}`, { method: 'DELETE' });
   }
 
   /** Revokes every refresh-token family for the signed-in user, then clears cookies. */

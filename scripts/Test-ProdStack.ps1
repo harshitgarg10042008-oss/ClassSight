@@ -63,8 +63,20 @@ DECLARE
     v_subject_id BIGINT;
     v_section_id BIGINT;
 BEGIN
-    SELECT tenant_id INTO v_tenant_id FROM public.users WHERE username = 'teacher2';
-    SELECT id INTO v_teacher_id FROM public.users WHERE username = 'teacher2' AND tenant_id = v_tenant_id;
+    -- Self-contained fixture: demo accounts were removed, so create an isolated
+    -- tenant + teacher (password 'LoadTest#123', bcrypt below matches seed.sql).
+    INSERT INTO public.tenants (name, slug, status, plan_key, created_at, updated_at)
+    SELECT 'B5 Smoke College', 'b5-smoke', 'ACTIVE', 'advanced', now(), now()
+    WHERE NOT EXISTS (SELECT 1 FROM public.tenants WHERE slug = 'b5-smoke');
+    INSERT INTO public.users (username, email, password, full_name, role, enabled, email_verified,
+                              must_change_password, failed_login_count, tenant_id, created_at, updated_at)
+    SELECT 'b5_teacher', 'b5_teacher@smoke.test',
+           '`$2b`$12`$XHRPX1MC3zufbabr0ZuNUeHvbiknbAQZct6u.WzFbDTXMUvd.Nf/W',
+           'B5 Smoke Teacher', 'TEACHER', true, true, false, 0, t.id, now(), now()
+    FROM public.tenants t WHERE t.slug = 'b5-smoke'
+      AND NOT EXISTS (SELECT 1 FROM public.users WHERE username = 'b5_teacher');
+    SELECT tenant_id INTO v_tenant_id FROM public.users WHERE username = 'b5_teacher';
+    SELECT id INTO v_teacher_id FROM public.users WHERE username = 'b5_teacher' AND tenant_id = v_tenant_id;
     IF v_tenant_id IS NULL OR v_teacher_id IS NULL THEN
         RAISE EXCEPTION 'B5 smoke account or tenant fixture is missing';
     END IF;
@@ -97,8 +109,8 @@ END
 
     $env:CLASSSIGHT_BACKEND_URL = "https://localhost"
     $env:CLASSSIGHT_TLS_VERIFY = "false"
-    $env:CLASSSIGHT_USER = "teacher2"
-    $env:CLASSSIGHT_PASSWORD = "teacher123"
+    $env:CLASSSIGHT_USER = "b5_teacher"
+    $env:CLASSSIGHT_PASSWORD = "LoadTest#123"
     python -m pytest -q tests/prod/test_proxy_flow.py *> (Join-Path $logDirectory "prod-proxy-pytest.log")
     if ($LASTEXITCODE -ne 0) {
         Get-Content -LiteralPath (Join-Path $logDirectory "prod-proxy-pytest.log") -Tail 100
