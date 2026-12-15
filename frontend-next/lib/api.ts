@@ -587,11 +587,12 @@ export class ApiClient {
   // All of these are enumeration-safe: the backend returns identical bodies for
   // known and unknown accounts. UI wording must stay generic for the same reason.
 
-  async signup(institutionName: string, adminName: string, email: string, password: string): Promise<SignupResponse> {
+  async signup(institutionName: string, adminName: string, email: string, password: string,
+               profile?: { institutionType?: string; city?: string; state?: string }): Promise<SignupResponse> {
     const res = await this.fetch('/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ institutionName, adminName, email, password }),
+      body: JSON.stringify({ institutionName, adminName, email, password, ...(profile ?? {}) }),
     });
     return res.json();
   }
@@ -1141,6 +1142,52 @@ export class ApiClient {
       headers: { 'X-XSRF-TOKEN': csrfToken },
       body: formData,
     }).then(r => r.json());
+  }
+
+  // ─── Platform owner console (/api/owner/**) ──────────────────────────────
+  // All endpoints are PLATFORM_OWNER-only; callers must not surface student
+  // names, photos or face data (the API never returns them).
+
+  async ownerOverview(): Promise<Record<string, number>> {
+    return this.fetch('/api/owner/overview').then(r => r.json());
+  }
+
+  async ownerInstitutions(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.fetch(`/api/owner/institutions?${qs}`).then(r => r.json());
+  }
+
+  async ownerInstitution(id: string | number): Promise<any> {
+    return this.fetch(`/api/owner/institutions/${encodeURIComponent(String(id))}`).then(r => r.json());
+  }
+
+  async ownerPayments(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.fetch(`/api/owner/payments?${qs}`).then(r => r.json());
+  }
+
+  async ownerFacultyStudents(): Promise<any[]> {
+    return this.fetch('/api/owner/faculty-students').then(r => r.json());
+  }
+
+  async ownerPilots(): Promise<any[]> {
+    return this.fetch('/api/owner/pilots').then(r => r.json());
+  }
+
+  async ownerUsage(): Promise<any> {
+    return this.fetch('/api/owner/usage').then(r => r.json());
+  }
+
+  async ownerAuditLog(params: Record<string, string | number | undefined>): Promise<any> {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v));
+    return this.fetch(`/api/owner/audit-log?${qs}`).then(r => r.json());
+  }
+
+  async ownerSupport(): Promise<any> {
+    return this.fetch('/api/owner/support').then(r => r.json());
   }
 }
 

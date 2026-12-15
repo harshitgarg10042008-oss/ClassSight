@@ -34,15 +34,16 @@ export default function TwoFactorPage() {
     setBusy(true);
     setError('');
     try {
-      await new ApiClient().verifyTwoFactor(challenge, useRecovery ? recoveryCode : code);
+      const auth = await new ApiClient().verifyTwoFactor(challenge, useRecovery ? recoveryCode : code);
       try {
         sessionStorage.removeItem('classsight_2fa_challenge');
         const next = sessionStorage.getItem('classsight_2fa_next');
         sessionStorage.removeItem('classsight_2fa_next');
-        const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/app';
+        const fallback = auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app';
+        const target = next && next.startsWith('/') && !next.startsWith('//') ? next : fallback;
         window.location.assign(target);
       } catch {
-        window.location.assign('/app');
+        window.location.assign(auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app');
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Verification failed. Try again.');

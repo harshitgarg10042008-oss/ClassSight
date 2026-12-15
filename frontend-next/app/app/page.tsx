@@ -200,6 +200,10 @@ export default function ClassSightApp() {
     window.localStorage.setItem('classsight_full_name', name);
     window.localStorage.setItem('classsight_role', role);
     if (loginUsername) window.localStorage.setItem('classsight_username', loginUsername);
+    if (role === 'PLATFORM_OWNER') {
+      window.location.assign('/owner');
+      return;
+    }
     setPage(homePageFor(role));
   }
 

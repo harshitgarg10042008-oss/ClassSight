@@ -22,6 +22,8 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [institution, setInstitution] = useState('');
   const [campusType, setCampusType] = useState('college');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
 
   const steps = [
     { id: 'account', label: 'Account' },
@@ -38,7 +40,11 @@ export default function SignupPage() {
     try {
       // Role and plan steps are kept as wizard visuals; the B1c signup endpoint
       // creates an institution + its first INSTITUTION_ADMIN only.
-      await api.signup(institution.trim(), name.trim(), email.trim(), password);
+      await api.signup(institution.trim(), name.trim(), email.trim(), password, {
+        institutionType: campusType === 'university' ? 'college' : campusType,
+        city: city.trim() || undefined,
+        state: state.trim() || undefined,
+      });
       setStep(4);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Signup failed. Please try again.');
@@ -138,6 +144,22 @@ export default function SignupPage() {
                 { value: 'coaching', label: 'Competitive Test Prep Institute' },
               ]}
             />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <Input
+                id="signup-city"
+                label="City"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Pune"
+              />
+              <Input
+                id="signup-state"
+                label="State"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                placeholder="e.g. Maharashtra"
+              />
+            </div>
             <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
               <Button type="button" variant="outline" onClick={() => setStep(0)}>
                 ← Back

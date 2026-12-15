@@ -90,7 +90,8 @@ export default function LoginPage() {
         /* optional browser storage */
       }
       const nextParam = new URLSearchParams(window.location.search).get('next');
-      const target = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/app';
+      const fallback = auth.role === 'PLATFORM_OWNER' ? '/owner' : '/app';
+      const target = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : fallback;
       window.location.assign(target);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Login failed. Check your details and try again.');
