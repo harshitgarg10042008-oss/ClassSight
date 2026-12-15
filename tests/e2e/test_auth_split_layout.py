@@ -1,21 +1,30 @@
-"""FIX4 Phase 3 layout tests: split auth layout for /login and /signup.
+"""FIX 5 Phase 4 layout, required-star, contrast, and viewport tests for auth & settings.
 
-Verifies at widths 320/375/768/1024/1366/1920 in light+dark and en+hi:
+Verifies at widths 320/360/375/768/1024/1366/1920 in light+dark and en+hi:
 - no horizontal scroll and no element outside its card
-- the required-star (*) sits on the same line as its label
-- logo contrast ratio >= 4.5 against the form-panel background
-- the context panel is hidden below tablet width and shown above it
+- every visible '*' / .cs-required-mark sits on the same line as its label text
+  (star.top within 4 px of label text top, star.left 0..8 px right of label text right edge)
+- logo contrast >= 4.5 AND all auth links (Forgot password?, Request access,
+  Create an account, Privacy, Terms) contrast >= 4.5 in both themes
+- /login fits in desktop viewport (1280..1920 x 720..1080) with zero vertical page scroll
+- /signup context panel is sticky at 100dvh height on desktop
+- no "teacher" / "teacher123" / "admin123" demo hints anywhere
 - zero console errors
 """
 
 import os
+import sys
 
 import pytest
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from api.test_owner_console import _owner_login  # noqa: E402
+
 FRONTEND = os.getenv("CLASSSIGHT_FRONTEND_URL", "http://localhost:3000")
 
-WIDTHS = [320, 375, 768, 1024, 1366, 1920]
+WIDTHS = [320, 360, 375, 768, 1024, 1366, 1920]
+STAR_WIDTHS = [360, 768, 1366, 1920]
 THEMES = ["light", "dark"]
 LANGS = ["en", "hi"]
 PAGES = ["/login", "/signup"]
@@ -40,19 +49,54 @@ MEASURE_JS = """() => {
 
 STAR_JS = """() => {
   const bad = [];
-  for (const label of document.querySelectorAll('.cs-label')) {
-    const star = label.querySelector('.cs-required-mark');
-    if (!star) continue;
-    const lr = label.getBoundingClientRect();
+  const candidates = new Set([...document.querySelectorAll('.cs-required-mark')]);
+  for (const el of document.querySelectorAll('label span, label sup')) {
+    if ((el.textContent || '').trim() === '*') candidates.add(el);
+  }
+  for (const star of candidates) {
     const sr = star.getBoundingClientRect();
-    // Same line: the star's vertical centre must sit inside the label's line box.
-    const starCy = sr.top + sr.height / 2;
-    const lineTop = lr.top;
-    const lineBottom = lr.top + Math.max(lr.height, sr.bottom - sr.top);
-    if (starCy < lineTop - 2 || starCy > lr.bottom + 2) {
-      bad.push({label: label.textContent.trim().slice(0, 40),
-        labelTop: Math.round(lr.top), labelBottom: Math.round(lr.bottom),
-        starTop: Math.round(sr.top), starBottom: Math.round(sr.bottom)});
+    if (sr.width === 0 || sr.height === 0) continue;
+    const label = star.closest('label');
+    if (!label) continue;
+    // Find the text node / label-text element directly preceding the star
+    let textRect = null;
+    const textSpan = label.querySelector('.cs-label-text');
+    if (textSpan) {
+      const range = document.createRange();
+      range.selectNodeContents(textSpan);
+      const rects = range.getClientRects();
+      textRect = rects.length ? rects[rects.length - 1] : textSpan.getBoundingClientRect();
+    } else {
+      const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+      let lastNode = null;
+      let n;
+      while ((n = walker.nextNode())) {
+        if (star.contains(n)) break;
+        if (n.textContent && n.textContent.trim()) lastNode = n;
+      }
+      if (lastNode) {
+        const range = document.createRange();
+        range.selectNodeContents(lastNode);
+        const rects = range.getClientRects();
+        textRect = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
+      }
+    }
+    if (!textRect) {
+      bad.push({label: label.textContent.trim().slice(0, 40), reason: 'no label text rect'});
+      continue;
+    }
+    const topDiff = Math.abs(sr.top - textRect.top);
+    const gap = sr.left - textRect.right;
+    if (topDiff > 4 || gap < -2 || gap > 8) {
+      bad.push({
+        label: label.textContent.trim().slice(0, 40),
+        textTop: Math.round(textRect.top * 10) / 10,
+        textRight: Math.round(textRect.right * 10) / 10,
+        starTop: Math.round(sr.top * 10) / 10,
+        starLeft: Math.round(sr.left * 10) / 10,
+        topDiff: Math.round(topDiff * 10) / 10,
+        gap: Math.round(gap * 10) / 10,
+      });
     }
   }
   return bad;
@@ -69,32 +113,41 @@ CONTRAST_JS = """() => {
     const parts = m[1].split(',').map((x) => parseFloat(x));
     if (parts.length < 3) return null;
     const alpha = parts.length >= 4 ? parts[3] : 1;
-    if (alpha < 0.5) return null; // treat transparent as no background
+    if (alpha < 0.5) return null;
     return parts.slice(0, 3);
   }
+  function effectiveBg(node) {
+    let el = node;
+    while (el && el !== document.documentElement) {
+      const b = parseColor(getComputedStyle(el).backgroundColor);
+      if (b) return b;
+      el = el.parentElement;
+    }
+    return [255, 255, 255];
+  }
+  function ratio(fg, bg) {
+    const l1 = lum(fg), l2 = lum(bg);
+    return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+  }
+
   const link = document.querySelector('.cs-auth-topbar .cs-brand-link, .cs-auth-topbar a');
-  if (!link) return {ratio: 0, reason: 'no logo link'};
-  // Measure the real logo ink: the wordmark "Class" tspan when present,
-  // else the mark's ring stroke, else the link text colour.
+  if (!link) return {ratio: 0, reason: 'no logo link', linkRatios: []};
   const inks = [...link.querySelectorAll('tspan')].map((el) => getComputedStyle(el).fill);
   const ringEl = link.querySelector('path[stroke]');
   if (ringEl) inks.push(getComputedStyle(ringEl).stroke);
   if (!inks.length) inks.push(getComputedStyle(link).color);
   const fgList = inks.map(parseColor).filter(Boolean);
-  // Walk up for effective background.
-  let bg = [255, 255, 255];
-  let el = link;
-  while (el && el !== document.documentElement) {
-    const b = parseColor(getComputedStyle(el).backgroundColor);
-    if (b) { bg = b; break; }
-    el = el.parentElement;
+  const bg = effectiveBg(link);
+  if (!fgList.length) return {ratio: 0, reason: 'no fg color', inks, linkRatios: []};
+  const ratios = fgList.map((fg) => ratio(fg, bg));
+
+  const linkRatios = [];
+  for (const a of document.querySelectorAll('.cs-auth-form-panel a.cs-auth-footer-link')) {
+    const fg = parseColor(getComputedStyle(a).color);
+    const lbg = effectiveBg(a);
+    if (fg) linkRatios.push({text: a.innerText.trim(), ratio: ratio(fg, lbg), fg: `rgb(${fg})`, bg: `rgb(${lbg})`});
   }
-  if (!fgList.length) return {ratio: 0, reason: 'no fg color', inks};
-  const ratios = fgList.map((fg) => {
-    const l1 = lum(fg), l2 = lum(bg);
-    return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
-  });
-  return {ratio: Math.min(...ratios), ratios, bg: `rgb(${bg})`};
+  return {ratio: Math.min(...ratios), ratios, bg: `rgb(${bg})`, linkRatios};
 }"""
 
 PANEL_JS = """() => {
@@ -102,12 +155,12 @@ PANEL_JS = """() => {
   if (!panel) return {exists: false};
   const cs = getComputedStyle(panel);
   const r = panel.getBoundingClientRect();
-  return {exists: true, display: cs.display, width: Math.round(r.width)};
+  return {exists: true, display: cs.display, position: cs.position, width: Math.round(r.width), height: Math.round(r.height)};
 }"""
 
 
-def _ctx(browser, width, theme, lang):
-    ctx = browser.new_context(viewport={"width": width, "height": 800})
+def _ctx(browser, width, theme, lang, height=800):
+    ctx = browser.new_context(viewport={"width": width, "height": height})
     ctx.add_init_script(
         "try{"
         f"localStorage.setItem('classsight-theme','{theme}');"
@@ -145,11 +198,14 @@ def test_auth_split_layout(width, theme, lang):
 
                 stars = page.evaluate(STAR_JS)
                 if stars:
-                    failures.append(f"{tag}: star not on label line {stars[:3]}")
+                    failures.append(f"{tag}: star alignment {stars[:3]}")
 
                 contrast = page.evaluate(CONTRAST_JS)
                 if contrast.get("ratio", 0) < 4.5:
                     failures.append(f"{tag}: logo contrast {contrast}")
+                for lr in contrast.get("linkRatios", []):
+                    if lr["ratio"] < 4.5:
+                        failures.append(f"{tag}: link contrast < 4.5: {lr}")
 
                 panel = page.evaluate(PANEL_JS)
                 visible = panel.get("display") not in (None, "none") and panel.get("width", 0) > 0
@@ -166,3 +222,112 @@ def test_auth_split_layout(width, theme, lang):
                 ctx.close()
         browser.close()
     assert not failures, "\n".join(failures)
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("width", STAR_WIDTHS)
+def test_required_star_all_forms(width, theme, lang):
+    """Strict star alignment on /login, /signup (all steps), /forgot-password."""
+    failures = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        ctx = _ctx(browser, width, theme, lang)
+        page = ctx.new_page()
+
+        for path in ("/login", "/forgot-password"):
+            page.goto(f"{FRONTEND}{path}", wait_until="networkidle", timeout=30000)
+            page.wait_for_timeout(200)
+            bad = page.evaluate(STAR_JS)
+            if bad:
+                failures.append(f"{path} {width} {theme}/{lang}: {bad}")
+
+        # Signup steps 0 and 1 (steps 2 and 3 have no required inputs)
+        page.goto(f"{FRONTEND}/signup", wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(200)
+        bad0 = page.evaluate(STAR_JS)
+        if bad0:
+            failures.append(f"/signup step0 {width} {theme}/{lang}: {bad0}")
+        page.fill("#signup-name", "RTC Star Test")
+        page.fill("#signup-email", "rtc_star@example.test")
+        page.fill("#signup-password", "Rtc!StarTest-2026")
+        page.fill("#signup-confirm", "Rtc!StarTest-2026")
+        page.locator("form button[type='submit']").first.click()
+        page.wait_for_timeout(200)
+        bad1 = page.evaluate(STAR_JS)
+        if bad1:
+            failures.append(f"/signup step1 {width} {theme}/{lang}: {bad1}")
+
+        ctx.close()
+        browser.close()
+    assert not failures, "\n".join(failures)
+
+
+def test_required_star_owner_settings():
+    """Verify star alignment on /owner/settings Password & Two-factor forms."""
+    headers = _owner_login()
+    token = headers["Authorization"].removeprefix("Bearer ")
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        for width in STAR_WIDTHS:
+            for theme in THEMES:
+                ctx = _ctx(browser, width, theme, "en")
+                ctx.add_cookies([{"name": "cs_access", "value": token, "domain": "localhost", "path": "/"}])
+                page = ctx.new_page()
+                page.goto(f"{FRONTEND}/owner/settings?section=password", wait_until="networkidle", timeout=30000)
+                page.wait_for_timeout(300)
+                bad_pw = page.evaluate(STAR_JS)
+                assert not bad_pw, f"/owner/settings password {width} {theme}: {bad_pw}"
+                page.goto(f"{FRONTEND}/owner/settings?section=two-factor", wait_until="networkidle", timeout=30000)
+                page.wait_for_timeout(300)
+                bad_2fa = page.evaluate(STAR_JS)
+                assert not bad_2fa, f"/owner/settings two-factor {width} {theme}: {bad_2fa}"
+                ctx.close()
+        browser.close()
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1366, 768), (1920, 1080)])
+def test_login_fits_desktop_viewport_and_no_demo_hints(size):
+    w, h = size
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        ctx = _ctx(browser, w, "light", "en", height=h)
+        page = ctx.new_page()
+        page.goto(f"{FRONTEND}/login", wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(300)
+        metrics = page.evaluate("""() => {
+            const card = document.querySelector('.cs-auth-card-container').getBoundingClientRect();
+            const topbar = document.querySelector('.cs-auth-topbar').getBoundingClientRect();
+            const ph = document.querySelector('#login-username')?.getAttribute('placeholder') || '';
+            return {
+                scrollH: document.documentElement.scrollHeight,
+                innerH: window.innerHeight,
+                cardTop: Math.round(card.top),
+                topbarTop: Math.round(topbar.top),
+                placeholder: ph,
+                bodyText: document.body.innerText,
+            };
+        }""")
+        assert metrics["scrollH"] <= metrics["innerH"] + 1, (
+            f"/login at {w}x{h} overflows vertically: scrollH={metrics['scrollH']} > innerH={metrics['innerH']}"
+        )
+        assert metrics["topbarTop"] >= 0 and metrics["cardTop"] < h * 0.35, f"gap above form too large: {metrics}"
+        assert metrics["placeholder"] == "Username or email", metrics["placeholder"]
+        for forbidden in ("teacher123", "admin123", "faculty@college.edu"):
+            assert forbidden not in metrics["bodyText"].lower()
+        ctx.close()
+        browser.close()
+
+
+def test_signup_right_panel_sticky_desktop():
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        ctx = _ctx(browser, 1366, "dark", "en", height=768)
+        page = ctx.new_page()
+        page.goto(f"{FRONTEND}/signup", wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(300)
+        panel = page.evaluate(PANEL_JS)
+        assert panel["position"] == "sticky", f"right panel not sticky: {panel}"
+        assert abs(panel["height"] - 768) <= 2, f"right panel height {panel['height']} != 100dvh (768)"
+        ctx.close()
+        browser.close()

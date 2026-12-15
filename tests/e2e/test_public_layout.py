@@ -123,74 +123,84 @@ def _mailpit_verify_link(email: str, timeout_s: int = 90) -> str:
 
 def test_signup_flow_verify_login_and_2fa_enroll():
     """Full self-service flow: signup -> Mailpit verify -> login -> forced TOTP setup."""
-    import pyotp
+    import sys
     import uuid
 
-    email = f"e2e-{uuid.uuid4().hex[:8]}@example.com"
-    password = "E2eTest@12345"
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
-        ctx = browser.new_context(viewport={"width": 1366, "height": 900})
-        ctx.add_init_script("try{localStorage.setItem('classsight-cookie-notice-seen','1')}catch(e){}")
-        page = ctx.new_page()
-        console_errors = []
-        failed = []
-        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
-        page.on("pageerror", lambda e: console_errors.append("PAGEERROR: " + str(e)))
-        page.on("response", lambda r: failed.append(f"{r.status} {r.url}") if r.status >= 400 else None)
+    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+    from rtc_cleanup import cleanup_rtc
+    from api.test_owner_console import _totp
 
-        # Signup wizard
-        page.goto(f"{FRONTEND}/signup", wait_until="networkidle")
-        page.fill("#signup-name", "E2E Admin")
-        page.fill("#signup-email", email)
-        page.fill("#signup-password", password)
-        page.fill("#signup-confirm", password)
-        page.click("button:has-text('Next: Institution')")
-        page.fill("#signup-inst", f"E2E College {uuid.uuid4().hex[:6]}")
-        page.click("button:has-text('Next: Role')")
-        page.click("button:has-text('Next: Free pilot')")
-        page.click("button:has-text('Create college')")
-        page.wait_for_timeout(3000)
-        main_text = page.inner_text("main")
-        if "Too many requests" in main_text:
-            pytest.skip("signup IP rate limit reached (in-memory bucket; restart backend to reset)")
-        assert "Check your email" in main_text, main_text[:300]
+    run_id = uuid.uuid4().hex[:6]
+    email = f"rtc_{run_id}@example.test"
+    password = "Rtc!E2eTest-2026"
+    inst_name = f"RTC_E2E_College_{run_id}"
+    cleanup_rtc(clear_mailpit=False)
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            ctx = browser.new_context(viewport={"width": 1366, "height": 900})
+            ctx.add_init_script("try{localStorage.setItem('classsight-cookie-notice-seen','1')}catch(e){}")
+            page = ctx.new_page()
+            console_errors = []
+            failed = []
+            page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+            page.on("pageerror", lambda e: console_errors.append("PAGEERROR: " + str(e)))
+            page.on("response", lambda r: failed.append(f"{r.status} {r.url}") if r.status >= 400 else None)
 
-        # Email verification via Mailpit link
-        link = _mailpit_verify_link(email)
-        page.goto(link, wait_until="networkidle")
-        page.wait_for_timeout(1200)
-        assert "Email verified" in page.inner_text("main"), page.inner_text("main")[:300]
-
-        # Login -> compulsory TOTP enrollment for institution admins
-        page.goto(f"{FRONTEND}/login", wait_until="networkidle")
-        page.fill("#login-username", email)
-        page.fill("#login-password", password)
-        page.click("button[type=submit]")
-        page.wait_for_timeout(3000)
-        assert "/two-factor-setup" in page.url, page.url
-        secret_el = page.query_selector(".cs-card code")
-        assert secret_el, "TOTP secret not displayed"
-        secret = secret_el.inner_text().strip().replace(" ", "")
-
-        code = pyotp.TOTP(secret).now()
-        inputs = page.query_selector_all(".otp-input input, input[inputmode='numeric'], input[maxlength='1']")
-        assert inputs, "OTP inputs not found"
-        for i, ch in enumerate(code):
-            inputs[i].fill(ch)
-        page.click("button:has-text('Verify')")
-        page.wait_for_timeout(3000)
-
-        # Recovery codes screen -> continue to workspace
-        if page.query_selector("button:has-text('saved my codes')"):
-            page.click("button:has-text('saved my codes')")
+            # Signup wizard
+            page.goto(f"{FRONTEND}/signup", wait_until="networkidle")
+            page.fill("#signup-name", "RTC_E2E_Admin")
+            page.fill("#signup-email", email)
+            page.fill("#signup-password", password)
+            page.fill("#signup-confirm", password)
+            page.click("button:has-text('Next: Institution')")
+            page.fill("#signup-inst", inst_name)
+            page.click("button:has-text('Next: Role')")
+            page.click("button:has-text('Next: Free pilot')")
+            page.click("button:has-text('Create college')")
             page.wait_for_timeout(3000)
-        assert "/app" in page.url or "/owner" in page.url, page.url
-        # Plan-gated API calls (e.g. timetable on a pilot plan) legitimately return 403;
-        # everything else must be clean.
-        unexpected = [f for f in failed if not (f.startswith("403 ") and "/api/" in f)]
-        assert not unexpected, f"failed requests: {unexpected[:5]}"
-        unexpected_console = [e for e in console_errors if not e.startswith("Failed to load resource")]
-        assert not unexpected_console, unexpected_console[:5]
-        ctx.close()
-        browser.close()
+            main_text = page.inner_text("main")
+            if "Too many requests" in main_text:
+                pytest.skip("signup IP rate limit reached (in-memory bucket; restart backend to reset)")
+            assert "Check your email" in main_text, main_text[:300]
+
+            # Email verification via Mailpit link
+            link = _mailpit_verify_link(email)
+            page.goto(link, wait_until="networkidle")
+            page.wait_for_timeout(1200)
+            assert "Email verified" in page.inner_text("main"), page.inner_text("main")[:300]
+
+            # Login -> compulsory TOTP enrollment for institution admins
+            page.goto(f"{FRONTEND}/login", wait_until="networkidle")
+            page.fill("#login-username", email)
+            page.fill("#login-password", password)
+            page.click("button[type=submit]")
+            page.wait_for_timeout(3000)
+            assert "/two-factor-setup" in page.url, page.url
+            secret_el = page.query_selector(".cs-card code")
+            assert secret_el, "TOTP secret not displayed"
+            secret = secret_el.inner_text().strip().replace(" ", "")
+
+            code = _totp(secret)
+            inputs = page.query_selector_all(".otp-input input, input[inputmode='numeric'], input[maxlength='1']")
+            assert inputs, "OTP inputs not found"
+            for i, ch in enumerate(code):
+                inputs[i].fill(ch)
+            page.click("button:has-text('Verify')")
+            page.wait_for_timeout(3000)
+
+            # Recovery codes screen -> continue to workspace
+            if page.query_selector("button:has-text('saved my codes')"):
+                page.click("button:has-text('saved my codes')")
+                page.wait_for_timeout(3000)
+            assert "/app" in page.url or "/owner" in page.url, page.url
+            # Plan-gated API calls (e.g. timetable on a pilot plan) legitimately return 403;
+            # everything else must be clean.
+            unexpected = [f for f in failed if not (f.startswith("403 ") and "/api/" in f)]
+            assert not unexpected, f"failed requests: {unexpected[:5]}"
+            unexpected_console = [e for e in console_errors if not e.startswith("Failed to load resource")]
+            assert not unexpected_console, unexpected_console[:5]
+            ctx.close()
+            browser.close()
+    finally:
+        cleanup_rtc(clear_mailpit=True)

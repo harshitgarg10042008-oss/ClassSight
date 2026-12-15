@@ -5,6 +5,23 @@ All notable changes to the ClassSight project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.8.1-beta.1] - 2026-12-15
+
+### Added
+- **Owner Settings & Security (`/owner/settings`, `/api/owner/settings/**`)**: Six-section owner account console (Profile with masked/non-raw `Platform owner` role, Password change with strength meter + revoking other sessions, Two-factor authenticator status / re-enrollment / recovery-code regeneration requiring password + TOTP re-auth, Active sessions list & revocation, Login history with masked IPs and failed attempt count, Preferences for language & theme). Added bottom-left owner chip account menu, rate limiting, and nullable-tenant audit logging (`V42__owner_security_and_audit.sql`).
+- **Owner empty states & pilot docs**: Added `OwnerEmptyState` across Overview, Institutions, Pilots, and Faculty & Students when no real institutions exist, with copyable sign-up link and `/docs/pilot` guide.
+- **Test leak isolation**: Added `tests/rtc_cleanup.py` (`RTC_` prefix teardown cleanup) and permanent `tests/e2e/test_no_leak.py` regression suite.
+- **Pricing & interactivity**: Added central `frontend-next/config/pricing.ts` paired with `/pricing` interactive student-count slider + plan/duration selector verified against `plans.yml`; Try-it interactive hero demo (`A`/`X`/`Enter`/click); clickable P/A/L sample sheet on `/login` & `/signup`; card hover tilt/glare, spotlight, magnetic CTA hover, scroll-reveal/progress, keyboard `Tabs`, animated nav underline, sortable/sticky owner tables, clickable KPI cards, `?` shortcuts dialog, `Ctrl+K` palette links, and toast notifications.
+
+### Fixed
+- **Release tag CI workflow**: Updated `.github/workflows/release.yml` Node.js version from `20` to `22` so `npm run test:i18n` (`--experimental-strip-types`) and `build-images` succeed on version tag pushes.
+- **Owner console icons & chrome**: Replaced coloured sidebar/page emoji in `/owner` with monochrome SVG icons from `Icons.tsx` and removed the duplicate `Platform Console` eyebrow label.
+- **Required field `*` alignment & auth layout**: Extracted shared `FieldLabel` component so `*` sits inline immediately after label text across all forms (`/login`, `/signup`, `/forgot-password`, `/owner/settings`, `/app/settings`) across viewports, themes, and languages; improved footer/auth link contrast (>= 4.5:1); removed residual demo credential hints; fitted `/login` to desktop viewports without vertical scroll and made `/signup` right context panel sticky (`100dvh`).
+- **3D v2 non-overlapping background stage**: Updated `AttendanceScene.tsx` palette to charcoal/white/emerald, layered `.cs-hero-scene3d` and `.cs-auth-scene3d` behind readable UI with `pointer-events: none` (verified via `document.elementFromPoint` and budget checks `< 250 KB` gzip / `< 300 ms` 4x CPU delta).
+
+### Data Cleanup
+- Backed up live Postgres DB outside the repository and purged leaked test institutions and dependent rows while preserving real institution and owner records.
+
 ## [v0.8.0-beta.1] - 2026-12-15
 
 ### Added

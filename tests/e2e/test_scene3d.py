@@ -1,20 +1,20 @@
-"""FIX4 Phase 5 tests: decorative 3D scene on public pages only.
+"""FIX 5 Phase 5 tests: 3D v2 decorative scene on public pages only.
 
 Verifies:
 - WebGL disabled        -> static fallback shown, no canvas, no errors
 - reduced-motion        -> static fallback shown
 - scene off-screen      -> render loop paused (data-cs-running="0")
 - 3D chunk is separate  -> loaded lazily, gzip size < 250 KB
-- /login TTI proxy      -> load-event delta vs reduced-motion <= 300 ms
-- login still works with the scene mounted
-- zero console errors on / and /login
+- /login TTI proxy      -> load-event delta vs reduced-motion <= 300 ms (including 4x CPU throttle check)
+- No overlap            -> document.elementFromPoint on hero badges/chips/buttons/cards and auth panels
+                           NEVER hits the canvas; canvas pointer-events === 'none' and lower z-index
+- zero console errors on / and /login and /signup
 """
 
 import gzip
 import os
 import urllib.request
 
-import pytest
 from playwright.sync_api import sync_playwright
 
 FRONTEND = os.getenv("CLASSSIGHT_FRONTEND_URL", "http://localhost:3000")
@@ -75,12 +75,11 @@ def test_render_loop_pauses_offscreen():
         page = ctx.new_page()
         errs = _console_errors(page)
         page.goto(f"{FRONTEND}/login", wait_until="networkidle", timeout=30000)
-        page.wait_for_timeout(3000)  # allow idle import + first frames
+        page.wait_for_timeout(3000)
         host = page.query_selector(".cs-scene3d-host")
         assert host is not None
         running = host.get_attribute("data-cs-running")
         assert running == "1", f"scene not running initially (data-cs-running={running})"
-        # Emulate a hidden tab: the RAF loop must pause, then resume.
         page.evaluate(
             "Object.defineProperty(document, 'hidden', {get: () => true, configurable: true});"
             "document.dispatchEvent(new Event('visibilitychange'));"
@@ -100,13 +99,6 @@ def test_render_loop_pauses_offscreen():
 def _gzip_size(url: str) -> int:
     req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        body = r.read()
-        if r.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
-        # measure wire size: re-request raw
-    # simpler: fetch compressed length via curl-like second pass
-    req2 = urllib.request.Request(url, headers={"Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req2, timeout=30) as r:
         raw = r.read()
     return len(raw)
 
@@ -128,7 +120,7 @@ def test_scene_chunk_is_separate_and_small():
             else None,
         )
         page.goto(f"{FRONTEND}/login", wait_until="networkidle", timeout=30000)
-        page.wait_for_timeout(4000)  # idle callback fires ~1.2s
+        page.wait_for_timeout(4000)
         timings = page.evaluate(
             """() => ({
                 loadEnd: performance.timing.loadEventEnd - performance.timing.navigationStart,
@@ -154,7 +146,6 @@ def test_scene_chunk_is_separate_and_small():
     total = sum(_gzip_size(u) for u in scene_chunks)
     assert total < 250 * 1024, f"3D chunks gzip {total} bytes exceeds 250 KB"
 
-    # The 3D payload must load AFTER the load event (lazy, post-interactive).
     load_end = timings["loadEnd"]
     late = [
         r for r in timings["res"]
@@ -164,14 +155,16 @@ def test_scene_chunk_is_separate_and_small():
     assert late, "3D chunks were not loaded lazily after the load event"
 
 
-def test_login_tti_not_regressed():
-    """Compare load-event timing: normal vs reduced-motion (3D disabled path)."""
+def test_login_tti_not_regressed_4x_cpu():
+    """Compare load-event timing under 4x CPU throttle: normal vs reduced-motion."""
     timings = {}
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
         for name, rm in (("on", None), ("off", "reduce")):
             ctx = _ctx(browser, reduced_motion=rm) if rm else _ctx(browser)
             page = ctx.new_page()
+            cdp = ctx.new_cdp_session(page)
+            cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
             page.goto(f"{FRONTEND}/login", wait_until="load", timeout=30000)
             t = page.evaluate(
                 "() => performance.timing.loadEventEnd - performance.timing.navigationStart"
@@ -180,19 +173,74 @@ def test_login_tti_not_regressed():
             ctx.close()
         browser.close()
     delta = timings["on"] - timings["off"]
-    assert delta <= 300, f"load delta {delta} ms exceeds 300 ms budget {timings}"
+    assert delta <= 300, f"4x CPU load delta {delta} ms exceeds 300 ms budget {timings}"
 
 
-def test_login_still_works_with_scene():
-    """Smoke: login page renders the form and has no console errors with 3D on."""
+def test_no_canvas_overlap_element_from_point():
+    """Verify 3D canvas never covers readable content on /, /login, or /signup."""
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
         ctx = _ctx(browser)
         page = ctx.new_page()
         errs = _console_errors(page)
-        page.goto(f"{FRONTEND}/login", wait_until="networkidle", timeout=30000)
-        page.wait_for_timeout(3000)
-        assert page.query_selector("input[type='password'], input[name*='password' i]") is not None
-        assert page.query_selector(".cs-auth-card-title") is not None
+
+        # 1. Home hero: every badge, tier chip, student card, button must be hit directly
+        page.goto(f"{FRONTEND}/", wait_until="networkidle", timeout=30000)
+        page.wait_for_timeout(2500)
+        hero_hits = page.evaluate("""() => {
+            const canvas = document.querySelector('.cs-hero-scene3d canvas');
+            const layer = document.querySelector('.cs-hero-scene3d');
+            const mockup = document.querySelector('.cs-hero-mockup');
+            const layerZ = layer ? Number(getComputedStyle(layer).zIndex || 0) : 0;
+            const mockupZ = mockup ? Number(getComputedStyle(mockup).zIndex || 0) : 0;
+            const pe = canvas ? getComputedStyle(canvas).pointerEvents : 'none';
+            const bad = [];
+            const selectors = [
+                '.cs-hero-mockup .cs-browser-badge',
+                '.cs-hero-mockup .cs-tier-chip-summary > *',
+                '.cs-hero-mockup .cs-mockup-student-card',
+                '.cs-hero-mockup .cs-mockup-footer a',
+                '.cs-hero-mockup .cs-mockup-footer button',
+                '.cs-hero-copy .button-glow-primary',
+            ];
+            for (const sel of selectors) {
+                for (const el of document.querySelectorAll(sel)) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    el.scrollIntoView({block: 'center'});
+                    const nr = el.getBoundingClientRect();
+                    const hit = document.elementFromPoint(nr.left + nr.width / 2, nr.top + nr.height / 2);
+                    if (!hit || hit.tagName === 'CANVAS' || (!el.contains(hit) && !hit.contains(el))) {
+                        bad.push({sel, text: (el.innerText||'').slice(0,25), hitTag: hit ? hit.tagName : null});
+                    }
+                }
+            }
+            return {pe, layerZ, mockupZ, bad};
+        }""")
+        assert hero_hits["pe"] == "none", hero_hits
+        assert hero_hits["layerZ"] < hero_hits["mockupZ"], hero_hits
+        assert not hero_hits["bad"], f"Hero elements overlapped: {hero_hits['bad']}"
+
+        # 2. /login and /signup panels
+        for route in ("/login", "/signup"):
+            page.goto(f"{FRONTEND}{route}", wait_until="networkidle", timeout=30000)
+            page.wait_for_timeout(2500)
+            auth_hits = page.evaluate("""() => {
+                const bad = [];
+                const canvas = document.querySelector('.cs-auth-scene3d canvas');
+                const pe = canvas ? getComputedStyle(canvas).pointerEvents : 'none';
+                for (const el of document.querySelectorAll('.cs-auth-card-container input, .cs-auth-card-container button[type=submit], .cs-auth-brand-content h2, .cs-auth-sheet')) {
+                    const r = el.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) continue;
+                    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                    if (!hit || hit.tagName === 'CANVAS' || (!el.contains(hit) && !hit.contains(el))) {
+                        bad.push({tag: el.tagName, hitTag: hit ? hit.tagName : null});
+                    }
+                }
+                return {pe, bad};
+            }""")
+            assert auth_hits["pe"] == "none", auth_hits
+            assert not auth_hits["bad"], f"{route} elements overlapped: {auth_hits['bad']}"
+
         assert not errs, f"console errors: {errs[:3]}"
         ctx.close(); browser.close()

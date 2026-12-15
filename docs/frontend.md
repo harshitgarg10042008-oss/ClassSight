@@ -1,43 +1,44 @@
 # ClassSight Frontend
 
-> Updated: November 2026 — reflects App Interior Redesign (Prompt 11 / v0.4.0), unified AppShell, SVG icon system, ARIA tab navigation, and 137-route QA sweep.
+> Updated: December 2026 — reflects v0.8.1-beta.1: Platform Owner Console & Security Settings, en/hi i18n gate, interactive pricing calculator & Try-it hero demo, 3D v2 non-overlapping backdrop, and charcoal/emerald WCAG contrast tokens.
 
 ## Quick start
 
 ```bash
 cd frontend-next
 npm install
-npm run dev        # http://localhost:3010
-npm run build      # production build (generates 66/66 static pages)
-npm run typecheck  # TypeScript check only (npx tsc --noEmit)
-npm run test:plans # Verify the canonical backend plans.yml contract
+npm run dev              # http://localhost:3000
+npm run build            # production build (runs test:i18n parity gate + next build)
+npm run typecheck        # TypeScript check only (npx tsc --noEmit)
+npm run test:i18n        # Verify en/hi dictionary key parity
+npm run test:plans       # Verify the canonical backend plans.yml + config/pricing.ts contract
 npm run test:owner-config # Verify owner config sync
+npm run test:contrast    # Verify light and dark theme WCAG contrast pairs
 ```
 
-Set `NEXT_PUBLIC_DEMO_DATA=true` (default in `.env.development`) to enable `/admin` and `/owner`.
+Toggle optional decorative 3D canvas via `NEXT_PUBLIC_ENABLE_3D` (lazy-loaded on `/`, `/login`, `/signup` only).
 
 ---
 
 ## Design tokens — how to change colours
 
-Tokens live in **`frontend-next/styles/tokens.css`** (light mode under `:root`, dark mode under `[data-theme="dark"]`).
+Tokens live in **`frontend-next/styles/tokens.css`** (light mode under `:root`, dark mode under `:root.dark`).
 
 | Variable | Light value | Dark value | Purpose |
 |---|---|---|---|
-| `--lagoon-400` | `#2DD4BF` | `#2DD4BF` | Accent, hover glow |
-| `--lagoon-500` | `#0E9F9A` | `#14B8A6` | Links, focus rings |
-| `--lagoon-600` | `#0B7F7B` | `#0D9488` | Primary button background |
-| `--coral-500` | `#FF6B4A` | `#FF6B4A` | CTA, highlights |
-| `--ink-900` | `#0F1830` | `#F1F5F9` | High-contrast body text |
-| `--bg` | `#FBFAF7` | `#0B1120` | Page background |
-| `--surface` | `#FFFFFF` | `#131C31` | Card surface |
-| `--tier-auto` | `#12B76A` | `#34D399` | AUTO chip fill |
-| `--tier-review` | `#F5A524` | `#FBBF24` | REVIEW chip fill |
-| `--tier-unknown` | `#8B93A7` | `#94A3B8` | UNKNOWN chip fill |
-| `--tier-absent` | `#E5484D` | `#F87171` | ABSENT chip fill |
+| `--paper` | `#F5F7FA` | `#121417` | Page background |
+| `--surface` | `#ffffff` | `#1C1F24` | Card surface |
+| `--text` | `#171A1F` | `#F2F5F8` | Primary body text |
+| `--link` | `#047857` | `#34D399` | Links and interactive emerald accent |
+| `--lagoon-600` | `#047857` | `#047857` | Primary button background |
+| `--coral-500` | `#d97706` | `#d97706` | Review/warning accent |
+| `--tier-auto` | — | `#12b76a` | AUTO status fill |
+| `--tier-review` | — | `#f5a524` | REVIEW status fill |
+| `--tier-unknown` | — | `#8b93a7` | UNKNOWN status fill |
+| `--tier-absent` | — | `#F87171` | ABSENT status fill |
 
-**To change a colour:** edit the CSS variable under `:root` for light and `[data-theme="dark"]` for dark.  
-**Never** put white text on low-contrast accents — primary buttons use `--lagoon-600` (meets WCAG 2.1 AA with white text).
+**To change a colour:** edit the CSS variable under `:root` for light and `:root.dark` for dark, then run `npm run test:contrast`.
+**Never** use coloured emojis in the UI or put low-contrast text on emerald backgrounds.
 
 ---
 
