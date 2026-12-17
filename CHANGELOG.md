@@ -5,6 +5,19 @@ All notable changes to the ClassSight project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.10.0-beta.1] - 2026-12-17
+
+### Added
+- **UI polish pass**: shared metadata helper with page-specific title, description, Open Graph and Twitter tags plus 1200x630 preview image on public pages; cool charcoal/emerald token cleanup; slashed zeros in code/IDs; eased gradients; tinted layered shadows; svh full-screen shells; text highlights with bleed; hanging quote marks; visible keyboard focus; no sideways scroll; minimum label/body text sizes; single-line buttons; coloured emoji removed from UI.
+- **Motion components** (`MotionPrimitives.tsx`): toggle squash, hold-to-confirm delete/purge (re-auth and typed name preserved), magnetic primary CTA on desktop, tap pile glide for multi-shot captures, skeleton handoff, real/indeterminate button progress, origin-aware menus, search expand, liquid tilt on the one public hero card, dark-mode wipe, number odometer, text decode on the public heading, drag lift on owner KPI cards, toast stack, mobile swipe actions with visible buttons retained, checkmark draw, and delete collapse after server confirmation. Reduced motion respected; velocity tilt, avatar fan-out and carousel depth not built (no suitable existing place).
+
+### Security
+- **Removed `.env` from the git index** (history unchanged by policy) and rotated local `JWT_SECRET` and `FACE_SERVICE_API_KEY`; added regression tests against tracked secret files/patterns.
+- **Role hardening**: `/api/billing/**` restricted to institution admin/HOD; `/api/students/import/**`, `/api/rooms`, `/api/cameras`, `/api/class-sections`, `/api/capture-warnings/**`, `/api/institution/**`, `/api/classes/**`, `/api/on-duty/**`, `/api/attendance-records/**` restricted to admin/HOD/teacher.
+- **Upload hardening**: bulk photo ZIP extraction bounded by entry count, per-file and total expanded size with image decode validation; student import restricted to CSV/XLSX within 15 MB; generic error message on bulk import failure.
+- **Backups**: `scripts/backup-db.sh` and the `backup-postgres` compose profile now fail closed without `BACKUP_PASSPHRASE` and write AES-256-CBC (`-pbkdf2 -iter 200000`) encrypted dumps. Dev compose publishes all host ports on `127.0.0.1` only (Postgres on loopback `5433` to avoid a host service conflict).
+- **Performance**: decorative 3D scene uses cheaper material, lower software-renderer resolution and a ~30 fps render cap so measured frame rate stays >= 24 fps.
+
 ## [v0.9.0-beta.1] - 2026-12-15
 
 ### Added
