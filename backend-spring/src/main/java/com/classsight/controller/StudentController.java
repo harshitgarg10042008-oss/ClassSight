@@ -6,6 +6,7 @@ import com.classsight.entity.Subject;
 import com.classsight.entity.User;
 import com.classsight.service.StorageService;
 import com.classsight.service.ByteArrayMultipartFile;
+import com.classsight.service.ImageUploadValidator;
 import com.classsight.repository.StudentRepository;
 import com.classsight.repository.UserRepository;
 import org.slf4j.Logger;
@@ -367,15 +368,25 @@ public class StudentController {
             // 1. Build map of photos: roll_number (lowercase) -> photo bytes
             Map<String, byte[]> photoMap = new HashMap<>();
             if (zipFile != null && !zipFile.isEmpty()) {
+                if (zipFile.getSize() > imageUploadValidator.MAX_BYTES) {
+                    return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "ZIP exceeds the 15 MB upload limit"));
+                }
                 extractZipPhotos(zipFile.getBytes(), photoMap);
             }
             if (photoFiles != null) {
+                if (photoFiles.size() > MAX_BULK_IMAGES) {
+                    return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "Too many photo files"));
+                }
                 for (MultipartFile file : photoFiles) {
                     String original = file.getOriginalFilename();
                     if (original == null) continue;
                     if (original.toLowerCase().endsWith(".zip")) {
+                        if (file.getSize() > imageUploadValidator.MAX_BYTES) {
+                            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "ZIP exceeds the 15 MB upload limit"));
+                        }
                         extractZipPhotos(file.getBytes(), photoMap);
                     } else {
+                        imageUploadValidator.validate(file);
                         String baseName = extractBaseName(original);
                         photoMap.put(baseName.toLowerCase(), file.getBytes());
                     }
@@ -448,9 +459,11 @@ public class StudentController {
             summary.put("results", results);
             return ResponseEntity.ok(summary);
 
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         } catch (Exception e) {
             logger.error("Bulk enrollment error", e);
-            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Bulk import failed: " + e.getMessage()));
+            return ResponseEntity.internalServerError().body(Map.of("status", "error", "message", "Bulk import failed"));
         }
     }
 
@@ -529,7 +542,11 @@ public class StudentController {
         }
     }
 
+    private static final int MAX_BULK_IMAGES = 2000;
+    private static final long MAX_TOTAL_UNCOMPRESSED_BYTES = 200L * 1024L * 1024L;
+
     private void extractZipPhotos(byte[] zipBytes, Map<String, byte[]> photoMap) throws java.io.IOException {
+        long totalExpanded = 0;
         try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zipBytes))) {
             java.util.zip.ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
@@ -537,8 +554,17 @@ public class StudentController {
                     String name = entry.getName();
                     String lower = name.toLowerCase();
                     if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")) {
+                        if (photoMap.size() >= MAX_BULK_IMAGES) {
+                            throw new IllegalArgumentException("Archive contains too many photos");
+                        }
+                        byte[] bytes = ImageUploadValidator.readAtMost(zis, ImageUploadValidator.MAX_BYTES);
+                        totalExpanded += bytes.length;
+                        if (totalExpanded > MAX_TOTAL_UNCOMPRESSED_BYTES) {
+                            throw new IllegalArgumentException("Archive expands beyond the upload size limit");
+                        }
+                        imageUploadValidator.validateBytes(bytes);
                         String base = extractBaseName(name);
-                        photoMap.put(base.toLowerCase(), zis.readAllBytes());
+                        photoMap.put(base.toLowerCase(), bytes);
                     }
                 }
                 zis.closeEntry();

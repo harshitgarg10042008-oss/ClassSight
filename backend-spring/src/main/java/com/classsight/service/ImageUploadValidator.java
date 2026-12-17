@@ -4,7 +4,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 
 @Service
 public class ImageUploadValidator {
@@ -28,5 +30,31 @@ public class ImageUploadValidator {
         } catch (IOException ex) {
             throw new IllegalArgumentException("Upload could not be read as an image");
         }
+    }
+
+    /** Validate an image held in memory (e.g. extracted from a ZIP bundle). */
+    public void validateBytes(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            throw new IllegalArgumentException("An image file is required");
+        }
+        if (bytes.length > MAX_BYTES) {
+            throw new IllegalArgumentException("Image exceeds the 15 MB upload limit");
+        }
+        try {
+            if (ImageIO.read(new ByteArrayInputStream(bytes)) == null) {
+                throw new IllegalArgumentException("Upload is not a decodable image");
+            }
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Upload could not be read as an image");
+        }
+    }
+
+    /** Read at most maxBytes from a stream; fail when the payload is larger (ZIP-bomb guard). */
+    public static byte[] readAtMost(InputStream in, long maxBytes) throws IOException {
+        byte[] data = in.readNBytes((int) Math.min(Integer.MAX_VALUE - 8, maxBytes + 1));
+        if (data.length > maxBytes) {
+            throw new IllegalArgumentException("Archive entry exceeds the upload size limit");
+        }
+        return data;
     }
 }

@@ -86,6 +86,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/timetable/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
                 // Razorpay webhook: no session — authenticity is the HMAC signature.
                 .requestMatchers("/api/billing/webhook").permitAll()
+                // Role hardening: faculty/admin-only APIs (students, portals and /api/v1/external
+                // keep their own dedicated rules above).
+                .requestMatchers("/api/billing/**").hasAnyRole("INSTITUTION_ADMIN", "HOD")
+                .requestMatchers("/api/students/import/**", "/api/rooms", "/api/cameras", "/api/class-sections",
+                        "/api/capture-warnings/**", "/api/institution/**", "/api/classes/**",
+                        "/api/on-duty/**", "/api/attendance-records/**")
+                    .hasAnyRole("INSTITUTION_ADMIN", "HOD", "TEACHER")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

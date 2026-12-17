@@ -42,11 +42,18 @@ public class StudentImportService {
 
     // ── Parsing ─────────────────────────────────────────────────────────────
 
+    public static final long MAX_IMPORT_BYTES = 15L * 1024L * 1024L;
+
     /** Parse CSV or XLSX upload into normalized row maps. */
     public List<Map<String, String>> parse(MultipartFile file) throws Exception {
+        if (file == null || file.isEmpty()) throw new IllegalArgumentException("An import file is required");
+        if (file.getSize() > MAX_IMPORT_BYTES) throw new IllegalArgumentException("Import file exceeds the 15 MB upload limit");
         String name = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
         if (name.endsWith(".xlsx") || name.endsWith(".xlsm")) {
             return parseExcel(file.getInputStream());
+        }
+        if (!name.endsWith(".csv")) {
+            throw new IllegalArgumentException("Only .csv, .xlsx or .xlsm import files are allowed");
         }
         return parseCsv(new String(file.getBytes(), java.nio.charset.StandardCharsets.UTF_8));
     }

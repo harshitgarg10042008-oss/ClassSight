@@ -11,7 +11,7 @@ services:
     networks:
       - classsight-net
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       # This URL is used by the browser, so it must be reachable from Windows host
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8080}
@@ -32,8 +32,8 @@ services:
     networks:
       - classsight-net
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
@@ -67,8 +67,8 @@ services:
     networks:
       - classsight-net
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-classsight}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-classsight_rabbit_password}
@@ -86,7 +86,7 @@ services:
     networks:
       - classsight-net
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-classsight}
       POSTGRES_USER: ${POSTGRES_USER:-classsight}
@@ -107,7 +107,7 @@ services:
     networks:
       - classsight-net
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       QUALITY_BLUR_THRESHOLD: ${QUALITY_BLUR_THRESHOLD:-30.0}
       QUALITY_MIN_BRIGHTNESS: ${QUALITY_MIN_BRIGHTNESS:-35.0}
@@ -154,7 +154,7 @@ services:
       - classsight-net
     ports:
       # Web UI only; SMTP (1025) stays internal to classsight-net
-      - "8025:8025"
+      - "127.0.0.1:8025:8025"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8025/api/v1/info || exit 1"]
       interval: 10s
@@ -169,7 +169,7 @@ services:
     networks:
       - classsight-net
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: docker
       POSTGRES_HOST: postgres
@@ -231,7 +231,7 @@ services:
   # 14-day rotation, plus a MinIO bucket mirror. Not started by a plain
   # `docker compose up`.
   backup-postgres:
-    image: postgres:15-alpine
+    image: postgres:15
     profiles: ["backup"]
     networks:
       - classsight-net
@@ -246,20 +246,32 @@ services:
       PGDATABASE: ${POSTGRES_DB:-classsight}
       BACKUP_DIR: /backups
       BACKUP_RETENTION_DAYS: "14"
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
     volumes:
       - ${CLASSSIGHT_BACKUP_DIR:-C:/Users/vishe/OneDrive/Desktop/Goal/db-dumps/auto}:/backups
     entrypoint: ["/bin/sh", "-c"]
     command: >-
       "mkdir -p /backups &&
-       echo '[backup] pg_dump loop starting, target /backups' &&
+       echo '[backup] encrypted pg_dump loop starting, target /backups' &&
        while true; do
          ts=$$(date +%Y%m%d-%H%M%S);
-         if pg_dump -Fc -f /backups/classsight-$$ts.dump; then
-           echo \"[backup] wrote /backups/classsight-$$ts.dump\";
+         tmp=/backups/classsight-$$ts.dump;
+         out=/backups/classsight-$$ts.dump.enc;
+         if [ -z \"$$BACKUP_PASSPHRASE\" ]; then
+           echo '[backup] BACKUP_PASSPHRASE not set; refusing to write an unencrypted dump' >&2;
+         elif pg_dump -Fc -f \"$$tmp\"; then
+           if openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in \"$$tmp\" -out \"$$out\" -pass env:BACKUP_PASSPHRASE; then
+             rm -f \"$$tmp\";
+             echo \"[backup] wrote $$out\";
+           else
+             rm -f \"$$tmp\" \"$$out\";
+             echo '[backup] encryption FAILED' >&2;
+           fi;
          else
+           rm -f \"$$tmp\";
            echo '[backup] pg_dump FAILED' >&2;
          fi;
-         find /backups -name 'classsight-*.dump' -mtime +$${BACKUP_RETENTION_DAYS} -delete;
+         find /backups -name 'classsight-*.dump.enc' -mtime +$${BACKUP_RETENTION_DAYS} -delete;
          sleep 86400;
        done"
     restart: unless-stopped
