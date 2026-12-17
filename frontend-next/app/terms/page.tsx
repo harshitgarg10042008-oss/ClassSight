@@ -1,6 +1,7 @@
+import { publicMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 
-export const metadata = { title: 'Terms of use | ClassSight', description: 'Draft ClassSight terms of use.' };
+export const metadata = publicMetadata({ title: 'Terms of use', description: 'Draft ClassSight terms of use for institutional accounts.', path: '/terms' });
 
 export default function TermsPage() {
   return (

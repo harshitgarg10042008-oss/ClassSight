@@ -9,6 +9,7 @@ import {
   Accordion,
   Avatar,
   ProgressRing,
+  TextDecode,
 } from '@/components/ui';
 import {
   CameraIcon,
@@ -167,11 +168,12 @@ export default function HomePage() {
             <div className="cs-hero-copy">
               <span className="cs-eyebrow-glow">Faculty-First Classroom AI</span>
               <h1 className="cs-hero-title">
-                Attendance that keeps <span className="cs-gradient-text">faculty in control</span>.
+                <TextDecode text="Attendance that keeps" /> <span className="cs-gradient-text">faculty in control</span>.
               </h1>
               <p className="cs-hero-subtitle">
-                Classroom attendance from one photograph, with an accountable human-in-the-loop
-                review step before records reach the ERP. Never a black-box decision.
+                Classroom attendance from one photograph, with an{' '}
+                <mark className="cs-text-highlight">accountable human-in-the-loop review step</mark>{' '}
+                before records reach the ERP. Never a black-box decision.
               </p>
               <div className="cs-hero-ctas">
                 <Link href="/signup" className="button-glow-primary button-lg">
@@ -236,17 +238,17 @@ export default function HomePage() {
                   {/* Target Bounding Boxes */}
                   <div className="cs-face-box box-1">
                     <span className="cs-face-box-tag">Aarav P.</span>
-                    <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 96.2%</span>
+                    <span style={{ fontSize: '12px', opacity: 0.9 }}>AUTO 96.2%</span>
                   </div>
 
                   <div className="cs-face-box box-2">
                     <span className="cs-face-box-tag">Priya S.</span>
-                    <span style={{ fontSize: '9px', opacity: 0.85 }}>AUTO 94.5%</span>
+                    <span style={{ fontSize: '12px', opacity: 0.9 }}>AUTO 94.5%</span>
                   </div>
 
                   <div className="cs-face-box box-3">
                     <span className="cs-face-box-tag">Rohan G.</span>
-                    <span style={{ fontSize: '9px', opacity: 0.9 }}>REVIEW 81.0%</span>
+                    <span style={{ fontSize: '12px', opacity: 0.95 }}>REVIEW 81.0%</span>
                   </div>
 
                   <div className="cs-camera-hud">
@@ -494,7 +496,7 @@ export default function HomePage() {
                 <div className="cs-meter-track">
                   <div className="cs-meter-fill" style={{ width: '85.4%', background: 'var(--primary, #047857)' }} />
                 </div>
-                <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
                   Confidence vs. acceptance threshold
                 </span>
               </div>
@@ -548,14 +550,17 @@ export default function HomePage() {
             <div className="cs-feature-card">
               <div className="cs-feature-icon"><ReportsIcon size={20} /></div>
               <h3>Eligibility Calculator (D09)</h3>
-              <p>Answers the student question: "How many classes can I still miss before falling below the attendance cutoff?"</p>
+              <p>Answers the student question:</p>
+              <blockquote className="cs-quote" style={{ margin: '0 0 8px', color: 'var(--muted)', fontSize: '14px' }}>
+                “How many classes can I still miss before falling below the attendance cutoff?”
+              </blockquote>
               <div className="cs-feature-widget">
                 <span className="cs-sample-tag">Example</span>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
                   <span style={{ color: 'var(--muted)' }}>Current Status:</span>
                   <strong style={{ color: 'var(--primary, #047857)' }}>Buffer classes remaining</strong>
                 </div>
-                <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '4px' }}>
                   Live percentage vs. your institution's cutoff
                 </span>
               </div>
@@ -570,7 +575,7 @@ export default function HomePage() {
                 <span style={{ color: 'var(--tier-review)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <WarningIcon size={14} /> Students approaching cutoff
                 </span>
-                <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
                   Configurable guardian notifications
                 </span>
               </div>
@@ -585,7 +590,7 @@ export default function HomePage() {
                 <span style={{ color: 'var(--primary, #047857)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <LockIcon size={14} /> Guardian consent status tracked
                 </span>
-                <span style={{ fontSize: '10px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--muted)', display: 'block', marginTop: '2px' }}>
                   Withdrawal and minor flags recorded
                 </span>
               </div>
@@ -598,10 +603,10 @@ export default function HomePage() {
               <p>Transparent summary showing each student what biometric data is held, since when, and one-click erasure workflows.</p>
               <div className="cs-feature-widget">
                 <span style={{ color: 'var(--muted)', display: 'block' }}>Template Vector:</span>
-                <span style={{ fontSize: '10px', color: 'var(--accent)', fontFamily: 'monospace' }}>
+                <span className="cs-mono" style={{ fontSize: '12px', color: 'var(--accent)' }}>
                   [0.128, -0.452, 0.901...]
                 </span>
-                <span style={{ fontSize: '10px', color: 'var(--tier-absent)', display: 'block', marginTop: '2px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--tier-absent)', display: 'block', marginTop: '2px' }}>
                   1-Click Right to Erasure Supported
                 </span>
               </div>

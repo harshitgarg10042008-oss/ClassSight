@@ -38,7 +38,7 @@ export default function StudentPage() {
                 <div className={`status-pill ${t.status === 'CONDUCTED' ? 'status-green' : 'status-amber'}`}>
                   {t.status}
                 </div>
-                <div style={{ fontSize: 11, marginTop: 4 }}>{t.date} · {t.startTime}-{t.endTime}</div>
+                <div style={{ fontSize: 12, marginTop: 4 }}>{t.date} · {t.startTime}-{t.endTime}</div>
               </div>
             ))}
           </div>

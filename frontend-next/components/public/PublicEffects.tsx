@@ -67,7 +67,9 @@ export function PublicEffects() {
     );
     document.querySelectorAll('[data-reveal], .cs-landing-section').forEach((el) => io.observe(el));
 
-    // Spotlight + card tilt + magnetic primary buttons via CSS vars only
+    // Spotlight + Liquid tilt (one public hero card only) + Magnetic primary CTA (desktop pointer only)
+    const isFinePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
+
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       const main = document.querySelector('.cs-landing-main') as HTMLElement | null;
@@ -77,36 +79,36 @@ export function PublicEffects() {
         main.style.setProperty('--spot-y', `${Math.round(e.clientY - mr.top)}px`);
       }
 
-      const target = (e.target as HTMLElement | null)?.closest(
-        '.cs-hero-mockup, .cs-feature-card, .cs-comparison-card, .cs-step-card, .cs-plan-card'
-      ) as HTMLElement | null;
-      if (target) {
-        const r = target.getBoundingClientRect();
+      // Effect 10: Liquid tilt on the single public hero card (.cs-hero-mockup) only
+      const heroCard = (e.target as HTMLElement | null)?.closest('.cs-hero-mockup') as HTMLElement | null;
+      if (heroCard) {
+        const r = heroCard.getBoundingClientRect();
         const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
         const ny = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
-        target.style.setProperty('--tilt-rx', `${(-ny * 4).toFixed(2)}deg`);
-        target.style.setProperty('--tilt-ry', `${(nx * 5).toFixed(2)}deg`);
-        target.style.setProperty('--glare-x', `${Math.round((nx + 0.5) * 100)}%`);
-        target.style.setProperty('--glare-y', `${Math.round((ny + 0.5) * 100)}%`);
+        heroCard.style.setProperty('--tilt-rx', `${(-ny * 4.5).toFixed(2)}deg`);
+        heroCard.style.setProperty('--tilt-ry', `${(nx * 5.5).toFixed(2)}deg`);
+        heroCard.style.setProperty('--glare-x', `${Math.round((nx + 0.5) * 100)}%`);
+        heroCard.style.setProperty('--glare-y', `${Math.round((ny + 0.5) * 100)}%`);
       }
 
-      const mag = (e.target as HTMLElement | null)?.closest('.button-glow-primary') as HTMLElement | null;
-      if (mag) {
-        const r = mag.getBoundingClientRect();
-        const dx = ((e.clientX - (r.left + r.width / 2)) / Math.max(1, r.width)) * 6;
-        const dy = ((e.clientY - (r.top + r.height / 2)) / Math.max(1, r.height)) * 4;
-        mag.style.setProperty('--mag-x', `${dx.toFixed(1)}px`);
-        mag.style.setProperty('--mag-y', `${dy.toFixed(1)}px`);
+      // Effect 3: Magnetic button on public home primary CTA, desktop fine pointer only
+      if (isFinePointer) {
+        const mag = (e.target as HTMLElement | null)?.closest('.button-glow-primary') as HTMLElement | null;
+        if (mag) {
+          const r = mag.getBoundingClientRect();
+          const dx = ((e.clientX - (r.left + r.width / 2)) / Math.max(1, r.width)) * 8;
+          const dy = ((e.clientY - (r.top + r.height / 2)) / Math.max(1, r.height)) * 5;
+          mag.style.setProperty('--mag-x', `${dx.toFixed(1)}px`);
+          mag.style.setProperty('--mag-y', `${dy.toFixed(1)}px`);
+        }
       }
     };
 
     const onPointerOut = (e: PointerEvent) => {
-      const target = (e.target as HTMLElement | null)?.closest(
-        '.cs-hero-mockup, .cs-feature-card, .cs-comparison-card, .cs-step-card, .cs-plan-card'
-      ) as HTMLElement | null;
-      if (target && !target.contains(e.relatedTarget as Node | null)) {
-        target.style.removeProperty('--tilt-rx');
-        target.style.removeProperty('--tilt-ry');
+      const heroCard = (e.target as HTMLElement | null)?.closest('.cs-hero-mockup') as HTMLElement | null;
+      if (heroCard && !heroCard.contains(e.relatedTarget as Node | null)) {
+        heroCard.style.removeProperty('--tilt-rx');
+        heroCard.style.removeProperty('--tilt-ry');
       }
       const mag = (e.target as HTMLElement | null)?.closest('.button-glow-primary') as HTMLElement | null;
       if (mag && !mag.contains(e.relatedTarget as Node | null)) {

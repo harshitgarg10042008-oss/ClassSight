@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
+import { SignOutIcon } from '@/components/ui/Icons';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 
@@ -27,7 +28,9 @@ export default function LogoutPage() {
       }}
     >
       <div style={{ textAlign: 'center', padding: '24px 0' }}>
-        <div style={{ fontSize: '40px', marginBottom: '16px' }}>👋</div>
+        <div style={{ color: 'var(--lagoon-600)', marginBottom: '16px', display: 'inline-flex' }}>
+          <SignOutIcon size={36} />
+        </div>
         <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '24px', lineHeight: '1.6' }}>
           {t('loPurged')}
         </p>

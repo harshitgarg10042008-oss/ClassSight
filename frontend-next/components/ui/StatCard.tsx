@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { NumberOdometer } from './MotionPrimitives';
 
 export interface StatCardProps {
   title: string;
@@ -45,7 +46,9 @@ export function StatCard({
         {icon && <span className="cs-stat-icon">{icon}</span>}
       </div>
       <div className="cs-stat-body">
-        <span className="cs-stat-value tabular-nums">{value}</span>
+        <span className="cs-stat-value tabular-nums">
+          {typeof value === 'number' ? <NumberOdometer value={value} /> : value}
+        </span>
         {sparklinePath && (
           <div className="cs-stat-sparkline" aria-hidden="true">
             <svg viewBox="0 0 100 28" preserveAspectRatio="none">

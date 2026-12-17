@@ -132,7 +132,7 @@ export default function DisputesPage() {
                 Uphold Absence (Reject)
               </button>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 8 }}>
               Resolutions are logged with timestamp and username in compliance audit registers.
             </div>
           </div>

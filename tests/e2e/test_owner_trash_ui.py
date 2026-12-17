@@ -48,10 +48,18 @@ def test_owner_delete_modal_trash_undo_and_purge_ui():
             export_btn.wait_for(state="visible", timeout=15000)
             assert export_btn.is_visible()
 
-            # Confirm typed name + owner password -> Move to Trash
+            # Confirm typed name + owner password -> Hold-to-confirm Move to Trash
             modal.locator("#oc-delete-confirm").fill(fx["institution"])
             modal.locator("#oc-delete-password").fill(owner_pwd)
-            modal.get_by_role("button", name="Move to Trash").click()
+            move_btn = modal.get_by_role("button", name="Move to Trash")
+            move_btn.click()
+            assert modal.is_visible(), "Quick tap should not trigger hold-to-confirm delete"
+            box = move_btn.bounding_box()
+            assert box is not None
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(850)
+            page.mouse.up()
             modal.wait_for(state="hidden", timeout=15000)
 
             # Institution disappears from list
@@ -75,7 +83,13 @@ def test_owner_delete_modal_trash_undo_and_purge_ui():
             modal.locator("#oc-delete-confirm").wait_for(state="visible", timeout=15000)
             modal.locator("#oc-delete-confirm").fill(fx["institution"])
             modal.locator("#oc-delete-password").fill(owner_pwd)
-            modal.get_by_role("button", name="Move to Trash").click()
+            move_btn2 = modal.get_by_role("button", name="Move to Trash")
+            box2 = move_btn2.bounding_box()
+            assert box2 is not None
+            page.mouse.move(box2["x"] + box2["width"] / 2, box2["y"] + box2["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(850)
+            page.mouse.up()
             modal.wait_for(state="hidden", timeout=15000)
 
             # Purge now from Trash
@@ -86,7 +100,13 @@ def test_owner_delete_modal_trash_undo_and_purge_ui():
             trash_row2.get_by_role("button", name="Delete permanently").click()
             purge_modal = page.locator(".oc-modal")
             purge_modal.locator("input[type='password']").fill(owner_pwd)
-            purge_modal.get_by_role("button", name="Delete permanently").click()
+            purge_btn = purge_modal.get_by_role("button", name="Delete permanently")
+            pbox = purge_btn.bounding_box()
+            assert pbox is not None
+            page.mouse.move(pbox["x"] + pbox["width"] / 2, pbox["y"] + pbox["height"] / 2)
+            page.mouse.down()
+            page.wait_for_timeout(850)
+            page.mouse.up()
             purge_modal.wait_for(state="hidden", timeout=15000)
 
             assert not console_errors, f"Console errors: {console_errors}"

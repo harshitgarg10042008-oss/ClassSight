@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { PublicInfoPage } from '@/components/PublicInfoPage';
 import { featureRegistry } from '@/config/features';
+import { publicMetadata } from '@/lib/metadata';
 
 function findFeature(slug: string) {
   return featureRegistry.find((entry) => entry.id.toLowerCase() === slug.toLowerCase() || entry.name.toLowerCase().replaceAll(' ', '-') === slug.toLowerCase());
@@ -9,10 +10,11 @@ function findFeature(slug: string) {
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const feature = findFeature(params.slug);
-  return {
-    title: feature ? `${feature.id} ${feature.name} | ClassSight` : 'Feature detail | ClassSight',
+  return publicMetadata({
+    title: feature ? `${feature.id} ${feature.name}` : 'Feature detail',
     description: feature ? `${feature.name} — ${feature.module}.` : 'ClassSight feature detail.',
-  };
+    path: `/features/${params.slug}`,
+  });
 }
 
 export default function FeatureDetailPage({ params }: { params: { slug: string } }) {

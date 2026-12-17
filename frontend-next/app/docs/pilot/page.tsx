@@ -1,9 +1,8 @@
+import { publicMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { PublicInfoPage } from '@/components/PublicInfoPage';
 
-export const metadata = {
-  title: 'Pilot Guide | ClassSight',
-};
+export const metadata = publicMetadata({ title: 'Pilot guide', description: 'Step-by-step pilot setup guide for institutions evaluating ClassSight.', path: '/docs/pilot' });
 
 export default function PilotDocsPage() {
   return (

@@ -1,6 +1,4 @@
+import { publicMetadata } from '@/lib/metadata';
 export { default } from '../security/page';
 
-export const metadata = {
-  title: 'Trust centre | ClassSight',
-  description: 'Security and privacy posture for the ClassSight preview, with explicit current boundaries.',
-};
+export const metadata = publicMetadata({ title: 'Trust center', description: 'ClassSight trust, consent, security, and honest engineering boundaries.', path: '/trust' });

@@ -1,6 +1,7 @@
+import { publicMetadata } from '@/lib/metadata';
 import { PublicInfoPage } from '@/components/PublicInfoPage';
 
-export const metadata = { title: 'Security | ClassSight', description: 'Transparent security, biometric storage, and accountability boundaries.' };
+export const metadata = publicMetadata({ title: 'Security', description: 'Transparent security posture: AES-256-GCM embedding encryption, RBAC, and audit logging.', path: '/security' });
 
 export default function SecurityPage() {
   return (

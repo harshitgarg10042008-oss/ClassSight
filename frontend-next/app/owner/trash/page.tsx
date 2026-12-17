@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { CloseIcon, DownloadIcon } from '@/components/ui/Icons';
+import { HoldToConfirmButton } from '@/components/ui/MotionPrimitives';
 import { LastUpdatedBar, OwnerError, OwnerLoading, fmtDateTime, notifyOwnerToast } from '@/components/owner/ownerUi';
 import { downloadInstitutionExport } from '@/components/owner/OwnerDeleteModal';
 
@@ -33,6 +34,7 @@ export default function OwnerTrashPage() {
   const [code, setCode] = useState('');
   const [purgeErr, setPurgeErr] = useState('');
   const [purging, setPurging] = useState(false);
+  const [collapsingId, setCollapsingId] = useState<number | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -56,14 +58,17 @@ export default function OwnerTrashPage() {
         await api.ownerTrashUndo(row.id);
       }
       notifyOwnerToast(t('ocRestoredToast'));
-      load();
+      setCollapsingId(row.id);
+      window.setTimeout(() => {
+        setCollapsingId(null);
+        load();
+      }, 200);
     } catch (e) {
       notifyOwnerToast(e instanceof Error ? e.message : 'Undo failed', 'error');
     }
   }
 
-  async function handlePurgeSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function executePurge() {
     if (!purgeTarget) return;
     setPurgeErr('');
     const pwd = authMode === 'password' ? password : '';
@@ -74,17 +79,27 @@ export default function OwnerTrashPage() {
     }
     setPurging(true);
     try {
-      const res = await api.ownerTrashPurge(purgeTarget.id, pwd || undefined, totp || undefined);
+      const targetId = purgeTarget.id;
+      const res = await api.ownerTrashPurge(targetId, pwd || undefined, totp || undefined);
       notifyOwnerToast(t('ocPurgedToast', { objects: res.objectsRemoved ?? 0 }));
       setPurgeTarget(null);
       setPassword('');
       setCode('');
-      load();
+      setCollapsingId(targetId);
+      window.setTimeout(() => {
+        setCollapsingId(null);
+        load();
+      }, 200);
     } catch (err) {
       setPurgeErr(err instanceof Error ? err.message : 'Purge failed');
     } finally {
       setPurging(false);
     }
+  }
+
+  async function handlePurgeSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await executePurge();
   }
 
   function formatCounts(counts: Record<string, unknown> | undefined) {
@@ -146,7 +161,7 @@ export default function OwnerTrashPage() {
               </thead>
               <tbody>
                 {items.map((row) => (
-                  <tr key={row.id}>
+                  <tr key={row.id} className={collapsingId === row.id ? 'cs-delete-collapsing' : undefined}>
                     <td><span className="oc-chip">{row.entityType}</span></td>
                     <td><strong>{row.displayName || `#${row.entityId}`}</strong></td>
                     <td className="oc-muted">{formatCounts(row.counts)}</td>
@@ -250,7 +265,14 @@ export default function OwnerTrashPage() {
             {purgeErr && <div className="oc-banner oc-banner-error" role="alert" style={{ margin: 0 }}>{purgeErr}</div>}
             <div className="oc-modal-actions">
               <button type="button" className="oc-btn" onClick={() => setPurgeTarget(null)}>{t('cpVerbClose')}</button>
-              <button type="submit" className="oc-btn oc-btn-danger" disabled={purging}>{t('ocPurgeNowBtn')}</button>
+              <HoldToConfirmButton
+                variant="danger"
+                holdHint={t('holdToConfirm')}
+                disabled={purging}
+                onConfirm={executePurge}
+              >
+                {t('ocPurgeNowBtn')}
+              </HoldToConfirmButton>
             </div>
           </form>
         </div>

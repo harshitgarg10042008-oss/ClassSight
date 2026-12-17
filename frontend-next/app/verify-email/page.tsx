@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
+import { CheckmarkDraw } from '@/components/ui/MotionPrimitives';
+import { MailIcon } from '@/components/ui/Icons';
 import { api } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
 import { useI18n } from '@/lib/i18n';
@@ -72,7 +74,9 @@ function VerifyEmailContent() {
 
         {state === 'verified' && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '32px', marginBottom: '12px' }}>✅</div>
+            <div style={{ color: 'var(--lagoon-600)', marginBottom: '12px', display: 'inline-flex' }}>
+              <CheckmarkDraw size={36} />
+            </div>
             <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('veVerified')}</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
               {t('veVerifiedBody')}
@@ -101,7 +105,9 @@ function VerifyEmailContent() {
 
             {resendDone ? (
               <div style={{ textAlign: 'center', padding: '16px 0' }}>
-                <div style={{ fontSize: '32px', marginBottom: '12px' }}>✉️</div>
+                <div style={{ color: 'var(--lagoon-600)', marginBottom: '12px', display: 'inline-flex' }}>
+                  <MailIcon size={32} />
+                </div>
                 <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>{t('signupCheckEmail')}</h2>
                 <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
                   {t('veResendSent')}

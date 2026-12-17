@@ -114,7 +114,7 @@ export default function PricingPage() {
                       color: 'white',
                       padding: '2px 12px',
                       borderRadius: '999px',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       letterSpacing: '0.05em',
                     }}
@@ -131,21 +131,21 @@ export default function PricingPage() {
                     {`From ${inr(fromPrice)}`}
                   </span>
                   <span style={{ fontSize: '13px', fontWeight: '600' }}>/month</span>
-                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                     up to {firstBand.bandStudents.toLocaleString('en-IN')} students · custom quote above 50,000
                   </span>
                   {!quote.customQuote && months > 1 && (
-                    <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       {months} months: {inr(quote.totalRupees)} total ({inr(quote.monthlyEquivalentRupees)}/mo)
                     </span>
                   )}
                 </div>
 
                 <div style={{ flex: 1, marginBottom: '12px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {tier.base ? `Everything in ${tier.base}, plus:` : 'Includes:'}
                   </span>
-                  <ul style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', fontSize: '11.5px' }}>
+                  <ul style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', fontSize: '12px' }}>
                     {tier.extras.map((feature) => (
                       <li key={feature} style={{ display: 'flex', gap: '4px' }}>
                         <span aria-hidden="true" style={{ color: 'var(--lagoon-600, #047857)', fontWeight: '700' }}>✓</span>
@@ -300,11 +300,11 @@ export default function PricingPage() {
                   >
                     <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{name}</div>
                     <div style={{ fontSize: '20px', fontWeight: '800', marginTop: '4px' }}>{inr(q.totalRupees)}</div>
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                       {inr(q.monthlyEquivalentRupees)}/mo · {inr(Math.round(q.monthlyEquivalentRupees / activeStudents))}/student/mo
                     </div>
                     {q.savingsRupees > 0 && (
-                      <div style={{ fontSize: '11.5px', color: 'var(--lagoon-600, #047857)', fontWeight: '600' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--lagoon-600, #047857)', fontWeight: '600' }}>
                         You save {inr(q.savingsRupees)} vs monthly
                       </div>
                     )}

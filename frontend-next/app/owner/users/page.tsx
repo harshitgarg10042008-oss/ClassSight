@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { LastUpdatedBar, OwnerError, OwnerLoading, Pager, fmtDate } from '@/components/owner/ownerUi';
+import { ExpandableSearch } from '@/components/ui/MotionPrimitives';
 import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 
 type OwnerUserRow = {
@@ -112,7 +113,7 @@ export default function OwnerUsersPage() {
       </div>
 
       <form className="oc-filters" onSubmit={onSearch}>
-        <input className="oc-input" placeholder={t('ocSearchPh')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('ocSearchAria')} />
+        <ExpandableSearch value={q} onChange={setQ} placeholder={t('ocSearchPh')} ariaLabel={t('ocSearchAria')} />
         <button type="submit" className="oc-btn oc-btn-primary">{t('ocFilter')}</button>
       </form>
 

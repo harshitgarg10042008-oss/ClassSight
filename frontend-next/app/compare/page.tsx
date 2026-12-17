@@ -1,10 +1,8 @@
+import { publicMetadata } from '@/lib/metadata';
 import type { Metadata } from 'next';
 import { PublicInfoPage } from '@/components/PublicInfoPage';
 
-export const metadata: Metadata = {
-  title: 'Compare | ClassSight',
-  description: 'How ClassSight compares with manual roll call, RFID cards and fingerprint machines — including where ClassSight is weaker.',
-};
+export const metadata = publicMetadata({ title: 'Compare', description: 'How ClassSight compares with manual roll call, RFID cards and fingerprint machines — including where ClassSight is weaker.', path: '/compare' });
 
 const rows: [string, string, string, string, string][] = [
   ['Time per lecture', 'Teacher marks a register by hand (~minutes of lecture time)', 'Tap or swipe each student at a reader', 'Each student presses a finger on a reader', 'One photo plus a short teacher review'],

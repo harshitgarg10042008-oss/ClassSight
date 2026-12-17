@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useOwnerData, OwnerError, OwnerLoading, OwnerEmptyState, LastUpdatedBar, OwnerTableTools, Pager, fmtDate, type Page } from '@/components/owner/ownerUi';
+import { ExpandableSearch } from '@/components/ui/MotionPrimitives';
 import { OwnerDeleteModal, type DeleteTarget } from '@/components/owner/OwnerDeleteModal';
 import { useI18n, translations } from '@/lib/i18n';
 
@@ -116,7 +117,7 @@ function InstitutionsContent() {
       </header>
 
       <form className="oc-filters" onSubmit={apply}>
-        <input className="oc-input" placeholder={t('ocSearchPh')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('ocSearchAria')} />
+        <ExpandableSearch value={q} onChange={setQ} placeholder={t('ocSearchPh')} ariaLabel={t('ocSearchAria')} />
         <select className="oc-input" value={plan} onChange={(e) => setPlan(e.target.value)} aria-label={t('ocThPlan')}>
           <option value="">{t('ocAllPlans')}</option>
           <option value="essential">Essential</option>

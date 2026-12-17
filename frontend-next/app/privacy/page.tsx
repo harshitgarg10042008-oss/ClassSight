@@ -1,6 +1,7 @@
+import { publicMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 
-export const metadata = { title: 'Privacy notice | ClassSight', description: 'Draft ClassSight privacy notice.' };
+export const metadata = publicMetadata({ title: 'Privacy notice', description: 'Draft ClassSight privacy notice covering classroom photos and encrypted face embeddings.', path: '/privacy' });
 
 export default function PrivacyPage() {
   return (

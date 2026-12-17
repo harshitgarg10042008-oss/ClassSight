@@ -6,6 +6,7 @@ import { PageLayout } from '@/components/PageLayout';
 import { RouteState } from '@/components/RouteState';
 import { api, type AnalyticsAssignment, type Assignment } from '@/lib/api';
 import { ReportsIcon, DownloadIcon } from '@/components/ui/Icons';
+import { NumberOdometer } from '@/components/ui/MotionPrimitives';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV === 'development' ? 'http://localhost:8080' : '');
 const THRESHOLD = 0.75;
@@ -137,19 +138,19 @@ export default function ReportsPage() {
       <RouteState loading={loading} error={error} empty={!loading && rows.length === 0} emptyMessage="No finalized sessions yet. Reports appear after attendance sessions are finalized.">
         <div className="stats-grid" style={{ marginBottom: 24 }}>
           <div className="stat-card red">
-            <div className="stat-value">{defaulters.length}</div>
+            <div className="stat-value"><NumberOdometer value={defaulters.length} /></div>
             <div className="stat-label">Students Below 75% Threshold</div>
           </div>
           <div className="stat-card blue">
-            <div className="stat-value">{totals.conducted}</div>
+            <div className="stat-value"><NumberOdometer value={totals.conducted} /></div>
             <div className="stat-label">Sessions Conducted</div>
           </div>
           <div className="stat-card green">
-            <div className="stat-value">{totals.finalized}</div>
+            <div className="stat-value"><NumberOdometer value={totals.finalized} /></div>
             <div className="stat-label">Sessions Finalised</div>
           </div>
           <div className="stat-card purple">
-            <div className="stat-value">{totals.students}</div>
+            <div className="stat-value"><NumberOdometer value={totals.students} /></div>
             <div className="stat-label">Tracked Students</div>
           </div>
         </div>

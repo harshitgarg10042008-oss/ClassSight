@@ -5,6 +5,7 @@ import { SkipLink } from '@/components/SkipLink';
 import { site } from '@/config/site';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://classsight.internal'),
   title: `${site.name} | ${site.tagline}`,
   description: 'Capture, review, and finalize classroom attendance with a faculty review step.',
   manifest: '/site.webmanifest',

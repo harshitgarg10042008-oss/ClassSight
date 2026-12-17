@@ -863,6 +863,12 @@ export const translations = {
     ocActionAddCost: 'Action: Add cost',
     ocActionClearLogs: 'Action: Clear logs',
     authSheetTotals: 'Present: {p} · Absent: {a} · Late: {l}',
+    ocExpiringSoon: 'Expiring soon',
+    holdToConfirm: 'Hold to confirm',
+    swipePresentHint: 'Present',
+    swipeAbsentHint: 'Absent',
+    tapPileHint: 'Tap card to cycle',
+    clearSearchLabel: 'Clear search',
   },
   hi: {
     // Navigation
@@ -1721,6 +1727,12 @@ export const translations = {
     ocActionAddCost: 'क्रिया: लागत जोड़ें',
     ocActionClearLogs: 'क्रिया: लॉग साफ़ करें',
     authSheetTotals: 'उपस्थित: {p} · अनुपस्थित: {a} · विलंब: {l}',
+    ocExpiringSoon: 'जल्द समाप्त',
+    holdToConfirm: 'पुष्टि करने के लिए दबाए रखें',
+    swipePresentHint: 'उपस्थित',
+    swipeAbsentHint: 'अनुपस्थित',
+    tapPileHint: 'कार्ड बदलने के लिए टैप करें',
+    clearSearchLabel: 'खोज साफ़ करें',
   },
 };
 

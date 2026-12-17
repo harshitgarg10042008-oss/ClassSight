@@ -76,6 +76,7 @@ export function OwnerProfitPanel() {
   const [feePct, setFeePct] = useState('2');
   const [feeGst, setFeeGst] = useState('18');
   const [busy, setBusy] = useState(false);
+  const [collapsingId, setCollapsingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Cost form state
@@ -172,7 +173,11 @@ export function OwnerProfitPanel() {
       await api.ownerProfitDeleteCost(id);
       notifyOwnerToast(t('pfCostDeleted'));
       if (editingId === id) resetCostForm();
-      await load();
+      setCollapsingId(id);
+      window.setTimeout(() => {
+        setCollapsingId(null);
+        void load();
+      }, 200);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('pfSaveFailed'));
     } finally {
@@ -403,7 +408,7 @@ export function OwnerProfitPanel() {
               </thead>
               <tbody>
                 {costs.map((c) => (
-                  <tr key={c.id}>
+                  <tr key={c.id} className={collapsingId === c.id ? 'cs-delete-collapsing' : undefined}>
                     <td>
                       <strong>{c.name}</strong>
                       {c.example && <span className="oc-chip oc-chip-warn" style={{ marginLeft: 8 }}>{t('pfExampleBadge')}</span>}

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { CloseIcon, DownloadIcon } from '@/components/ui/Icons';
+import { HoldToConfirmButton, ProgressButton } from '@/components/ui/MotionPrimitives';
 import { notifyOwnerToast } from '@/components/owner/ownerUi';
 
 export type DeleteEntityType = 'INSTITUTION' | 'USER' | 'STUDENT' | 'ATTENDANCE' | 'PILOT' | 'PAYMENT';
@@ -93,8 +94,7 @@ export function OwnerDeleteModal({
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function executeSoftDelete() {
     if (!target || !preview) return;
     setErr('');
     if (confirmName.trim() !== expectedConfirm) {
@@ -141,6 +141,11 @@ export function OwnerDeleteModal({
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await executeSoftDelete();
+  }
+
   return (
     <div className="oc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="oc-delete-modal-title" onClick={onClose}>
       <form className="oc-modal" onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()}>
@@ -173,10 +178,16 @@ export function OwnerDeleteModal({
 
             {isSingleInstitution && (
               <div>
-                <button type="button" className="oc-btn oc-btn-sm" onClick={handleExport} disabled={exporting}>
+                <ProgressButton
+                  type="button"
+                  className="oc-btn oc-btn-sm"
+                  onClick={handleExport}
+                  busy={exporting}
+                  busyLabel={t('ocExportDataFirst')}
+                >
                   <DownloadIcon size={14} />
                   <span>{t('ocExportDataFirst')}</span>
-                </button>
+                </ProgressButton>
               </div>
             )}
 
@@ -241,13 +252,14 @@ export function OwnerDeleteModal({
 
         <div className="oc-modal-actions">
           <button type="button" className="oc-btn" onClick={onClose}>{t('cpVerbClose')}</button>
-          <button
-            type="submit"
-            className="oc-btn oc-btn-danger"
+          <HoldToConfirmButton
+            variant="danger"
+            holdHint={t('holdToConfirm')}
             disabled={submitting || !preview || !!previewErr}
+            onConfirm={executeSoftDelete}
           >
             {t('ocMoveToTrashBtn')}
-          </button>
+          </HoldToConfirmButton>
         </div>
       </form>
     </div>

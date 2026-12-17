@@ -1,6 +1,7 @@
+import { publicMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 
-export const metadata = { title: 'Data deletion | ClassSight', description: 'How to request deletion of ClassSight data.' };
+export const metadata = publicMetadata({ title: 'Data deletion', description: 'How to request deletion of student biometric templates and account data in ClassSight.', path: '/data-deletion' });
 
 export default function DataDeletionPage() {
   return (

@@ -5,6 +5,7 @@ import { PageLayout } from '@/components/PageLayout';
 import { api, type Room, type Camera, type Assignment, type Review, type TimetablePeriod } from '@/lib/api';
 import { resizeCapture } from '@/lib/image';
 import CameraCapture from '@/components/CameraCapture';
+import { CheckmarkDraw, ProgressButton } from '@/components/ui/MotionPrimitives';
 
 export default function TeacherPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -263,9 +264,9 @@ export default function TeacherPage() {
               </div>
             )}
             <div style={{ marginTop: 20 }}>
-              <button className="btn-lg" onClick={capture} disabled={!photo || busy}>
-                {busy ? <><span className="spinner" />Processing…</> : 'Submit & Recognize →'}
-              </button>
+              <ProgressButton className="btn-lg" onClick={capture} busy={busy} busyLabel="Processing…" disabled={!photo}>
+                Submit &amp; Recognize →
+              </ProgressButton>
             </div>
           </div>
         )}
@@ -341,7 +342,7 @@ export default function TeacherPage() {
                       {review.timings && <p className="hint">Pipeline: {Object.entries(review.timings).map(([key, value]) => `${key} ${Number(value).toFixed(1)}ms`).join(' · ')}</p>}
                     </div>
                   )}
-                  {r.confidenceScore && <div style={{ fontSize: 11, marginTop: 4 }}>Conf: {(r.confidenceScore * 100).toFixed(1)}%</div>}
+                  {r.confidenceScore && <div style={{ fontSize: 12, marginTop: 4 }}>Conf: {(r.confidenceScore * 100).toFixed(1)}%</div>}
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                     <button
                       className={decisions[r.studentId] === 'PRESENT' ? 'btn-sm' : 'btn-sm btn-secondary'}
@@ -361,11 +362,11 @@ export default function TeacherPage() {
             </div>
             {review.status==='REVIEW_REQUIRED'&&<div style={{ marginTop: 20 }}>
               {(review.unknownDetections||0)>0&&<label style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><input type="checkbox" checked={ackUnknown} onChange={event=>setAckUnknown(event.target.checked)}/><span>I reviewed unknown detections; unassigned faces are intentionally ignored.</span></label>}
-              <button className="btn-lg" onClick={finalize} disabled={busy||review.records.some(record=>!decisions[record.studentId])||((review.unknownDetections||0)>0&&!ackUnknown)}>
-                {busy ? <><span className="spinner" />Finalizing…</> : 'Finalize Attendance'}
-              </button>
+              <ProgressButton className="btn-lg" onClick={finalize} busy={busy} busyLabel="Finalizing…" disabled={review.records.some(record=>!decisions[record.studentId])||((review.unknownDetections||0)>0&&!ackUnknown)}>
+                Finalize Attendance
+              </ProgressButton>
             </div>}
-            {review.status==='FINALIZED'&&<div className="alert alert-success" style={{marginTop:20}}>Attendance finalized after faculty review{review.finalizedBy?` by user ${review.finalizedBy}`:''}. ERP integration remains a local stub.</div>}
+            {review.status==='FINALIZED'&&<div className="alert alert-success" style={{marginTop:20,display:'flex',alignItems:'center',gap:8}}><CheckmarkDraw size={18}/><span>Attendance finalized after faculty review{review.finalizedBy?` by user ${review.finalizedBy}`:''}. ERP integration remains a local stub.</span></div>}
           </div>
         )}
       </div>

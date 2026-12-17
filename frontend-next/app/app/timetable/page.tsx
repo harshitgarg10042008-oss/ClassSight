@@ -129,7 +129,7 @@ export default function TimetablePage() {
                         <td key={day} style={{ padding: 6, verticalAlign: 'top' }}>
                           {cell.length === 0 ? (
                             <div style={{ minHeight: 70, borderRadius: 8, border: '1px dashed var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Free</span>
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Free</span>
                             </div>
                           ) : (
                             cell.map((slot) => (
@@ -146,14 +146,14 @@ export default function TimetablePage() {
                                 <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)' }}>
                                   {slot.subjectCode ?? '—'}
                                 </div>
-                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                                <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                                   {slot.subjectName ?? ''}
                                 </div>
-                                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--lagoon-600)', marginTop: 4 }}>
+                                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--lagoon-600)', marginTop: 4 }}>
                                   {slot.sectionName ?? '—'} &bull; {slot.roomName ?? '—'}
                                 </div>
                                 {slot.teacherUsername && (
-                                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                                     {slot.teacherName ?? slot.teacherUsername}
                                   </div>
                                 )}

@@ -38,7 +38,7 @@ export default function HodPage() {
                   <div className={`status-pill ${d.status === 'APPROVED' ? 'status-green' : d.status === 'REJECTED' ? 'status-red' : 'status-amber'}`}>
                     {d.status}
                   </div>
-                  <div style={{ fontSize: 11, marginTop: 4 }}>{d.reason}</div>
+                  <div style={{ fontSize: 12, marginTop: 4 }}>{d.reason}</div>
                 </div>
               ))}
             </div>

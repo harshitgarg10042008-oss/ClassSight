@@ -132,7 +132,7 @@ export default function NotificationsCentrePage() {
                     <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.4 }}>
                       {n.description}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-slate)', marginTop: 6 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-slate)', marginTop: 6 }}>
                       {n.timestamp} &bull; Category: {n.type.toUpperCase()}
                     </div>
                   </div>

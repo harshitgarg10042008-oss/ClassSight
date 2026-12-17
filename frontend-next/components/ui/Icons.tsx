@@ -366,6 +366,15 @@ export function ClockIcon({ size = 18, className = '', ...props }: IconProps) {
   );
 }
 
+export function MailIcon({ size = 18, className = '', ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true" {...props}>
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <polyline points="22 6 12 13 2 6" />
+    </svg>
+  );
+}
+
 export interface IllustrationProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
   className?: string;

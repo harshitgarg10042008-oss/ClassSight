@@ -63,7 +63,12 @@ export default function OwnerPilotsPage() {
                     <td><strong>{p.institutionName}</strong><br /><span className="oc-muted">{p.slug}</span></td>
                     <td>{p.planKey}</td>
                     <td>{fmtDate(p.startedAt)}</td>
-                    <td><span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : 'oc-chip-ok'}`}>{t(p.daysLeft === 1 ? 'ocDayCount' : 'ocDaysCount', { count: p.daysLeft })}</span></td>
+                    <td>
+                      <span className={`oc-chip ${p.daysLeft <= 3 ? 'oc-chip-warn' : 'oc-chip-ok'}`}>
+                        {p.daysLeft <= 3 ? `${t('ocExpiringSoon')} · ` : ''}
+                        {t(p.daysLeft === 1 ? 'ocDayCount' : 'ocDaysCount', { count: p.daysLeft })}
+                      </span>
+                    </td>
                     <td className="oc-row-actions">
                       <Link href={`/owner/institutions/${p.tenantId}`} className="oc-link">{t('ocDetail')}</Link>
                       <button

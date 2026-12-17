@@ -158,11 +158,22 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
 
       try {
         const renderer = new THREE.WebGLRenderer({
-          antialias: true,
+          antialias: false,
           alpha: true,
           powerPreference: 'low-power',
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        // Software rasterizers (headless Chromium / SwiftShader) are much slower:
+        // lower the backing-store resolution so the decorative scene stays >= 30 fps.
+        let softwareRenderer = false;
+        try {
+          const gl = renderer.getContext();
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          const name = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+          softwareRenderer = /swiftshader|llvmpipe|software/i.test(name);
+        } catch {
+          softwareRenderer = false;
+        }
+        renderer.setPixelRatio(softwareRenderer ? 0.35 : Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(host.clientWidth || 360, host.clientHeight || 360, false);
         renderer.domElement.style.pointerEvents = 'none';
         host.appendChild(renderer.domElement);
@@ -173,13 +184,6 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         const ink = new THREE.Color(...cssColorToRgb(colors.ink));
 
         const scene = new THREE.Scene();
-        scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-        const key = new THREE.DirectionalLight(0xffffff, 1.45);
-        key.position.set(3, 4, 6);
-        scene.add(key);
-        const rim = new THREE.DirectionalLight(emerald, 0.95);
-        rim.position.set(-4, -2, -3);
-        scene.add(rim);
 
         const camera = new THREE.PerspectiveCamera(
           38,
@@ -199,12 +203,10 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         tex.anisotropy = 4;
 
         const sheetGeo = new THREE.PlaneGeometry(3.15, 3.94, 1, 1);
-        const sheetMat = new THREE.MeshPhysicalMaterial({
+        const sheetMat = new THREE.MeshBasicMaterial({
           map: tex,
           transparent: true,
           opacity: 0.94,
-          roughness: 0.25,
-          metalness: 0.06,
           side: THREE.DoubleSide,
         });
         const sheet = new THREE.Mesh(sheetGeo, sheetMat);
@@ -297,9 +299,14 @@ export default function AttendanceScene({ onError }: { onError?: () => void }) {
         window.addEventListener('deviceorientation', onTilt, { passive: true });
 
         const clock = new THREE.Clock();
-        const tick = () => {
+        let lastRender = 0;
+        const tick = (now = 0) => {
           if (!running) return;
           raf = requestAnimationFrame(tick);
+          // Render at ~30 fps (>= 24 fps rule) and keep the main thread free between frames.
+          const minFrameMs = softwareRenderer ? 38 : 30;
+          if (now - lastRender < minFrameMs) return;
+          lastRender = now;
           const t = clock.getElapsedTime();
 
           current.x += (target.x - current.x) * 0.05;

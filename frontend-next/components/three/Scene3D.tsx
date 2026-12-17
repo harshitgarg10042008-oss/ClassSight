@@ -95,14 +95,20 @@ export default function Scene3D({ className }: { className?: string }) {
       return;
     }
     let cancelled = false;
-    const ric = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1200));
-    const idleId = ric(() => {
-      if (!cancelled) setMode('3d');
-    });
-    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
+    let timer = 0;
+    // Load the heavy three.js chunk after the page is quiet: wait for load plus a
+    // short settle delay so first-paint interactions and animations keep >= 24 fps.
+    const schedule = () => {
+      timer = window.setTimeout(() => {
+        if (!cancelled) setMode('3d');
+      }, 1500);
+    };
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
     return () => {
       cancelled = true;
-      cancel(idleId as number);
+      window.clearTimeout(timer);
+      window.removeEventListener('load', schedule);
     };
   }, []);
 

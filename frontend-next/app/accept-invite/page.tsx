@@ -7,6 +7,7 @@ import { AuthShell } from '@/components/shell/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/FormControls';
 import { PasswordInput } from '@/components/ui/PasswordInput';
+import { CheckmarkDraw } from '@/components/ui/MotionPrimitives';
 import { api, type InviteInfo } from '@/lib/api';
 import { MailpitHint } from '@/components/auth/MailpitHint';
 
@@ -150,7 +151,9 @@ function AcceptInviteContent() {
 
         {state === 'done' && (
           <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '32px', marginBottom: '12px' }}>🤝</div>
+            <div style={{ color: 'var(--lagoon-600)', marginBottom: '12px', display: 'inline-flex' }}>
+              <CheckmarkDraw size={36} />
+            </div>
             <h2 style={{ fontSize: '18px', fontWeight: '800', marginBottom: '8px' }}>Invitation accepted</h2>
             <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '20px' }}>
               Your account is ready. Sign in with the username and password you just created.

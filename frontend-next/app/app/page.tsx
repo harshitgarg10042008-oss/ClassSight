@@ -8,6 +8,7 @@ import CameraCapture from '../../components/CameraCapture';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { AppShell } from '@/components/shell/AppShell';
 import { Logo } from '@/components/brand/Logo';
+import { CheckmarkDraw, ProgressButton, TapPile } from '@/components/ui/MotionPrimitives';
 import { api } from '@/lib/api';
 import {
   DashboardIcon,
@@ -645,7 +646,7 @@ function TeacherPage({ authFetch, getCsrf }: {
             <div className="section-card" style={{marginBottom:16,padding:'16px 20px',borderLeft:'4px solid var(--lagoon-500)'}}>
               <div className="section-head" style={{marginBottom:8}}>
                 <strong>Capture Coach</strong>
-                <span className="badge badge-blue" style={{fontSize:11}}>UI-PREVIEW</span>
+                <span className="badge badge-blue" style={{fontSize:12}}>UI-PREVIEW</span>
                 <button type="button" className="btn-secondary btn-sm" onClick={() => setShowCoach(false)}><CloseIcon size={14} /></button>
               </div>
               <ul style={{listStyle:'none',padding:0,margin:0,display:'flex',flexDirection:'column',gap:6}}>
@@ -661,7 +662,7 @@ function TeacherPage({ authFetch, getCsrf }: {
                       {ok === true ? <CheckIcon size={16} style={{ color: 'var(--tier-auto)' }} /> : ok === false ? <WarningIcon size={16} style={{ color: 'var(--tier-review)' }} /> : <span style={{ width: 16, textAlign: 'center', color: 'var(--text-muted)' }}>—</span>}
                     </span>
                     <span>{String(text)}</span>
-                    {ok === null && <span className="badge badge-gray" style={{fontSize:10}}>Verify manually</span>}
+                    {ok === null && <span className="badge badge-gray" style={{fontSize:12}}>Verify manually</span>}
                   </li>
                 ))}
               </ul>
@@ -676,10 +677,22 @@ function TeacherPage({ authFetch, getCsrf }: {
               <input type="file" accept="image/*" multiple onChange={e => { const files=Array.from(e.target.files||[]).slice(0,3-shots.length);if(files.length){setShots(current=>[...current,...files.map(file=>({file,url:URL.createObjectURL(file)}))]);}e.currentTarget.value=''; }} />
             </label>
           )}
-          {shots.length>0&&<div className="form-grid-2" style={{marginTop:12}}>{shots.map((shot,index)=><div key={shot.url} className="section-card"><div className="section-head"><strong>Photo {index+1}</strong><button type="button" className="btn-danger btn-sm" onClick={()=>{URL.revokeObjectURL(shot.url);setShots(current=>current.filter(item=>item!==shot));}}>Remove</button></div><img src={shot.url} alt={`Attendance capture ${index+1}`} style={{ width:'100%', borderRadius:12, border:'1px solid var(--line)', maxHeight:320, objectFit:'contain', background:'#0f1c1a' }} /><p className="hint">{(shot.file.size/1024).toFixed(0)} KB</p></div>)}</div>}
+          {shots.length>1&&(
+            <div style={{marginTop:14,maxWidth:460}}>
+              <TapPile
+                hint="Tap stacked photo to cycle"
+                items={shots.map((shot,index)=>({
+                  id:shot.url,
+                  label:`Captured Photo ${index+1} (${(shot.file.size/1024).toFixed(0)} KB)`,
+                  content:<img src={shot.url} alt={`Attendance capture ${index+1}`} style={{ width:'100%', borderRadius:8, maxHeight:260, objectFit:'contain', background:'var(--ink-950)' }} />,
+                }))}
+              />
+            </div>
+          )}
+          {shots.length>0&&<div className="form-grid-2" style={{marginTop:12}}>{shots.map((shot,index)=><div key={shot.url} className="section-card"><div className="section-head"><strong>Photo {index+1}</strong><button type="button" className="btn-danger btn-sm" onClick={()=>{URL.revokeObjectURL(shot.url);setShots(current=>current.filter(item=>item!==shot));}}>Remove</button></div><img src={shot.url} alt={`Attendance capture ${index+1}`} style={{ width:'100%', borderRadius:12, border:'1px solid var(--line)', maxHeight:320, objectFit:'contain', background:'var(--ink-950)' }} /><p className="hint">{(shot.file.size/1024).toFixed(0)} KB</p></div>)}</div>}
           <div style={{ display:'flex', gap:10, marginTop:20 }}>
             <button className="btn-secondary" onClick={() => setStep('select')}>← Back</button>
-            <button onClick={capture} disabled={busy || !photo}>{busy ? <><span className="spinner" />Processing…</> : 'Submit & Recognize →'}</button>
+            <ProgressButton onClick={capture} busy={busy} busyLabel="Processing…" disabled={!photo}>Submit &amp; Recognize →</ProgressButton>
           </div>
         </div>
       )}
@@ -704,7 +717,7 @@ function TeacherPage({ authFetch, getCsrf }: {
               <span><kbd style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:4,padding:'2px 6px'}}>Z</kbd> Undo</span>
               <span><kbd style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:4,padding:'2px 6px'}}>← →</kbd> Navigate</span>
               <span><kbd style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:4,padding:'2px 6px'}}>?</kbd> Toggle this panel</span>
-              <span className="badge badge-blue" style={{fontSize:10}}>Keyboard focus: row {reviewIdx + 1} of {all.length}</span>
+              <span className="badge badge-blue" style={{fontSize:12}}>Keyboard focus: row {reviewIdx + 1} of {all.length}</span>
             </div>
           )}
           {review?.quality?.warning && <div className="alert alert-warn">{review.quality.warning}</div>}
@@ -734,14 +747,14 @@ function TeacherPage({ authFetch, getCsrf }: {
                 const isExpanded = expandedRecord === rec.recordId;
                 return <div className="record-item" key={rec.recordId} data-kb-active={isKbFocused ? 'true' : undefined}
                   style={isKbFocused ? {outline:'2px solid var(--lagoon-500)',borderRadius:8} : undefined}>
-                  <div className="record-info"><strong>{rec.studentName}<span className={`badge ${ip ? 'badge-green' : ia ? 'badge-red' : 'badge-amber'}`} style={{ marginLeft:8 }}>{decisions[rec.studentId] || rec.status}</span>{rec.recognitionState&&<span className="badge badge-gray" style={{marginLeft:4,fontSize:10}}>{rec.recognitionState}</span>}</strong><small>Roll: <code>{rec.rollNumber}</code>{rec.confidenceScore!=null&&<> · {(rec.confidenceScore*100).toFixed(1)}%</>}{rec.qualityWarning&&<> · {rec.qualityWarning}</>}</small>
+                  <div className="record-info"><strong>{rec.studentName}<span className={`badge ${ip ? 'badge-green' : ia ? 'badge-red' : 'badge-amber'}`} style={{ marginLeft:8 }}>{decisions[rec.studentId] || rec.status}</span>{rec.recognitionState&&<span className="badge badge-gray" style={{marginLeft:4,fontSize:12}}>{rec.recognitionState}</span>}</strong><small>Roll: <code>{rec.rollNumber}</code>{rec.confidenceScore!=null&&<> · {(rec.confidenceScore*100).toFixed(1)}%</>}{rec.qualityWarning&&<> · {rec.qualityWarning}</>}</small>
                     {/* D01 Explain-this-match toggle */}
-                    <button type="button" className="btn-secondary btn-sm" style={{marginTop:6,fontSize:11}} onClick={() => setExpandedRecord(isExpanded ? null : rec.recordId)}>
+                    <button type="button" className="btn-secondary btn-sm" style={{marginTop:6,fontSize:12}} onClick={() => setExpandedRecord(isExpanded ? null : rec.recordId)}>
                       {isExpanded ? '▲ Hide details' : '▼ Explain this result (D01)'}
                     </button>
                     {isExpanded && (
                       <div style={{marginTop:8,padding:'10px 14px',background:'var(--surface)',border:'1px solid var(--line)',borderRadius:8,fontSize:13}}>
-                        <strong style={{display:'block',marginBottom:6}}>Recognition diagnostics <span className="badge badge-blue" style={{fontSize:10}}>WIRED data shown where available</span></strong>
+                        <strong style={{display:'block',marginBottom:6}}>Recognition diagnostics <span className="badge badge-blue" style={{fontSize:12}}>WIRED data shown where available</span></strong>
                         {rec.confidenceScore != null ? (
                           <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:8}}>
                             <svg width="64" height="64" viewBox="0 0 64 64" aria-label={`Confidence ${(rec.confidenceScore*100).toFixed(1)}%`}>
@@ -770,8 +783,8 @@ function TeacherPage({ authFetch, getCsrf }: {
             {review?.status === 'REVIEW_REQUIRED' ? <div style={{marginTop:20,paddingTop:16,borderTop:'1px solid var(--line)'}}>
               <p className="hint" style={{marginBottom:12}}>{inReview} student(s) await a faculty decision. Every expected student must be marked present or absent after review.</p>
               {unknownItems.length>0&&<label style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}><input type="checkbox" checked={ackUnknown} onChange={event=>setAckUnknown(event.target.checked)} /><span>I reviewed {unknownItems.length} unknown face(s); unassigned faces are intentionally ignored.</span></label>}
-              <button className="btn-lg" onClick={finalize} disabled={busy||review.records.some(record=>!decisions[record.studentId])||(unknownItems.length>0&&!ackUnknown)}>{busy?<><span className="spinner"/>Finalizing…</>:'Finalize Attendance Session'}</button>
-            </div>:review?.status==='FINALIZED'?<div className="alert alert-success" style={{marginTop:16}}>Attendance finalized after faculty review. ERP-ready payload is local only, not sent.</div>:null}
+              <ProgressButton className="btn-lg" onClick={finalize} busy={busy} busyLabel="Finalizing…" disabled={review.records.some(record=>!decisions[record.studentId])||(unknownItems.length>0&&!ackUnknown)}>Finalize Attendance Session</ProgressButton>
+            </div>:review?.status==='FINALIZED'?<div className="alert alert-success" style={{marginTop:16,display:'flex',alignItems:'center',gap:8}}><CheckmarkDraw size={18}/><span>Attendance finalized after faculty review. ERP-ready payload is local only, not sent.</span></div>:null}
           </>) : review?.status === 'FAILED' ? null : <div className="empty-state"><div className="spinner" style={{ width: 28, height: 28, margin: '0 auto 12px' }} /><p>Recognition engine processing… polling every 1.5 s</p></div>}
           <div style={{ marginTop:20 }}>
             <button className="btn-secondary" onClick={() => { setStep('capture'); setReview(null); reviewPhotoUrls.forEach(url=>URL.revokeObjectURL(url)); setReviewPhotoUrls([]); setAckUnknown(false); setUnknownAssignments({}); setDecisions({}); shots.forEach(shot=>URL.revokeObjectURL(shot.url)); setShots([]); }}>← Take Another Photo</button>
@@ -1428,7 +1441,7 @@ function HodPage({ authFetch, getCsrf }: {
             <thead><tr><th>Student</th><th>Date</th><th>Subject</th><th>Status</th><th>Note</th></tr></thead>
             <tbody>{resolved.map(d => (
               <tr key={d.id}>
-                <td><strong>{d.studentName}</strong><br /><code style={{ fontSize:11 }}>{d.rollNumber}</code></td>
+                <td><strong>{d.studentName}</strong><br /><code style={{ fontSize:12 }}>{d.rollNumber}</code></td>
                 <td><small>{d.sessionDate ? new Date(d.sessionDate).toLocaleDateString('en-IN') : '—'}</small></td>
                 <td>{d.subjectCode}</td>
                 <td><span className={`badge ${d.status === 'APPROVED' ? 'badge-green' : 'badge-red'}`}>{d.status}</span></td>
@@ -1448,7 +1461,7 @@ function HodPage({ authFetch, getCsrf }: {
                 <thead><tr><th>Student</th><th>Field</th><th>Old → New</th><th>By</th><th>When</th><th>Reason</th></tr></thead>
                 <tbody>{audit.map(log => (
                   <tr key={log.id}>
-                    <td><strong>{log.studentName}</strong><br /><code style={{ fontSize:11 }}>{log.rollNumber}</code></td>
+                    <td><strong>{log.studentName}</strong><br /><code style={{ fontSize:12 }}>{log.rollNumber}</code></td>
                     <td><code>{log.fieldChanged}</code></td>
                     <td><span className="badge badge-red">{log.oldValue ?? '—'}</span> → <span className="badge badge-green">{log.newValue ?? '—'}</span></td>
                     <td>{log.changedByUsername}</td>

@@ -8,6 +8,7 @@ import { DonutChart, BarChart } from '@/components/ui/Charts';
 import { useApp } from '@/components/AppContext';
 import { api, type AnalyticsAssignment, type Assignment } from '@/lib/api';
 import { AnalyticsIcon, DownloadIcon } from '@/components/ui/Icons';
+import { NumberOdometer } from '@/components/ui/MotionPrimitives';
 
 export default function AnalyticsPage() {
   const [rows, setRows] = useState<AnalyticsAssignment[]>([]);
@@ -113,7 +114,7 @@ export default function AnalyticsPage() {
               disabled={!activeAssignmentRow}
             >
               <DownloadIcon size={14} />
-              <span>⬇ Excel</span>
+              <span>Excel</span>
             </button>
             <button
               type="button"
@@ -122,7 +123,7 @@ export default function AnalyticsPage() {
               disabled={!activeAssignmentRow}
             >
               <DownloadIcon size={14} />
-              <span>⬇ PDF</span>
+              <span>PDF</span>
             </button>
           </div>
         )
@@ -159,19 +160,19 @@ export default function AnalyticsPage() {
             <>
               <div className="stats-grid" style={{ marginBottom: 24 }}>
                 <div className="stat-card blue">
-                  <div className="stat-value">{totals.assignments || named.length}</div>
+                  <div className="stat-value"><NumberOdometer value={totals.assignments || named.length} /></div>
                   <div className="stat-label">Assignments tracked</div>
                 </div>
                 <div className="stat-card green">
-                  <div className="stat-value">{totals.conducted}</div>
+                  <div className="stat-value"><NumberOdometer value={totals.conducted} /></div>
                   <div className="stat-label">Sessions conducted</div>
                 </div>
                 <div className="stat-card purple">
-                  <div className="stat-value">{totals.finalized}</div>
+                  <div className="stat-value"><NumberOdometer value={totals.finalized} /></div>
                   <div className="stat-label">Sessions finalised</div>
                 </div>
                 <div className="stat-card amber">
-                  <div className="stat-value">{totals.defaulters}</div>
+                  <div className="stat-value"><NumberOdometer value={totals.defaulters} /></div>
                   <div className="stat-label">Students below threshold</div>
                 </div>
               </div>

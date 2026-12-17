@@ -7,6 +7,7 @@ import { PageLayout } from '@/components/PageLayout';
 import { RouteState } from '@/components/RouteState';
 import { api, type Review, type ReviewRecord } from '@/lib/api';
 import { ReviewIcon, CameraIcon, CheckIcon } from '@/components/ui/Icons';
+import { CheckmarkDraw, ProgressButton, SwipeActionCard } from '@/components/ui/MotionPrimitives';
 
 type SessionRow = {
   id: number;
@@ -162,8 +163,9 @@ function ReviewQueueContent() {
         </form>
 
         {msg && (
-          <div className={`alert ${msg.includes('failed') || msg.includes('Unable') ? 'alert-danger' : 'alert-success'}`} style={{ marginTop: 16 }}>
-            {msg}
+          <div className={`alert ${msg.includes('failed') || msg.includes('Unable') ? 'alert-danger' : 'alert-success'}`} style={{ marginTop: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
+            {!(msg.includes('failed') || msg.includes('Unable')) && <CheckmarkDraw size={18} />}
+            <span>{msg}</span>
           </div>
         )}
 
@@ -192,46 +194,52 @@ function ReviewQueueContent() {
                   {reviewRecords.map((record) => {
                     const current = decisions[record.studentId];
                     return (
-                      <div key={record.recordId} className="student-card" style={{ padding: 18, border: '1px solid var(--line)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: 15 }}>{record.studentName}</div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'monospace' }}>
-                              {record.rollNumber}
+                      <SwipeActionCard
+                        key={record.recordId}
+                        onSwipeRight={() => setDecisions((d) => ({ ...d, [record.studentId]: 'PRESENT' }))}
+                        onSwipeLeft={() => setDecisions((d) => ({ ...d, [record.studentId]: 'ABSENT' }))}
+                      >
+                        <div className="student-card" style={{ padding: 18, border: '1px solid var(--line)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div>
+                              <div style={{ fontWeight: 700, fontSize: 15 }}>{record.studentName}</div>
+                              <div className="cs-mono" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                {record.rollNumber}
+                              </div>
                             </div>
+                            <span className="badge badge-amber" style={{ fontSize: 12 }}>
+                              {record.recognitionState || record.status}
+                            </span>
                           </div>
-                          <span className="badge badge-amber" style={{ fontSize: 11 }}>
-                            {record.recognitionState || record.status}
-                          </span>
-                        </div>
 
-                        <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-                          {record.qualityWarning && <span>Note: {record.qualityWarning}</span>}
-                          {record.confidenceScore != null && <span> · Confidence: {(record.confidenceScore * 100).toFixed(0)}%</span>}
-                        </div>
+                          <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+                            {record.qualityWarning && <span>Note: {record.qualityWarning}</span>}
+                            {record.confidenceScore != null && <span> · Confidence: {(record.confidenceScore * 100).toFixed(0)}%</span>}
+                          </div>
 
-                        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-                          {DECISIONS.map((decision) => (
-                            <button
-                              key={decision}
-                              type="button"
-                              className={`btn-sm ${current === decision ? '' : 'btn-secondary'}`}
-                              style={
-                                current === decision
-                                  ? {
-                                      backgroundColor: decision === 'ABSENT' ? '#dc2626' : 'var(--tier-auto-text)',
-                                      color: '#fff',
-                                    }
-                                  : undefined
-                              }
-                              onClick={() => setDecisions({ ...decisions, [record.studentId]: decision })}
-                            >
-                              {decision === 'PRESENT' && <CheckIcon size={14} />}
-                              <span>{decision.replace(/_/g, ' ')}</span>
-                            </button>
-                          ))}
+                          <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+                            {DECISIONS.map((decision) => (
+                              <button
+                                key={decision}
+                                type="button"
+                                className={`btn-sm ${current === decision ? '' : 'btn-secondary'}`}
+                                style={
+                                  current === decision
+                                    ? {
+                                        backgroundColor: decision === 'ABSENT' ? '#dc2626' : 'var(--tier-auto-text)',
+                                        color: '#fff',
+                                      }
+                                    : undefined
+                                }
+                                onClick={() => setDecisions({ ...decisions, [record.studentId]: decision })}
+                              >
+                                {decision === 'PRESENT' && <CheckIcon size={14} />}
+                                <span>{decision.replace(/_/g, ' ')}</span>
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      </SwipeActionCard>
                     );
                   })}
                 </div>
@@ -253,17 +261,19 @@ function ReviewQueueContent() {
               </div>
 
               {awaitingReview && (
-                <div style={{ marginTop: 20, display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <button
+                <div style={{ marginTop: 20, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <ProgressButton
                     type="button"
                     className="btn-lg"
-                    disabled={busy || !ackUnknown || !allDecided}
+                    busy={busy}
+                    busyLabel="Finalizing…"
+                    disabled={!ackUnknown || !allDecided}
                     onClick={handleFinalize}
                     style={{ minWidth: 200 }}
                   >
-                    {busy ? <span className="spinner" /> : <ReviewIcon size={18} />}
+                    <ReviewIcon size={18} />
                     <span>Finalize &amp; Commit Attendance</span>
-                  </button>
+                  </ProgressButton>
                   {!ackUnknown && <span className="hint">Acknowledge unknown faces to continue.</span>}
                   {ackUnknown && !allDecided && <span className="hint">Choose a decision for every record.</span>}
                 </div>

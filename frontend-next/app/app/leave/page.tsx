@@ -146,7 +146,7 @@ export default function LeaveRequestsPage() {
                       <div style={{ fontSize: 12.5, lineHeight: 1.4 }}>{r.reason || '—'}</div>
                       {r.documentUrl && (
                         <div style={{ marginTop: 4 }}>
-                          <a href={r.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: 'var(--lagoon-600)', fontFamily: 'monospace' }}>
+                          <a href={r.documentUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--lagoon-600)', fontFamily: 'monospace' }}>
                             Attachment
                           </a>
                         </div>
@@ -161,7 +161,7 @@ export default function LeaveRequestsPage() {
                         {r.status || '—'}
                       </span>
                       {r.approvalStage && r.approvalStage !== 'DONE' && (
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Stage: {r.approvalStage}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Stage: {r.approvalStage}</div>
                       )}
                     </td>
                     <td>

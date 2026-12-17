@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
+import { LockIcon, WarningIcon } from '@/components/ui/Icons';
 
 /** Friendly error panel for workspace pages — replaces bare "Forbidden" text. */
 export function FriendlyError({ message, onRetry }: { message: string; onRetry?: () => void }) {
@@ -10,7 +11,9 @@ export function FriendlyError({ message, onRetry }: { message: string; onRetry?:
   const denied = /\b(403|forbidden|not allowed|unauthorized|401)\b/i.test(message);
   return (
     <div className="route-state-error" role="alert">
-      <div className="route-state-error-icon" aria-hidden="true">{denied ? '🔒' : '⚠️'}</div>
+      <div className="route-state-error-icon" aria-hidden="true">
+        {denied ? <LockIcon size={28} /> : <WarningIcon size={28} />}
+      </div>
       <h2>{denied ? t('feDeniedTitle') : t('feErrorTitle')}</h2>
       <p>{denied
         ? t('feDeniedBody')

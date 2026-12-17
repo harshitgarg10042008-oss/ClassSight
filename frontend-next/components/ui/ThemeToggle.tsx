@@ -23,8 +23,7 @@ export function ThemeToggle() {
     }
   }, []);
 
-  function toggle() {
-    const next = !dark;
+  function applyTheme(next: boolean) {
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
     document.documentElement.setAttribute('data-theme', next ? 'dark' : 'light');
@@ -32,6 +31,27 @@ export function ThemeToggle() {
       localStorage.setItem('classsight-theme', next ? 'dark' : 'light');
     } catch {
       /* storage is optional */
+    }
+  }
+
+  function toggle(e: React.MouseEvent<HTMLButtonElement>) {
+    const next = !dark;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(rect.left + rect.width / 2);
+    const y = Math.round(rect.top + rect.height / 2);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+    };
+
+    if (!reduced && typeof doc.startViewTransition === 'function') {
+      document.documentElement.style.setProperty('--wipe-x', `${x}px`);
+      document.documentElement.style.setProperty('--wipe-y', `${y}px`);
+      doc.startViewTransition(() => {
+        applyTheme(next);
+      });
+    } else {
+      applyTheme(next);
     }
   }
 

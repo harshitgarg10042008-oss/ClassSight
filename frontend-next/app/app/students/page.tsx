@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
 import { api, type StudentRosterItem } from '@/lib/api';
 import { StudentsIcon, EnrollIcon, SearchIcon, FilterIcon } from '@/components/ui/Icons';
+import { ExpandableSearch, NumberOdometer } from '@/components/ui/MotionPrimitives';
 
 export default function StudentsDirectoryPage() {
   const [roster, setRoster] = useState<StudentRosterItem[]>([]);
@@ -49,15 +50,15 @@ export default function StudentsDirectoryPage() {
     >
       <div className="stats-grid" style={{ marginBottom: 24 }}>
         <div className="stat-card blue">
-          <div className="stat-value">{roster.length}</div>
+          <div className="stat-value"><NumberOdometer value={roster.length} /></div>
           <div className="stat-label">Total Students</div>
         </div>
         <div className="stat-card green">
-          <div className="stat-value">{registeredCount}</div>
+          <div className="stat-value"><NumberOdometer value={registeredCount} /></div>
           <div className="stat-label">128-d Biometrics Enrolled</div>
         </div>
         <div className="stat-card amber">
-          <div className="stat-value">{pendingCount}</div>
+          <div className="stat-value"><NumberOdometer value={pendingCount} /></div>
           <div className="stat-label">Pending Face Registration</div>
         </div>
         <div className="stat-card purple">
@@ -79,13 +80,12 @@ export default function StudentsDirectoryPage() {
               Face embeddings are generated via FaceNet and stored as normalized 128-d vectors. Click any student to review their attendance timeline.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <input
-              type="text"
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <ExpandableSearch
               placeholder="Search by name or roll number..."
+              ariaLabel="Search students by name or roll number"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', minWidth: 220 }}
+              onChange={setSearch}
             />
             <select
               value={filterBio}

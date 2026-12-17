@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { PageLayout } from '@/components/PageLayout';
 import { RouteState } from '@/components/RouteState';
+import { HoldToConfirmButton } from '@/components/ui/MotionPrimitives';
 import { api, type AdminStudent } from '@/lib/api';
 
 function isUnder18(dateOfBirth?: string | null): boolean {
@@ -34,6 +35,7 @@ export default function AdminStudentsPage() {
   // Inline typed-confirm state for the destructive delete action.
   const [deleteTarget, setDeleteTarget] = useState<AdminStudent | null>(null);
   const [deleteTyped, setDeleteTyped] = useState('');
+  const [collapsingId, setCollapsingId] = useState<number | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -114,11 +116,18 @@ export default function AdminStudentsPage() {
     }
     setBusyId(deleteTarget.id);
     try {
-      await api.adminDeleteStudent(deleteTarget.id);
-      setNotice(`Student ${deleteTarget.name} (${deleteTarget.rollNumber}) was permanently deleted.`);
+      const deletedId = deleteTarget.id;
+      const deletedName = deleteTarget.name;
+      const deletedRoll = deleteTarget.rollNumber;
+      await api.adminDeleteStudent(deletedId);
+      setNotice(`Student ${deletedName} (${deletedRoll}) was permanently deleted.`);
       setDeleteTarget(null);
       setDeleteTyped('');
-      load();
+      setCollapsingId(deletedId);
+      window.setTimeout(() => {
+        setCollapsingId(null);
+        load();
+      }, 200);
     } catch (reason) {
       fail(reason, 'Could not delete the student.');
     } finally {
@@ -164,9 +173,14 @@ export default function AdminStudentsPage() {
                 style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--line)', margin: '0 6px' }}
                 disabled={busyId === deleteTarget.id}
               />
-              <button type="button" className="btn-sm btn-secondary" onClick={confirmDelete} disabled={busyId === deleteTarget.id}>
+              <HoldToConfirmButton
+                variant="danger"
+                holdHint="Hold to confirm"
+                disabled={busyId === deleteTarget.id}
+                onConfirm={confirmDelete}
+              >
                 {busyId === deleteTarget.id ? 'Deleting…' : 'Delete permanently'}
-              </button>
+              </HoldToConfirmButton>
               <button type="button" className="btn-sm btn-secondary" onClick={() => { setDeleteTarget(null); setDeleteTyped(''); }} disabled={busyId === deleteTarget.id}>
                 Cancel
               </button>
@@ -195,7 +209,7 @@ export default function AdminStudentsPage() {
                   const minor = isUnder18(student.dateOfBirth);
                   const busy = busyId === student.id;
                   return (
-                    <tr key={student.id}>
+                    <tr key={student.id} className={collapsingId === student.id ? 'cs-delete-collapsing' : undefined}>
                       <td style={{ fontWeight: 700, fontFamily: 'monospace' }}>{student.rollNumber}</td>
                       <td>{student.name || `${student.firstName ?? ''} ${student.lastName ?? ''}`.trim()}</td>
                       <td>{student.classSectionName || '—'}</td>
@@ -204,7 +218,7 @@ export default function AdminStudentsPage() {
                           {consent.label}
                         </span>
                         {student.consentWithdrawnAt && (
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                             {new Date(student.consentWithdrawnAt).toLocaleString()}
                           </div>
                         )}

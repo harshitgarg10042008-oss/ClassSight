@@ -372,18 +372,28 @@ export function OwnerShell({ children }: { children: React.ReactNode }) {
             <div key={toast.id} className={`oc-toast oc-toast-${toast.tone}`}>
               <div className="oc-toast-row">
                 <span>{toast.message}</span>
-                {toast.action && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {toast.action && (
+                    <button
+                      type="button"
+                      className="oc-btn oc-btn-sm"
+                      onClick={() => {
+                        toast.action?.onClick();
+                        setToasts((prev) => prev.filter((item) => item.id !== toast.id));
+                      }}
+                    >
+                      {toast.action.label}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="oc-btn oc-btn-sm"
-                    onClick={() => {
-                      toast.action?.onClick();
-                      setToasts((prev) => prev.filter((item) => item.id !== toast.id));
-                    }}
+                    className="cs-toast-close"
+                    aria-label="Dismiss toast"
+                    onClick={() => setToasts((prev) => prev.filter((item) => item.id !== toast.id))}
                   >
-                    {toast.action.label}
+                    ×
                   </button>
-                )}
+                </div>
               </div>
             </div>
           ))}

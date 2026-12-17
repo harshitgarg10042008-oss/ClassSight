@@ -12,5 +12,6 @@ export * from './Charts';
 export * from './ThemeToggle';
 export * from './Card';
 export * from './SampleBanner';
+export * from './MotionPrimitives';
 export * from '../brand/Logo';
 

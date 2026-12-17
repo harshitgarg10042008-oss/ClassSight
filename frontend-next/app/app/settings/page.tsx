@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useApp } from '@/components/AppContext';
 import { api, type NotificationPreferences } from '@/lib/api';
 import { SessionsPanel } from '@/components/settings/SessionsPanel';
+import { CheckmarkDraw } from '@/components/ui/MotionPrimitives';
 
 function SettingsContent() {
   const searchParams = useSearchParams();
@@ -143,7 +144,7 @@ function SettingsContent() {
                   <input type="password" autoComplete="new-password" placeholder="New password" value={pwNew} onChange={(e) => setPwNew(e.target.value)} required />
                   <input type="password" autoComplete="new-password" placeholder="Confirm new password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} required />
                   {pwError && <div role="alert" className="alert alert-error">{pwError}</div>}
-                  {pwMessage && <div role="status" className="alert alert-success">{pwMessage}</div>}
+                  {pwMessage && <div role="status" className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CheckmarkDraw size={18} /><span>{pwMessage}</span></div>}
                   <div><button type="submit" className="button cs-button" disabled={pwBusy}>{pwBusy ? 'Changing…' : 'Change password'}</button></div>
                 </form>
               </div>
@@ -160,7 +161,7 @@ function SettingsContent() {
             {notificationError && <div role="alert" className="alert alert-error">{notificationError}
               <button type="button" className="button-ghost cs-button" onClick={() => { setNotificationError(''); setNotificationLoaded(false); }}>Retry</button>
             </div>}
-            {notificationMessage && <div role="status" className="alert alert-success">{notificationMessage}</div>}
+            {notificationMessage && <div role="status" className="alert alert-success" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><CheckmarkDraw size={18} /><span>{notificationMessage}</span></div>}
             {notificationPreferences && <div style={{ display: 'grid', gap: 14 }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, fontWeight: 600 }}>
                 <input type="checkbox" checked={notificationPreferences.emailEnabled} onChange={(event) => setNotificationPreferences({ ...notificationPreferences, emailEnabled: event.target.checked })} style={{ width: 18, height: 18 }} />

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
 import { api } from '@/lib/api';
 import { CameraIcon, ReviewIcon } from '@/components/ui/Icons';
+import { NumberOdometer } from '@/components/ui/MotionPrimitives';
 
 type SessionRow = {
   id: number;
@@ -79,7 +80,7 @@ export default function SessionsHistoryPage() {
       title="Attendance Sessions"
       crumbs={[{ label: 'Workspace', href: '/app' }, { label: 'Sessions' }]}
       actions={
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Link href="/app/review" className="button-secondary cs-button">
             <ReviewIcon size={16} />
             <span>Open Review Queue</span>
@@ -106,15 +107,15 @@ export default function SessionsHistoryPage() {
         <>
           <div className="stats-grid" style={{ marginBottom: 24 }}>
             <div className="stat-card blue">
-              <div className="stat-value">{sessions.length}</div>
+              <div className="stat-value"><NumberOdometer value={sessions.length} /></div>
               <div className="stat-label">Total Sessions</div>
             </div>
             <div className="stat-card amber">
-              <div className="stat-value">{counts.review}</div>
+              <div className="stat-value"><NumberOdometer value={counts.review} /></div>
               <div className="stat-label">Awaiting Faculty Review</div>
             </div>
             <div className="stat-card green">
-              <div className="stat-value">{counts.finalized}</div>
+              <div className="stat-value"><NumberOdometer value={counts.finalized} /></div>
               <div className="stat-label">Finalized Sessions</div>
             </div>
             <div className="stat-card red">

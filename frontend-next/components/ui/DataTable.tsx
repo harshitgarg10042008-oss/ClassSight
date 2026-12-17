@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { ExpandableSearch } from './MotionPrimitives';
 
 export interface Column<T> {
   key: string;
@@ -128,29 +129,12 @@ export function DataTable<T extends Record<string, any>>({
       {/* Table Toolbar */}
       <div className="cs-datatable-toolbar">
         {searchable && (
-          <div className="cs-datatable-search">
-            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-            </svg>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-              placeholder={searchPlaceholder}
-              aria-label="Filter records"
-              className="cs-datatable-search-input"
-            />
-            {query && (
-              <button
-                type="button"
-                className="cs-datatable-clear-btn"
-                onClick={() => { setQuery(''); setPage(1); }}
-                aria-label="Clear search"
-              >
-                ✕
-              </button>
-            )}
-          </div>
+          <ExpandableSearch
+            value={query}
+            onChange={(val) => { setQuery(val); setPage(1); }}
+            placeholder={searchPlaceholder}
+            ariaLabel="Filter records"
+          />
         )}
 
         {selectable && selected.size > 0 && (

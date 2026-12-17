@@ -136,7 +136,7 @@ export default function OnboardingPage() {
                       color: isDone || isCurrent ? '#fff' : 'var(--text-muted)',
                       display: 'grid',
                       placeItems: 'center',
-                      fontSize: '11px',
+                      fontSize: '12px',
                       fontWeight: '800',
                       marginRight: '10px',
                       flexShrink: 0,
@@ -148,7 +148,7 @@ export default function OnboardingPage() {
                     <strong style={{ display: 'block', fontSize: '13px', color: 'var(--text)' }}>
                       {step.title}
                     </strong>
-                    <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
                       {step.desc}
                     </span>
                   </div>
@@ -300,7 +300,7 @@ export default function OnboardingPage() {
                 <div style={{ display: 'flex', gap: '10px', marginTop: '20px' }}>
                   <Button variant="outline" onClick={() => setCurrentStep(5)}>← Back</Button>
                   <Button variant="primary" onClick={() => markStepDone(6)}>
-                    Finish Onboarding & Launch Workspace 🎉
+                    Finish Onboarding &amp; Launch Workspace
                   </Button>
                 </div>
               </div>

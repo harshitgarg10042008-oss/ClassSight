@@ -7,6 +7,7 @@ import { RouteState } from '@/components/RouteState';
 import { TabNav, TabItem } from '@/components/ui/TabNav';
 import { api, type StudentRosterItem } from '@/lib/api';
 import { EnrollIcon, CameraIcon, CheckIcon, WarningIcon } from '@/components/ui/Icons';
+import { CheckmarkDraw, ProgressButton } from '@/components/ui/MotionPrimitives';
 
 export default function EnrollmentPage() {
   const [activeTab, setActiveTab] = useState<'single' | 'bulk' | 'roster'>('single');
@@ -144,7 +145,7 @@ export default function EnrollmentPage() {
           ariaLabel="Enrollment Modes"
         />
 
-        {msg && <div className="alert alert-success" style={{ marginBottom: 20 }}>{msg}</div>}
+        {msg && <div className="alert alert-success" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: 8 }}><CheckmarkDraw size={18} /><span>{msg}</span></div>}
         {errorMsg && <div className="alert alert-danger" style={{ marginBottom: 20 }}>{errorMsg}</div>}
 
         {/* ── SINGLE ENROLLMENT ───────────────────────────────────── */}
@@ -205,7 +206,7 @@ export default function EnrollmentPage() {
                   onChange={(e) => setPhoto(e.target.files?.[0] || null)}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }}
                 />
-                <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                <span style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
                   Frontal, evenly lit face photo without heavy glare or occlusion.
                 </span>
               </label>
@@ -224,10 +225,10 @@ export default function EnrollmentPage() {
               </div>
 
               <div>
-                <button type="submit" className="button-primary cs-button" disabled={submitting}>
-                  {submitting ? <span className="spinner" /> : <EnrollIcon size={16} />}
-                  <span>{submitting ? 'Extracting Face Embedding...' : 'Enrol Student Biometrics'}</span>
-                </button>
+                <ProgressButton type="submit" className="button-primary cs-button" busy={submitting} busyLabel="Extracting Face Embedding...">
+                  <EnrollIcon size={16} />
+                  <span>Enrol Student Biometrics</span>
+                </ProgressButton>
               </div>
             </div>
           </form>
@@ -263,7 +264,7 @@ export default function EnrollmentPage() {
                   onChange={(e) => setCsvFile(e.target.files?.[0] || null)}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }}
                 />
-                <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                <span style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
                   Format: <code>roll_number, full_name, photo_filename</code>
                 </span>
               </label>
@@ -279,7 +280,7 @@ export default function EnrollmentPage() {
                   onChange={(e) => setZipFile(e.target.files?.[0] || null)}
                   style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)' }}
                 />
-                <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                <span style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
                   Contains images named matching photo_filename column in CSV.
                 </span>
               </label>
@@ -298,10 +299,10 @@ export default function EnrollmentPage() {
               </div>
 
               <div>
-                <button type="submit" className="button-primary cs-button" disabled={submitting}>
-                  {submitting ? <span className="spinner" /> : <EnrollIcon size={16} />}
-                  <span>{submitting ? 'Processing Batch ZIP...' : 'Execute Batch Enrollment'}</span>
-                </button>
+                <ProgressButton type="submit" className="button-primary cs-button" busy={submitting} busyLabel="Processing Batch ZIP...">
+                  <EnrollIcon size={16} />
+                  <span>Execute Batch Enrollment</span>
+                </ProgressButton>
               </div>
             </div>
           </form>

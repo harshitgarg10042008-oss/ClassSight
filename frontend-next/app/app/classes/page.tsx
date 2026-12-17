@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/PageLayout';
 import { api, type Assignment, type AnalyticsAssignment } from '@/lib/api';
 import { CameraIcon, EnrollIcon } from '@/components/ui/Icons';
+import { ExpandableSearch, NumberOdometer } from '@/components/ui/MotionPrimitives';
 
 type ClassRow = {
   sectionId: number;
@@ -108,19 +109,19 @@ export default function ClassesPage() {
         <>
           <div className="stats-grid" style={{ marginBottom: 24 }}>
             <div className="stat-card blue">
-              <div className="stat-value">{rows.length}</div>
+              <div className="stat-value"><NumberOdometer value={rows.length} /></div>
               <div className="stat-label">Assigned Classes</div>
             </div>
             <div className="stat-card green">
-              <div className="stat-value">{rows.reduce((n, r) => n + r.conducted, 0)}</div>
+              <div className="stat-value"><NumberOdometer value={rows.reduce((n, r) => n + r.conducted, 0)} /></div>
               <div className="stat-label">Sessions Conducted</div>
             </div>
             <div className="stat-card purple">
-              <div className="stat-value">{rows.reduce((n, r) => n + r.scheduled, 0)}</div>
+              <div className="stat-value"><NumberOdometer value={rows.reduce((n, r) => n + r.scheduled, 0)} /></div>
               <div className="stat-label">Sessions Scheduled</div>
             </div>
             <div className="stat-card amber">
-              <div className="stat-value">{totalDefaulters}</div>
+              <div className="stat-value"><NumberOdometer value={totalDefaulters} /></div>
               <div className="stat-label">Defaulters (below threshold)</div>
             </div>
           </div>
@@ -132,13 +133,12 @@ export default function ClassesPage() {
                 <h2>Active Assigned Classes</h2>
                 <p className="hint">Select a class section to view the student roster and attendance summary.</p>
               </div>
-              <div style={{ minWidth: 240 }}>
-                <input
-                  type="text"
+              <div>
+                <ExpandableSearch
                   placeholder="Search by class or subject..."
+                  ariaLabel="Search by class or subject"
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)' }}
+                  onChange={setSearch}
                 />
               </div>
             </div>

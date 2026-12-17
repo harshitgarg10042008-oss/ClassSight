@@ -1,6 +1,7 @@
+import { publicMetadata } from '@/lib/metadata';
 import { StaticPage } from '@/components/StaticPage';
 
-export const metadata = { title: 'Student Data Notice | ClassSight', description: 'Notice regarding student biometric data processing and minor guardian consent.' };
+export const metadata = publicMetadata({ title: 'Student Data Notice', description: 'Notice explaining student biometric consent, template storage, and data rights.', path: '/student-data-notice' });
 
 export default function StudentDataNoticePage() {
   return (

@@ -22,6 +22,7 @@ export function SessionsPanel() {
   const [sessions, setSessions] = useState<AuthSessionInfo[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [collapsingId, setCollapsingId] = useState('');
 
   const load = useCallback(() => {
     setError('');
@@ -37,7 +38,11 @@ export function SessionsPanel() {
     setError('');
     try {
       await api.revokeAuthSession(familyId);
-      load();
+      setCollapsingId(familyId);
+      window.setTimeout(() => {
+        setCollapsingId('');
+        load();
+      }, 200);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not revoke session.');
     } finally {
@@ -59,7 +64,11 @@ export function SessionsPanel() {
       {sessions !== null && sessions.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
           {sessions.map((s) => (
-            <li key={s.familyId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+            <li
+              key={s.familyId}
+              className={collapsingId === s.familyId ? 'cs-delete-collapsing' : undefined}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13 }}
+            >
               <div>
                 <div style={{ fontWeight: 600 }}>
                   {describeAgent(s.userAgent)}

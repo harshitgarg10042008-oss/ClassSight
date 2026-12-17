@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { CloseIcon, DownloadIcon } from '@/components/ui/Icons';
+import { HoldToConfirmButton, ProgressButton } from '@/components/ui/MotionPrimitives';
 import { LastUpdatedBar, OwnerError, OwnerLoading, Pager, fmtDateTime, notifyOwnerToast } from '@/components/owner/ownerUi';
 
 type LogType = 'AUDIT_LOG' | 'LOGIN_HISTORY' | 'USAGE_ERRORS' | 'EMAIL_OUTBOX' | 'WEBHOOK_LOGS';
@@ -68,6 +69,7 @@ function AuditLogsContent() {
   const [code, setCode] = useState('');
   const [clearErr, setClearErr] = useState('');
   const [clearing, setClearing] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -115,6 +117,7 @@ function AuditLogsContent() {
   }, [clearOpen, clearType, cutoffMode, cutoffDate]);
 
   async function downloadCsv(customCutoffMode?: string, customCutoffDate?: string, typeOverride?: LogType) {
+    setExportingCsv(true);
     try {
       const targetType = typeOverride ?? logType;
       const blob = await api.ownerLogsExportCsv({
@@ -137,11 +140,12 @@ function AuditLogsContent() {
       URL.revokeObjectURL(url);
     } catch (e) {
       notifyOwnerToast(e instanceof Error ? e.message : 'CSV export failed', 'error');
+    } finally {
+      setExportingCsv(false);
     }
   }
 
-  async function handleClearSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function executeClearLogs() {
     setClearErr('');
     if (cutoffMode === 'all' && confirmText.trim() !== 'CLEAR ALL') {
       setClearErr(t('ocClearAllLabel'));
@@ -176,6 +180,11 @@ function AuditLogsContent() {
     }
   }
 
+  async function handleClearSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await executeClearLogs();
+  }
+
   async function saveRetention(type: string, days: number | null) {
     try {
       await api.ownerLogsUpdateRetention(type, days);
@@ -194,10 +203,10 @@ function AuditLogsContent() {
           <p className="oc-sub">{t('ocAuditSub')}</p>
         </div>
         <div className="oc-row-actions">
-          <button type="button" className="oc-btn oc-btn-sm" onClick={() => downloadCsv()}>
+          <ProgressButton type="button" className="oc-btn oc-btn-sm" busy={exportingCsv} busyLabel={t('ocLogExportCsv')} onClick={() => downloadCsv()}>
             <DownloadIcon size={14} />
             <span>{t('ocLogExportCsv')}</span>
-          </button>
+          </ProgressButton>
           <button
             type="button"
             className="oc-btn oc-btn-sm oc-btn-danger"
@@ -439,7 +448,14 @@ function AuditLogsContent() {
 
             <div className="oc-modal-actions">
               <button type="button" className="oc-btn" onClick={() => setClearOpen(false)}>{t('cpVerbClose')}</button>
-              <button type="submit" className="oc-btn oc-btn-danger" disabled={clearing}>{t('ocClearConfirmBtn')}</button>
+              <HoldToConfirmButton
+                variant="danger"
+                holdHint={t('holdToConfirm')}
+                disabled={clearing}
+                onConfirm={executeClearLogs}
+              >
+                {t('ocClearConfirmBtn')}
+              </HoldToConfirmButton>
             </div>
           </form>
         </div>
